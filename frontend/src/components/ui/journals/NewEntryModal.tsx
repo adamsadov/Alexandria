@@ -89,7 +89,7 @@ export function NewEntryModal({ journalId, onEntryCreated }: NewEntryModalProps)
 
       console.log('Creating entry:', entryData)
 
-      const response = await apiFetch('/api/entries/', {
+      const response = await apiFetch('/api/journal-entries/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -143,7 +143,7 @@ export default function JournalDetailPage() {
 
   const fetchBookInfo = async (bookId: string) => {
     try {
-      const response = await apiFetch(`/api/book/${bookId}/`, {
+      const response = await apiFetch(`/api/books/${bookId}/`, {
         headers: {
           'Content-Type': 'application/json',
         }
@@ -252,7 +252,7 @@ export default function JournalDetailPage() {
       setDeletingEntryId(entryId)
 
 
-      const response = await apiFetch(`/api/entries/${entryId}/`, {
+      const response = await apiFetch(`/api/journal-entries/${entryId}/`, {
         method: 'DELETE',
         headers: {
         }

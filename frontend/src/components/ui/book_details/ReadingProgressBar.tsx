@@ -91,30 +91,13 @@ export default function ReadingProgressBar({
             maxPages
         })
         
-        // First, ensure the book is on the Reading shelf before updating progress
-        const shelvesResponse = await apiFetch('/api/shelves/', {
-            headers: {
-            'Content-Type': 'application/json'
-            }
-        })
-        
-        if (shelvesResponse.ok) {
-            const shelves = await shelvesResponse.json()
-            const readingShelf = shelves.find((shelf: any) => shelf.shelf_type === 'Reading')
-            
-            if (readingShelf) {
-            console.log('Found Reading shelf:', readingShelf.id)
-            }
-        }
-        
-        // Now update the progress
-        const response = await apiFetch('/progress/update-progress/', {
-            method: 'POST',
+        // Saving progress also starts tracking the book (backend: userbooks/views.py)
+        const response = await apiFetch(`/api/progress/${encodeURIComponent(bookId)}/`, {
+            method: 'PUT',
             headers: {
             'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-            book_id: bookId,
             page_num: page
             })
         })

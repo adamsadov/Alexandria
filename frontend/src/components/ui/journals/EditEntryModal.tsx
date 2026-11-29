@@ -100,7 +100,7 @@ export function EditEntryModal({ entry, onEntryUpdated }: EditEntryModalProps) {
 
       console.log('Updating entry:', updateData)
 
-      const response = await apiFetch(`/api/entries/${entry.id}/`, {
+      const response = await apiFetch(`/api/journal-entries/${entry.id}/`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',

@@ -1,7 +1,9 @@
 from django.urls import path
-from .views import UpdateUserBookProgressView, GetUserBookProgressView
+
+from .views import BookProgressView
+
+app_name = "progress"
 
 urlpatterns = [
-    path('update-progress/', UpdateUserBookProgressView.as_view(), name='update-book-progress'),
-    path('<str:book_id>/progress/', GetUserBookProgressView.as_view(), name='get-book-progress'),
+    path("<str:book_id>/", BookProgressView.as_view(), name="book-progress"),
 ]

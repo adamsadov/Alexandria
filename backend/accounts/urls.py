@@ -28,7 +28,7 @@ urlpatterns = [
     path('user/profile/update-picture/', UserProfilePictureUpdateView.as_view(), name='update-profile-picture'),
 
     # User profile delete
-    path('user/delete', UserDeleteView.as_view(), name='user-delete'),
+    path('user/delete/', UserDeleteView.as_view(), name='user-delete'),
 
     # User profiles
     path("users/<int:pk>/", UserPublicProfileView.as_view(), name="user-public-profile"),

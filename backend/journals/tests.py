@@ -625,7 +625,7 @@ class JournalEntryCreateTests(TestCase):
         self.client = APIClient()
 
         # Set up URL for entry creation
-        self.url = reverse("journals:entry-list")
+        self.url = reverse("journal-entries:entry-list")
     
     ### Actual tests ###
 
@@ -972,7 +972,7 @@ class JournalEntryListTests(TestCase):
         self.client = APIClient()
         
         # Set up URLs
-        self.url = reverse("journals:entry-list")
+        self.url = reverse("journal-entries:entry-list")
         self.journal_entries_url = reverse("journals:journal-entries", kwargs={"pk": self.public_journal.pk})
         self.private_journal_entries_url = reverse("journals:journal-entries", kwargs={"pk": self.private_journal.pk})
         self.other_journal_entries_url = reverse("journals:journal-entries", kwargs={"pk": self.other_public_journal.pk})
@@ -1474,9 +1474,9 @@ class JournalEntryDeleteTests(TestCase):
         self.client = APIClient()
         
         # Detail URLs
-        self.entry_url = reverse("journals:entry-detail", kwargs={"pk": self.entry.pk})
-        self.other_entry_url = reverse("journals:entry-detail", kwargs={"pk": self.other_entry.pk})
-        self.non_existent_entry_url = reverse("journals:entry-detail", kwargs={"pk": 999999})
+        self.entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.entry.pk})
+        self.other_entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.other_entry.pk})
+        self.non_existent_entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": 999999})
 
     ##  Authentication Status
 
@@ -1834,7 +1834,7 @@ class JournalEntryVisibilityTests(TestCase):
 
         # URLs
         self.journals_url = reverse("journals:journal-list")
-        self.entries_url = reverse("journals:entry-list")
+        self.entries_url = reverse("journal-entries:entry-list")
         self.public_journal_entries_url = reverse("journals:journal-entries", kwargs={"pk": self.public_journal.pk})
         self.private_journal_entries_url = reverse("journals:journal-entries", kwargs={"pk": self.private_journal.pk})
 
@@ -1908,10 +1908,10 @@ class JournalEntryVisibilityTests(TestCase):
         self.client.force_authenticate(user=self.other_user)
         
         # Try to access each entry directly
-        public_journal_public_entry_url = reverse("journals:entry-detail", kwargs={"pk": self.public_journal_public_entry.pk})
-        public_journal_private_entry_url = reverse("journals:entry-detail", kwargs={"pk": self.public_journal_private_entry.pk})
-        private_journal_public_entry_url = reverse("journals:entry-detail", kwargs={"pk": self.private_journal_public_entry.pk})
-        private_journal_private_entry_url = reverse("journals:entry-detail", kwargs={"pk": self.private_journal_private_entry.pk})
+        public_journal_public_entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.public_journal_public_entry.pk})
+        public_journal_private_entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.public_journal_private_entry.pk})
+        private_journal_public_entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.private_journal_public_entry.pk})
+        private_journal_private_entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.private_journal_private_entry.pk})
         
         # Public journal, public entry - Accessible
         response1 = self.client.get(public_journal_public_entry_url)
@@ -2017,9 +2017,9 @@ class JournalEntryUpdateTests(TestCase):
         self.client = APIClient()
 
         # Detail URLs
-        self.entry_url = reverse("journals:entry-detail", kwargs={"pk": self.entry.pk})
-        self.other_entry_url = reverse("journals:entry-detail", kwargs={"pk": self.other_entry.pk})
-        self.non_existent_url = reverse("journals:entry-detail", kwargs={"pk": 9999999})
+        self.entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.entry.pk})
+        self.other_entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.other_entry.pk})
+        self.non_existent_url = reverse("journal-entries:entry-detail", kwargs={"pk": 9999999})
 
     ### Actual tests ###
 

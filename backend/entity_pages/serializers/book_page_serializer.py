@@ -40,11 +40,13 @@ class BookPageSerializer(serializers.ModelSerializer):
     primary_edition = serializers.SerializerMethodField()
     other_editions = serializers.SerializerMethodField()
     genres = serializers.SerializerMethodField()
+    cover_image = serializers.SerializerMethodField()
     
     class Meta:
         model = Book
         fields = [
             'id', 
+            'book_id',
             'title', 
             'summary', 
             'average_rating', 
@@ -53,7 +55,8 @@ class BookPageSerializer(serializers.ModelSerializer):
             'authors', 
             'primary_edition', 
             'other_editions', 
-            'genres'
+            'genres',
+            'cover_image',
         ]
     
     def get_authors(self, obj):
@@ -67,6 +70,11 @@ class BookPageSerializer(serializers.ModelSerializer):
             for author in obj.authors.all()
         ]
     
+    def get_cover_image(self, obj):
+        """The primary edition's cover (what the journals pages show)."""
+        primary = self.get_primary_edition(obj)
+        return primary.get('cover_image') if primary else None
+
     def get_genres(self, obj):
         """Return genre information."""
         return [{'id': genre.id, 'name': genre.name} for genre in obj.genres.all()]

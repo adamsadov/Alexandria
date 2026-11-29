@@ -253,7 +253,7 @@ export default function ProfilePage({
 
 
       const response = await apiFetch(
-        "/api/auth/user/delete",
+        "/api/auth/user/delete/",
         {
           method: "DELETE",
           headers: {

@@ -123,7 +123,7 @@ export default function JournalsPage() {
 
   const fetchBookInfo = async (bookId: string): Promise<BookInfo | null> => {
     try {
-      const response = await apiFetch(`/api/book/${bookId}/`, {
+      const response = await apiFetch(`/api/books/${bookId}/`, {
         headers: {
           'Content-Type': 'application/json',
         }

@@ -45,7 +45,8 @@ INSTALLED_APPS = [
     "discovery",
     "reviews",
     "bookclubs",
-    "book"
+    "journals",
+    "userbooks",
 ]
 
 # Set custom user model
