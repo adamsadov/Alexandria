@@ -23,6 +23,8 @@ import { apiFetch } from "@/lib/api";
 interface NewEntryModalProps {
   journalId: number
   onEntryCreated?: () => void
+  /** Pages in the book's longest edition; entries can't cite a later page. */
+  maxPages?: number | null
 }
 
 interface CreateEntryData {
@@ -33,7 +35,7 @@ interface CreateEntryData {
   journal: number
 }
 
-export function NewEntryModal({ journalId, onEntryCreated }: NewEntryModalProps) {
+export function NewEntryModal({ journalId, onEntryCreated, maxPages }: NewEntryModalProps) {
   const [open, setOpen] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
   const [formData, setFormData] = useState({
@@ -64,6 +66,10 @@ export function NewEntryModal({ journalId, onEntryCreated }: NewEntryModalProps)
       newErrors.page_num = "Page number must be greater than 0"
     }
 
+    if (maxPages && formData.page_num && Number(formData.page_num) > maxPages) {
+      newErrors.page_num = `This book has at most ${maxPages} pages`
+    }
+
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
@@ -89,7 +95,7 @@ export function NewEntryModal({ journalId, onEntryCreated }: NewEntryModalProps)
 
       console.log('Creating entry:', entryData)
 
-      const response = await apiFetch('/api/entries/', {
+      const response = await apiFetch('/api/journal-entries/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -213,11 +219,12 @@ export function NewEntryModal({ journalId, onEntryCreated }: NewEntryModalProps)
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="page_num">Page Number (optional)</Label>
+            <Label htmlFor="page_num">Page Number (optional){maxPages ? ` · up to ${maxPages}` : ""}</Label>
             <Input
               id="page_num"
               type="number"
               min="1"
+              max={maxPages ?? undefined}
               placeholder="e.g., 45"
               value={formData.page_num}
               onChange={(e) => handleInputChange("page_num", e.target.value)}

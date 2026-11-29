@@ -1,4 +1,4 @@
-"""Search: matching, ranking and query count for /api/search-bar/ (search/catalog.py)."""
+"""Search: matching, ranking and query count for /api/search/ (search/catalog.py)."""
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
@@ -53,7 +53,7 @@ class SearchTests(TestCase):
         self.client = APIClient()
 
     def search(self, q, **params):
-        response = self.client.get("/api/search-bar/", {"q": q, **params})
+        response = self.client.get("/api/search/", {"q": q, **params})
         self.assertEqual(response.status_code, 200)
         return response.json()
 

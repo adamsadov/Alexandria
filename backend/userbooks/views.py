@@ -1,85 +1,62 @@
-from rest_framework.views import APIView
+"""
+Your reading progress in a book (UserBook.page_num).
+
+    GET /api/progress/<book_id>/   {"book_id", "page_num", "total_pages", "progress_percentage", ...}
+    PUT /api/progress/<book_id>/   {"page_num": 120}
+
+Reading progress inside a book club is separate: /api/bookclubs/clubs/<id>/progress/.
+"""
+from datetime import date
+
+from django.shortcuts import get_object_or_404
+from rest_framework import permissions, status
 from rest_framework.response import Response
-from rest_framework import status, permissions
-from library.models import UserBook
+from rest_framework.views import APIView
+
+from library.models import Book, UserBook
+
 from .serializers import UserBookProgressSerializer
 
-class UpdateUserBookProgressView(APIView):
-    """
-    API view for updating a user's reading progress (page_num) for a book.
-    """
-    permission_classes = [permissions.IsAuthenticated]
-    
-    def post(self, request):
-        serializer = UserBookProgressSerializer(
-            data=request.data,
-            context={'user': request.user}
-        )
-        
-        if serializer.is_valid():
-            book_id = serializer.validated_data['book_id']
-            page_num = serializer.validated_data['page_num']
-            
-            try:
-                # Get the UserBook record and update page_num
-                user_book = UserBook.objects.get(
-                    user=request.user, 
-                    book__book_id=book_id
-                )
-                user_book.page_num = page_num
-                user_book.save()
-                
-                return Response({
-                    "success": True,
-                    "book_id": book_id,
-                    "page_num": page_num,
-                    "total_pages": getattr(user_book.book.editions.first(), 'page_count', None)
-                })
-                
-            except Exception as e:
-                return Response(
-                    {"error": f"Failed to update reading progress: {str(e)}"},
-                    status=status.HTTP_500_INTERNAL_SERVER_ERROR
-                )
-        
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-class GetUserBookProgressView(APIView):
-    """
-    API view for retrieving a user's reading progress for a book.
-    """
+def total_pages(book):
+    """Page count of the primary edition, else of any edition that has one."""
+    editions = book.editions.exclude(page_count__isnull=True).exclude(page_count=0)
+    edition = editions.filter(is_primary=True).first() or editions.first()
+    return edition.page_count if edition else None
+
+
+def progress_response(book, user_book):
+    pages = total_pages(book)
+    page_num = user_book.page_num if user_book else 0
+    return {
+        "book_id": book.book_id,
+        "tracking": user_book is not None,
+        "page_num": page_num,
+        "read_status": user_book.read_status if user_book else None,
+        "total_pages": pages,
+        "progress_percentage": round(min(page_num / pages, 1) * 100, 1) if pages else 0,
+    }
+
+
+class BookProgressView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-    
+
     def get(self, request, book_id):
-        try:
-            # Try to get the UserBook record
-            user_book = UserBook.objects.get(
-                user=request.user,
-                book__book_id=book_id
-            )
-            
-            # Get total pages from the first edition (if available)
-            primary_edition = user_book.book.editions.filter(is_primary=True).first()
-            if not primary_edition:
-                primary_edition = user_book.book.editions.first()
-                
-            total_pages = getattr(primary_edition, 'page_count', None)
-            
-            return Response({
-                "book_id": book_id,
-                "page_num": user_book.page_num,
-                "read_status": user_book.read_status,
-                "total_pages": total_pages,
-                "progress_percentage": (user_book.page_num / total_pages * 100) if total_pages else 0
-            })
-            
-        except UserBook.DoesNotExist:
-            return Response(
-                {"error": "You are not tracking this book"},
-                status=status.HTTP_404_NOT_FOUND
-            )
-        except Exception as e:
-            return Response(
-                {"error": f"Failed to get reading progress: {str(e)}"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+        book = get_object_or_404(Book, book_id=book_id)
+        user_book = UserBook.objects.filter(user=request.user, book=book).first()
+        return Response(progress_response(book, user_book))
+
+    def put(self, request, book_id):
+        book = get_object_or_404(Book, book_id=book_id)
+        serializer = UserBookProgressSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        # Saving progress starts tracking the book if you weren't already.
+        user_book, _ = UserBook.objects.get_or_create(user=request.user, book=book)
+        user_book.page_num = serializer.validated_data["page_num"]
+        if user_book.page_num > 0 and not user_book.date_started:
+            user_book.date_started = date.today()
+        if user_book.read_status in (None, "", "Want to Read") and user_book.page_num > 0:
+            user_book.read_status = "Reading"
+        user_book.save()
+        return Response(progress_response(book, user_book), status=status.HTTP_200_OK)

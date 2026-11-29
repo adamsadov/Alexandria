@@ -7,7 +7,7 @@ from .serializers.author_search_serializer import AuthorSearchSerializer
 
 class SearchBarView(APIView):
     """
-    GET /api/search-bar/?q=<text>&limit=<1-50, default 10>&offset=<n>
+    GET /api/search/?q=<text>&limit=<1-50, default 10>&offset=<n>
 
     {"books": [...], "authors": [...]}, best matches first. The matching and
     ranking live in search/catalog.py (Postgres trigrams with GIN indexes).

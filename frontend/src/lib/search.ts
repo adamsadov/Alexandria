@@ -35,7 +35,7 @@ export async function searchCatalog(
   if (!q) return { books: [], authors: [] };
 
   const response = await apiFetch(
-    `/api/search-bar/?q=${encodeURIComponent(q)}&limit=${limit}`,
+    `/api/search/?q=${encodeURIComponent(q)}&limit=${limit}`,
     { signal }
   );
   if (!response.ok) throw new Error(`Search failed (${response.status})`);

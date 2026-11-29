@@ -78,6 +78,15 @@ class Book(models.Model):
     def __str__(self):
         return self.title
 
+    def max_page_count(self):
+        """
+        Pages in the book's longest edition (None if no edition has a count).
+
+        Editions differ a lot (Dune: 412 to 892 pages), so a page number is only
+        impossible if it's beyond every edition. Used to bound journal entries.
+        """
+        return self.editions.aggregate(models.Max('page_count'))['page_count__max'] or None
+
 # Author Table
 # This needs work, no way to sepeate authors of the same name.
 class Author(models.Model):
