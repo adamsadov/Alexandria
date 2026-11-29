@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import FeaturedShelf
-from library.models import ShelfEdition
+from library.selectors import edition_cover
 
 class FeaturedShelfSerializer(serializers.ModelSerializer):
     books = serializers.SerializerMethodField()
@@ -10,30 +10,19 @@ class FeaturedShelfSerializer(serializers.ModelSerializer):
         fields = ['id', 'display_title', 'description', 'display_type', 'books']
     
     def get_books(self, obj):
-        # Get books from the linked shelf
-        shelf_editions = ShelfEdition.objects.filter(shelf=obj.shelf).order_by("id")
-        
-        # Return formatted book data
-        result = []
-        for shelf_edition in shelf_editions:
-            edition = shelf_edition.edition
-            result.append({
+        # Shelf editions come prefetched (with covers and authors) by the view.
+        if obj.shelf is None:
+            return []
+        return [
+            {
                 'id': edition.id,
                 'isbn': edition.isbn,
                 'title': edition.book.title,
-                'cover_image': self._get_cover_image(edition),
+                'cover_image': edition_cover(edition),
                 'authors': [
                     {'id': author.id, 'name': author.name}
                     for author in edition.book.authors.all()
-                ]
-            })
-        return result
-    
-    def _get_cover_image(self, edition):
-        images = edition.related_edition_image.all()
-        primary_images = images.filter(is_primary=True)
-        
-        if primary_images.exists():
-            return primary_images.first().image_url
-        
-        return images.first().image_url if images.exists() else None
+                ],
+            }
+            for edition in (shelf_edition.edition for shelf_edition in obj.shelf.shelf_books.all())
+        ]

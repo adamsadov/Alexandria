@@ -1,0 +1,193 @@
+"""
+List endpoints run a fixed number of queries, however many rows they return (#10).
+
+Each test makes one row and checks the query count, then adds more rows and
+checks it again: the count must not move. If a change adds a query per row
+(an N+1), the second check fails.
+"""
+from datetime import date
+
+from django.test import TestCase
+from rest_framework.test import APIClient
+
+from discovery.models import FeaturedShelf
+from library.models import (
+    Author, Book, BookClub, BookClubHistory, ClubMember, CoverImage, Edition, Post, PostComment,
+    Review, Shelf, ShelfEdition, User,
+)
+
+
+class FixedQueriesTestCase(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="owner", password="pw")
+        self.viewer = User.objects.create_user(username="viewer", password="pw")
+        self.client = APIClient()
+        self.client.force_authenticate(self.viewer)
+        self.made = 0
+
+    def make_book(self):
+        """A book with an author, a primary edition with a page count, and a cover."""
+        self.made += 1
+        n = self.made
+        book = Book.objects.create(book_id=f"OL{n}W", title=f"Dune {n}")
+        book.authors.add(Author.objects.create(author_id=f"OL{n}A", name=f"Author {n}"))
+        edition = Edition.objects.create(book=book, isbn=f"97800000000{n:02d}", kind="Paperback",
+                                         is_primary=True, page_count=100 + n)
+        CoverImage.objects.create(edition=edition, image_url=f"http://covers/{n}.jpg", is_primary=True)
+        return book
+
+    def assertFixedQueries(self, expected, url, add_row, more=4):
+        """GET ``url`` with one row, then with ``more`` extra rows: ``expected`` queries both times."""
+        add_row()
+        with self.assertNumQueries(expected):
+            first = self.client.get(url)
+        self.assertEqual(first.status_code, 200, first.content[:300])
+        for _ in range(more):
+            add_row()
+        with self.assertNumQueries(expected):
+            second = self.client.get(url)
+        self.assertEqual(second.status_code, 200)
+        return second.json()
+
+
+class ProfileQueryTests(FixedQueriesTestCase):
+    def join_club(self):
+        club = BookClub.objects.create(name=f"Club {self.made}", book=self.make_book())
+        ClubMember.objects.create(club=club, user=self.owner, reading_status="Reading", current_page=10)
+        ClubMember.objects.create(club=club, user=self.viewer)
+
+    def test_currently_reading(self):
+        data = self.assertFixedQueries(5, f"/api/auth/users/currently-reading/?user_id={self.owner.id}",
+                                       self.join_club)
+        self.assertEqual(len(data), 5)
+        self.assertEqual(data[0]["cover_image"], "http://covers/1.jpg")
+        self.assertEqual(data[0]["total_pages"], 101)
+        self.assertEqual(data[0]["author"], "Author 1")
+
+    def test_book_clubs(self):
+        data = self.assertFixedQueries(5, f"/api/auth/users/book-clubs/?user_id={self.owner.id}", self.join_club)
+        self.assertEqual(len(data), 5)
+        self.assertEqual(data[0]["member_count"], 2)
+        self.assertEqual(data[0]["book"]["cover_url"], "http://covers/1.jpg")
+        self.assertEqual(data[0]["book"]["authors"], ["Author 1"])
+
+    def test_private_clubs_hidden_from_other_users(self):
+        club = BookClub.objects.create(name="Secret", is_private=True)
+        ClubMember.objects.create(club=club, user=self.owner)
+        url = f"/api/auth/users/book-clubs/?user_id={self.owner.id}"
+        self.assertEqual(self.client.get(url).json(), [])
+        ClubMember.objects.create(club=club, user=self.viewer)
+        self.assertEqual([c["name"] for c in self.client.get(url).json()], ["Secret"])
+
+    def test_reviews(self):
+        def review():
+            Review.objects.create(user=self.owner, book=self.make_book(), rating=4, content="Good")
+        data = self.assertFixedQueries(3, f"/api/reviews/?user_id={self.owner.id}", review)
+        self.assertEqual(len(data), 5)
+        self.assertEqual(data[0]["book_author"], "Author 5")
+        self.assertEqual(data[0]["book_cover"], "http://covers/5.jpg")
+
+    def test_shelves(self):
+        def shelf():
+            Shelf.objects.create(user=self.owner, name=f"Shelf {self.made}", shelf_type="Custom")
+            self.made += 1
+        self.assertFixedQueries(2, f"/api/shelves/?username={self.owner.username}", shelf)
+
+
+class ShelfQueryTests(FixedQueriesTestCase):
+    def test_shelf_editions(self):
+        shelf = Shelf.objects.create(user=self.owner, name="Mine", shelf_type="Custom")
+
+        def add():
+            ShelfEdition.objects.create(shelf=shelf, edition=self.make_book().editions.get())
+        data = self.assertFixedQueries(4, f"/api/shelves/{shelf.id}/editions/", add)
+        self.assertEqual(data[0]["cover_image"], "http://covers/1.jpg")
+        self.assertEqual(data[0]["authors"][0]["name"], "Author 1")
+
+    def test_featured_shelves(self):
+        shelf = Shelf.objects.create(user=self.owner, name="Staff picks", shelf_type="Custom")
+        FeaturedShelf.objects.create(shelf=shelf, display_title="Staff picks")
+        other = Shelf.objects.create(user=self.owner, name="Classics", shelf_type="Custom")
+        FeaturedShelf.objects.create(shelf=other, display_title="Classics")
+
+        def add():
+            ShelfEdition.objects.create(shelf=shelf, edition=self.make_book().editions.get())
+            ShelfEdition.objects.create(shelf=other, edition=self.make_book().editions.get())
+        data = self.assertFixedQueries(4, "/api/discovery/featured-shelves/", add)
+        self.assertEqual(len(data[0]["books"]), 5)
+        self.assertEqual(data[0]["books"][0]["cover_image"], "http://covers/1.jpg")
+
+
+class ClubQueryTests(FixedQueriesTestCase):
+    def setUp(self):
+        super().setUp()
+        self.club = BookClub.objects.create(name="Readers", book=self.make_book())
+        ClubMember.objects.create(club=self.club, user=self.viewer, is_admin=True)
+
+    def add_member(self):
+        self.made += 1
+        user = User.objects.create_user(username=f"member{self.made}", password="pw")
+        ClubMember.objects.create(club=self.club, user=user)
+        return user
+
+    def test_club_list(self):
+        def club():
+            c = BookClub.objects.create(name=f"Club {self.made}", book=self.make_book())
+            ClubMember.objects.create(club=c, user=self.owner)
+        data = self.assertFixedQueries(1, "/api/bookclubs/clubs/", club)
+        self.assertEqual(len(data), 6)
+
+    def test_club_detail(self):
+        def activity():
+            user = self.add_member()
+            post = Post.objects.create(club=self.club, user=user, title="t", content="c")
+            PostComment.objects.create(post=post, user=user, content="c")
+            BookClubHistory.objects.create(club=self.club, book=self.make_book(), end_date=date.today(),
+                                           order=self.made)
+        data = self.assertFixedQueries(10, f"/api/bookclubs/clubs/{self.club.id}/", activity)
+        self.assertEqual(data["member_count"], 6)
+        self.assertTrue(data["is_user_member"])
+        self.assertEqual(data["book_details"]["cover_url"], "http://covers/1.jpg")
+        self.assertEqual(data["book_details"]["page_count"], 101)
+        self.assertEqual(len(data["members"]), 5)
+        self.assertEqual(len(data["recent_posts"]), 3)
+        self.assertEqual(data["recent_posts"][0]["comment_count"], 1)
+        self.assertEqual(len(data["reading_history"]), 5)
+
+    def test_members(self):
+        data = self.assertFixedQueries(2, f"/api/bookclubs/clubs/{self.club.id}/members/", self.add_member)
+        self.assertEqual(len(data), 6)
+
+    def test_posts(self):
+        def post():
+            Post.objects.create(club=self.club, user=self.add_member(), title="t", content="c")
+        data = self.assertFixedQueries(2, f"/api/bookclubs/clubs/{self.club.id}/posts/", post)
+        self.assertEqual(len(data), 5)
+
+    def test_comments_with_replies(self):
+        post = Post.objects.create(club=self.club, user=self.viewer, title="t", content="c")
+
+        def thread():
+            user = self.add_member()
+            top = PostComment.objects.create(post=post, user=user, content="top")
+            PostComment.objects.create(post=post, user=self.viewer, content="reply", parent=top)
+        data = self.assertFixedQueries(2, f"/api/bookclubs/posts/{post.id}/comments/", thread)
+        self.assertEqual(len(data), 5)
+        self.assertEqual(data[0]["children"][0]["parent_username"], data[0]["username"])
+
+    def test_clubs_reading_a_book(self):
+        book = self.club.book
+
+        def club():
+            c = BookClub.objects.create(name=f"Club {self.made}", book=book)
+            self.made += 1
+            ClubMember.objects.create(club=c, user=self.owner)
+        data = self.assertFixedQueries(1, f"/api/bookclubs/books/{book.book_id}/book-clubs/", club)
+        self.assertEqual(len(data), 6)
+
+
+class SearchQueryTests(FixedQueriesTestCase):
+    def test_search(self):
+        data = self.assertFixedQueries(7, "/api/search/?q=dune", self.make_book)
+        self.assertEqual(len(data["books"]), 5)
+        self.assertTrue(all(b["cover_image"] for b in data["books"]))

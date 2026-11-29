@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from library.models import Shelf, ShelfEdition, Edition
+from library.selectors import edition_cover
 
 class ShelfSerializer(serializers.ModelSerializer):
     """Serializer for shelf model"""
@@ -100,20 +101,9 @@ class ShelfEditionSerializer(serializers.ModelSerializer):
         ]
     
     def get_cover_image(self, obj):
-        """
-        Get the cover image URL for the edition.
-        Finds the primary cover image if available, otherwise returns the first cover image.
-        """
-        images = obj.edition.related_edition_image.all()
-        
-        # Try to find a primary image first
-        primary_images = images.filter(is_primary=True)
-        if primary_images.exists():
-            return primary_images.first().image_url
-        
-        # If no primary image, return the first image or None
-        return images.first().image_url if images.exists() else None
-    
+        """The edition's own cover: its primary image, else its first one."""
+        return edition_cover(obj.edition)
+
     def get_authors(self, obj):
         """
         Get a list of the book's authors.

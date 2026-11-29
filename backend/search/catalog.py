@@ -39,7 +39,8 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce, Greatest
 
-from library.models import Author, Book, BookAuthor, CoverImage, Edition
+from library.models import Author, Book, BookAuthor, Edition
+from library.selectors import book_cover_subquery
 
 # word_similarity cutoff for a match. Measured on the catalog: real matches
 # score >= 0.5 ("hary poter" -> Harry Potter 0.60, "tolkein" -> Tolkien 0.50),
@@ -87,15 +88,6 @@ def _set_threshold():
             "SELECT set_config('pg_trgm.word_similarity_threshold', %s, true)",
             [str(WORD_SIMILARITY_THRESHOLD)],
         )
-
-
-def _cover_subquery():
-    """The book's cover: its primary edition's primary image, else the best one we have."""
-    return Subquery(
-        CoverImage.objects.filter(edition__book=OuterRef("pk"))
-        .order_by("-edition__is_primary", "-is_primary", "id")
-        .values("image_url")[:1]
-    )
 
 
 def book_queryset(query):
@@ -149,7 +141,7 @@ def book_queryset(query):
                 Coalesce(best_author_score, Value(0.0)) * AUTHOR_WEIGHT,
                 output_field=FloatField(),
             ),
-            search_cover=_cover_subquery(),
+            cover_url=book_cover_subquery(),
         )
         .order_by("tier", F("score").desc(), F("average_rating").desc(nulls_last=True), "title")
         .prefetch_related("authors", "genres")

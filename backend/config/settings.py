@@ -162,6 +162,9 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+        },
         "debug_file": {
             "level": "DEBUG",
             "class": "logging.FileHandler",
@@ -175,12 +178,18 @@ LOGGING = {
             "encoding": "utf-8",
         },
     },
+    # The apps' own loggers (logging.getLogger(__name__)) print warnings and
+    # errors to the console. Never log personal data (emails, addresses, ...).
+    "root": {
+        "handlers": ["console"],
+        "level": "WARNING",
+    },
     "loggers": {
         "django": {
             "handlers": ["debug_file", "error_file"],
             # INFO, not DEBUG: DEBUG logs every SQL query, which floods the file.
             "level": "INFO" if DEBUG else "WARNING",
-            "propagate": True,
+            "propagate": False,
         },
     },
 }

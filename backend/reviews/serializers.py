@@ -3,6 +3,8 @@ from library.models import Review, Book, User
 from django.db.models import Avg
 from decimal import Decimal
 
+from library.selectors import author_names, book_cover
+
 
     
 class ReviewSerializer(serializers.ModelSerializer):
@@ -40,42 +42,12 @@ class ReviewSerializer(serializers.ModelSerializer):
         return obj.book.title if obj.book else "Unknown Book"
     
     def get_book_author(self, obj):
-        if obj.book:
-            authors = obj.book.authors.all()
-            if authors.exists():
-                return authors[0].name
-        return "Unknown Author"
-    
+        names = author_names(obj.book)
+        return names[0] if names else "Unknown Author"
+
     def get_book_cover(self, obj):
-        if not obj.book:
-            return None
-        
-        # First try to find primary edition
-        primary_editions = obj.book.editions.filter(is_primary=True)
-        if primary_editions.exists():
-            primary_edition = primary_editions.first()
-            # Get cover image from primary edition
-            primary_covers = primary_edition.related_edition_image.filter(is_primary=True)
-            if primary_covers.exists():
-                return primary_covers.first().image_url
-            
-            # If no primary cover, get any cover
-            any_covers = primary_edition.related_edition_image.all()
-            if any_covers.exists():
-                return any_covers.first().image_url
-        
-        # If no primary edition, check all editions for covers
-        for edition in obj.book.editions.all():
-            primary_covers = edition.related_edition_image.filter(is_primary=True)
-            if primary_covers.exists():
-                return primary_covers.first().image_url
-            
-            any_covers = edition.related_edition_image.all()
-            if any_covers.exists():
-                return any_covers.first().image_url
-                
-        return None
-    
+        return book_cover(obj.book)
+
     def to_internal_value(self, data):
         # Make a mutable copy of the data
         mutable_data = data.copy() if hasattr(data, 'copy') else dict(data)
