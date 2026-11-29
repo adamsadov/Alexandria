@@ -30,6 +30,18 @@ class JournalEntrySerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("You can only add entries to your own journals.")
         return value
 
+    def validate(self, attrs):
+        """An entry's page can't be past the end of the book (its longest edition)."""
+        attrs = super().validate(attrs)
+        page_num = attrs.get('page_num')
+        journal = attrs.get('journal') or getattr(self.instance, 'journal', None)
+        if page_num and journal:
+            max_pages = journal.user_book.book.max_page_count()
+            if max_pages and page_num > max_pages:
+                raise serializers.ValidationError(
+                    {'page_num': f"This book has at most {max_pages} pages."})
+        return attrs
+
 
 class JournalSerializer(serializers.ModelSerializer):
     """

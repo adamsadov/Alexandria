@@ -72,6 +72,8 @@ interface BookInfo {
     name: string
   }>
   cover_image?: string
+  /** Pages in the longest edition: the highest page an entry can cite */
+  max_pages?: number | null
 }
 
 export default function JournalDetailPage() {
@@ -463,7 +465,7 @@ export default function JournalDetailPage() {
         {/* Entries section */}
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-semibold">Journal Entries</h2>
-          <NewEntryModal journalId={parseInt(journalId)} onEntryCreated={handleEntryCreated} />
+          <NewEntryModal journalId={parseInt(journalId)} onEntryCreated={handleEntryCreated} maxPages={bookInfo?.max_pages} />
         </div>
 
         {entriesLoading ? (
@@ -477,7 +479,7 @@ export default function JournalDetailPage() {
             <p className="text-muted-foreground mb-4">
               Start documenting your reading journey by adding your first entry.
             </p>
-            <NewEntryModal journalId={parseInt(journalId)} onEntryCreated={handleEntryCreated} />
+            <NewEntryModal journalId={parseInt(journalId)} onEntryCreated={handleEntryCreated} maxPages={bookInfo?.max_pages} />
           </div>
         ) : (
           <div className="space-y-4">
@@ -564,7 +566,7 @@ export default function JournalDetailPage() {
                             </div>
                             
                             <div className="flex items-center gap-2 pt-2 border-t">
-                              <EditEntryModal entry={entry} onEntryUpdated={handleEntryUpdated} />
+                              <EditEntryModal entry={entry} onEntryUpdated={handleEntryUpdated} maxPages={bookInfo?.max_pages} />
                               
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>

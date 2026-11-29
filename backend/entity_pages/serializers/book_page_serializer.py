@@ -41,6 +41,7 @@ class BookPageSerializer(serializers.ModelSerializer):
     other_editions = serializers.SerializerMethodField()
     genres = serializers.SerializerMethodField()
     cover_image = serializers.SerializerMethodField()
+    max_pages = serializers.SerializerMethodField()
     
     class Meta:
         model = Book
@@ -57,6 +58,7 @@ class BookPageSerializer(serializers.ModelSerializer):
             'other_editions', 
             'genres',
             'cover_image',
+            'max_pages',
         ]
     
     def get_authors(self, obj):
@@ -74,6 +76,10 @@ class BookPageSerializer(serializers.ModelSerializer):
         """The primary edition's cover (what the journals pages show)."""
         primary = self.get_primary_edition(obj)
         return primary.get('cover_image') if primary else None
+
+    def get_max_pages(self, obj):
+        """Longest edition's page count: the highest page a journal entry can cite."""
+        return obj.max_page_count()
 
     def get_genres(self, obj):
         """Return genre information."""

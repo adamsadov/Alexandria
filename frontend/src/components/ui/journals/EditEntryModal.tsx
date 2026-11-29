@@ -32,9 +32,11 @@ interface JournalEntry {
 interface EditEntryModalProps {
   entry: JournalEntry
   onEntryUpdated?: () => void
+  /** Pages in the book's longest edition; entries can't cite a later page. */
+  maxPages?: number | null
 }
 
-export function EditEntryModal({ entry, onEntryUpdated }: EditEntryModalProps) {
+export function EditEntryModal({ entry, onEntryUpdated, maxPages }: EditEntryModalProps) {
   const [open, setOpen] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
   const [formData, setFormData] = useState({
@@ -74,6 +76,10 @@ export function EditEntryModal({ entry, onEntryUpdated }: EditEntryModalProps) {
 
     if (formData.page_num && Number(formData.page_num) < 1) {
       newErrors.page_num = "Page number must be greater than 0"
+    }
+
+    if (maxPages && formData.page_num && Number(formData.page_num) > maxPages) {
+      newErrors.page_num = `This book has at most ${maxPages} pages`
     }
 
     setErrors(newErrors)
@@ -224,11 +230,12 @@ export function EditEntryModal({ entry, onEntryUpdated }: EditEntryModalProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="edit-page_num">Page Number (optional)</Label>
+              <Label htmlFor="edit-page_num">Page Number (optional){maxPages ? ` · up to ${maxPages}` : ""}</Label>
               <Input
                 id="edit-page_num"
                 type="number"
                 min="1"
+                max={maxPages ?? undefined}
                 placeholder="e.g., 45"
                 value={formData.page_num}
                 onChange={(e) => handleInputChange("page_num", e.target.value)}
