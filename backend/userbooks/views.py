@@ -14,19 +14,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from library.models import Book, UserBook
+from library.selectors import book_page_count
 
 from .serializers import UserBookProgressSerializer
 
 
-def total_pages(book):
-    """Page count of the primary edition, else of any edition that has one."""
-    editions = book.editions.exclude(page_count__isnull=True).exclude(page_count=0)
-    edition = editions.filter(is_primary=True).first() or editions.first()
-    return edition.page_count if edition else None
-
-
 def progress_response(book, user_book):
-    pages = total_pages(book)
+    pages = book_page_count(book)
     page_num = user_book.page_num if user_book else 0
     return {
         "book_id": book.book_id,

@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from library.models import Book
+from library.selectors import book_cover
 
 class BookSearchSerializer(serializers.ModelSerializer):
     authors = serializers.SerializerMethodField()
@@ -26,17 +27,5 @@ class BookSearchSerializer(serializers.ModelSerializer):
         return [genre.name for genre in obj.genres.all()]
 
     def get_cover_image(self, obj):
-        # search/catalog.py fetches the cover in the same query as the book
-        if hasattr(obj, 'search_cover'):
-            return obj.search_cover
-        editions = obj.editions.all().prefetch_related('related_edition_image')
-        for edition in editions:
-            images = edition.related_edition_image.all()
-            for image in images:
-                if image.is_primary:
-                    return image.image_url
-        for edition in editions:
-            images = edition.related_edition_image.all()
-            if images:
-                return images[0].image_url
-        return None
+        # search/catalog.py annotates the cover in the same query as the book
+        return book_cover(obj)

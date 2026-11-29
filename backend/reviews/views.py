@@ -5,6 +5,16 @@ from library.models import Review, Book
 from .serializers import ReviewSerializer
 from django.db.models import Avg
 from rest_framework.exceptions import PermissionDenied
+from django.db.models import Prefetch
+
+from library.selectors import books_with_details
+
+
+def reviews_with_details():
+    """Reviews with their author and book (cover, authors) loaded: a fixed number of queries per page."""
+    return Review.objects.select_related("user").prefetch_related(
+        Prefetch("book", queryset=books_with_details()))
+
 
 class IsOwnerOrReadOnly(permissions.BasePermission):
     """
@@ -27,7 +37,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
     
     def get_queryset(self):
-        queryset = Review.objects.all()
+        queryset = reviews_with_details()
         
         # Filter by book if book_id is provided
         book_id = self.request.query_params.get('book_id', None)
@@ -100,7 +110,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
             return Response({'error': 'Authentication required'}, 
                           status=status.HTTP_401_UNAUTHORIZED)
         
-        reviews = Review.objects.filter(user=request.user)
+        reviews = reviews_with_details().filter(user=request.user)
         page = self.paginate_queryset(reviews)
         
         if page is not None:
@@ -167,7 +177,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
                           status=status.HTTP_404_NOT_FOUND)
         
         # Get user's review for this book
-        review = Review.objects.filter(user=request.user, book=book).first()
+        review = reviews_with_details().filter(user=request.user, book=book).first()
         
         if review:
             serializer = self.get_serializer(review)
@@ -181,8 +191,6 @@ class ReviewViewSet(viewsets.ModelViewSet):
         Get all reviews for a book EXCEPT the current user's review
         """
         book_id = request.query_params.get('book_id', None)
-        print(f"Fetching other reviews for book_id: {book_id}")
-
         if not book_id:
             return Response({'error': 'book_id parameter is required'}, 
                           status=status.HTTP_400_BAD_REQUEST)
@@ -194,7 +202,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
                           status=status.HTTP_404_NOT_FOUND)
         
         # Get all reviews for this book except the current user's
-        reviews = Review.objects.filter(book=book)
+        reviews = reviews_with_details().filter(book=book)
         if request.user.is_authenticated:
             reviews = reviews.exclude(user=request.user)
         
@@ -217,17 +225,11 @@ class ReviewViewSet(viewsets.ModelViewSet):
         if hide_flagged:
             reviews = reviews.filter(flagged_count__lt=3)
         
-        print(f"Found {reviews.count()} reviews for other users")
-
-
         # Apply pagination
         page = self.paginate_queryset(reviews)
         if page is not None:
             serializer = self.get_serializer(page, many=True)
             return self.get_paginated_response(serializer.data)
-            print("Response structure:", response.data)  # Inspect response structure
-            return response
         
         serializer = self.get_serializer(reviews, many=True)
-        print("Non-paginated response:", serializer.data) 
         return Response(serializer.data)

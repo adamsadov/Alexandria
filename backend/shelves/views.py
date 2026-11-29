@@ -8,6 +8,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from library.models import Shelf, ShelfEdition, Edition, UserBook
+from library.selectors import shelf_editions_with_details
 from .serializers import ShelfSerializer, AddEditionToShelfSerializer, ShelfEditionSerializer
 from .permissions import IsShelfOwnerOrReadOnly
 
@@ -360,7 +361,7 @@ class ShelfViewSet(viewsets.ModelViewSet):
             )
         
         # Get all ShelfEdition objects for this shelf
-        shelf_editions = ShelfEdition.objects.filter(shelf=shelf)
+        shelf_editions = shelf_editions_with_details(ShelfEdition.objects.filter(shelf=shelf))
         
         # Serialize the results
         serializer = ShelfEditionSerializer(shelf_editions, many=True)
