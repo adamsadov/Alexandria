@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from library.models import Shelf, ShelfEdition, Edition
 from library.selectors import edition_cover
@@ -81,6 +82,11 @@ class AddEditionToShelfSerializer(serializers.Serializer):
         
         return shelf_edition
 
+class ShelfAuthorSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
 class ShelfEditionSerializer(serializers.ModelSerializer):
     """
     Serializer for ShelfEdition model for read operations.
@@ -100,10 +106,11 @@ class ShelfEditionSerializer(serializers.ModelSerializer):
             'isbn', 'publication_year', 'cover_image', 'authors'
         ]
     
-    def get_cover_image(self, obj):
+    def get_cover_image(self, obj) -> str | None:
         """The edition's own cover: its primary image, else its first one."""
         return edition_cover(obj.edition)
 
+    @extend_schema_field(ShelfAuthorSerializer(many=True))
     def get_authors(self, obj):
         """
         Get a list of the book's authors.

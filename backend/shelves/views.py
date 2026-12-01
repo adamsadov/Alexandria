@@ -1,3 +1,4 @@
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.filters import SearchFilter
@@ -14,6 +15,9 @@ from .permissions import IsShelfOwnerOrReadOnly
 
 User = get_user_model()
 
+@extend_schema_view(list=extend_schema(parameters=[
+    OpenApiParameter("username", str, description="Whose shelves; defaults to yours. Other users' private shelves are left out."),
+]))
 class ShelfViewSet(viewsets.ModelViewSet):
     """
     Extend Django's built in Model ViewSet for shelf management.
@@ -50,6 +54,8 @@ class ShelfViewSet(viewsets.ModelViewSet):
         - If ?username=<this_user>, show all that user's shelves (public + private).
         - If ?username=<someone_else>, show only that other user's public shelves.
         """
+        if getattr(self, 'swagger_fake_view', False):  # building the API schema
+            return Shelf.objects.none()
         user = self.request.user
         username = self.request.query_params.get('username', None)
 
@@ -251,6 +257,7 @@ class ShelfViewSet(viewsets.ModelViewSet):
                 # No UserBook to update
                 pass
             
+    @extend_schema(request=AddEditionToShelfSerializer, responses={201: ShelfEditionSerializer})
     @action(detail=True, methods=['post'], permission_classes=[IsAuthenticated, IsShelfOwnerOrReadOnly])
     def add_edition(self, request, pk=None):
         """
@@ -296,6 +303,7 @@ class ShelfViewSet(viewsets.ModelViewSet):
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     
+    @extend_schema(parameters=[OpenApiParameter("edition_id", int, required=True)], responses={204: None})
     @action(detail=True, methods=['delete'], permission_classes=[IsAuthenticated, IsShelfOwnerOrReadOnly])
     def remove_edition(self, request, pk=None):
         """
@@ -341,6 +349,7 @@ class ShelfViewSet(viewsets.ModelViewSet):
         
         return Response(status=status.HTTP_204_NO_CONTENT)
     
+    @extend_schema(responses=ShelfEditionSerializer(many=True))
     @action(detail=True, methods=['get'], permission_classes=[IsAuthenticated])
     def editions(self, request, pk=None):
         """

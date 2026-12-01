@@ -42,3 +42,6 @@ logs/
 
 # User uploads (profile pictures, club images)
 media/
+
+# drf-spectacular output (python manage.py spectacular --file schema.yml)
+schema.yml

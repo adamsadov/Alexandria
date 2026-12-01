@@ -1,3 +1,5 @@
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -13,6 +15,17 @@ class SearchBarView(APIView):
     ranking live in search/catalog.py (Postgres trigrams with GIN indexes).
     """
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("q", str, description="Title or author name; up to 200 characters"),
+            OpenApiParameter("limit", int, description=f"1-{MAX_LIMIT}, default {DEFAULT_LIMIT}"),
+            OpenApiParameter("offset", int, description="Skip this many matches, for paging"),
+        ],
+        responses=inline_serializer("SearchResults", {
+            "books": BookSearchSerializer(many=True),
+            "authors": AuthorSearchSerializer(many=True),
+        }),
+    )
     def get(self, request):
         query = request.GET.get("q", "").strip()[:200]
         limit = _int_param(request, "limit", DEFAULT_LIMIT, 1, MAX_LIMIT)
@@ -23,8 +36,8 @@ class SearchBarView(APIView):
 
         books, authors = search_catalog(query, limit=limit, offset=offset)
         return Response({
-            "books": [{"type": "book", **b} for b in BookSearchSerializer(books, many=True).data],
-            "authors": [{"type": "author", **a} for a in AuthorSearchSerializer(authors, many=True).data],
+            "books": BookSearchSerializer(books, many=True).data,
+            "authors": AuthorSearchSerializer(authors, many=True).data,
         })
 
 

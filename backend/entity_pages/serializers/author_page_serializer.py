@@ -1,6 +1,9 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from django.db.models import OuterRef, Subquery
 from library.models import Author, Book, CoverImage
+
+from .shapes import AuthorBookSerializer
 
 class AuthorPageSerializer(serializers.ModelSerializer):
     """
@@ -18,6 +21,7 @@ class AuthorPageSerializer(serializers.ModelSerializer):
             'books'
         ]
     
+    @extend_schema_field(AuthorBookSerializer(many=True))
     def get_books(self, obj):
         """Return a list of books by this author (id, title, cover_image)."""
         # subquery to get cover image

@@ -2,12 +2,14 @@
 from django.db.models import F
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from library.models import BookClub, Post, PostComment
+from library.schema import LikeSerializer
 
 from ..permissions import IsClubMemberForPost, get_visible_club, is_member
 from ..queries import comment_trees, posts_queryset
@@ -53,6 +55,7 @@ class PostCommentsListView(APIView):
     """GET /posts/<post_id>/comments/: top-level comments (newest first), each with its replies."""
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(responses=PostCommentSerializer(many=True))
     def get(self, request, post_id):
         post = get_object_or_404(Post.objects.select_related("club"), id=post_id)
         if not can_see(post, request.user):
@@ -77,6 +80,7 @@ class PostCommentCreateView(generics.CreateAPIView):
 class PostLikeView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(request=None, responses=LikeSerializer)
     def post(self, request, pk):
         post = get_object_or_404(Post.objects.select_related("club"), pk=pk)
         if not can_see(post, request.user):
@@ -89,6 +93,7 @@ class PostLikeView(APIView):
 class CommentLikeView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(request=None, responses=LikeSerializer)
     def post(self, request, pk):
         comment = get_object_or_404(PostComment.objects.select_related("post__club"), pk=pk)
         if not can_see(comment.post, request.user):

@@ -12,11 +12,11 @@ class UserProfileSerializer(serializers.ModelSerializer):
         model = UserProfile
         fields = ('bio', 'zip_code', 'social_links', 'username', 'profile_pic')
 
-    def get_profile_pic(self, obj):
+    def get_profile_pic(self, obj) -> str | None:
         # Get the profile picture from the user model
         return obj.user.profile_pic if obj.user else None
         
-    def get_username(self, obj):
+    def get_username(self, obj) -> str | None:
         # Get the username from the user model
         return obj.user.username if obj.user else None
 
@@ -27,7 +27,7 @@ class PublicUserSerializer(serializers.ModelSerializer):
         model = User
         fields = ['id', 'username', 'first_name', 'last_name', 'profile_pic', 'profile_pic_url']
     
-    def get_profile_pic_url(self, obj):
+    def get_profile_pic_url(self, obj) -> str | None:
         """
         Return the full URL for the profile picture if it exists
         """
@@ -65,10 +65,10 @@ class ClubBookSummarySerializer(serializers.Serializer):
     authors = serializers.SerializerMethodField()
     cover_url = serializers.SerializerMethodField()
 
-    def get_authors(self, book):
+    def get_authors(self, book) -> list[str]:
         return author_names(book)
 
-    def get_cover_url(self, book):
+    def get_cover_url(self, book) -> str | None:
         return book_cover(book)
 
 
@@ -84,16 +84,16 @@ class UserClubSerializer(serializers.Serializer):
     is_admin = serializers.BooleanField()
     reading_status = serializers.CharField()
     current_page = serializers.IntegerField()
+    book = ClubBookSummarySerializer(source="club.book", allow_null=True)
 
-    def get_member_count(self, membership):
+    def get_member_count(self, membership) -> int:
         club = membership.club
         return club.member_total if hasattr(club, "member_total") else club.users.count()
 
-    def to_representation(self, membership):
-        data = super().to_representation(membership)
-        if membership.club.book:
-            data["book"] = ClubBookSummarySerializer(membership.club.book).data
-        return data
+
+class ClubRefSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
 
 
 class CurrentlyReadingSerializer(serializers.Serializer):
@@ -106,25 +106,22 @@ class CurrentlyReadingSerializer(serializers.Serializer):
     total_pages = serializers.SerializerMethodField()
     progress_percentage = serializers.SerializerMethodField()
     last_updated = serializers.SerializerMethodField()
-    club = serializers.SerializerMethodField()
+    club = ClubRefSerializer()
 
-    def get_author(self, membership):
+    def get_author(self, membership) -> str:
         return ", ".join(author_names(membership.club.book))
 
-    def get_cover_image(self, membership):
+    def get_cover_image(self, membership) -> str | None:
         return book_cover(membership.club.book)
 
-    def get_total_pages(self, membership):
+    def get_total_pages(self, membership) -> int | None:
         return book_page_count(membership.club.book)
 
-    def get_progress_percentage(self, membership):
+    def get_progress_percentage(self, membership) -> float | None:
         pages = book_page_count(membership.club.book)
         if not (pages and membership.current_page):
             return None
         return membership.current_page / pages * 100
 
-    def get_last_updated(self, membership):
+    def get_last_updated(self, membership) -> str | None:
         return None  # ClubMember doesn't record when progress changed
-
-    def get_club(self, membership):
-        return {"id": membership.club.id, "name": membership.club.name}

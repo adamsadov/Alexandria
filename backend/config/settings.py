@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "library",
     "entity_pages",
     'rest_framework',
+    "drf_spectacular",
     "allauth",
     "allauth.account",
     "allauth.headless",
@@ -213,7 +214,27 @@ else:
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'accounts.authentication.SessionAuthentication401',
-    ]
+    ],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+# ===== API docs (drf-spectacular) =====
+# /api/schema/ (OpenAPI) and /api/docs/ (Swagger UI): open when DEBUG is on,
+# staff only otherwise. Regenerate the frontend types with `npm run gen:api`.
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Alexandria API",
+    "DESCRIPTION": (
+        "The REST API behind Alexandria. Requests are authenticated by the session "
+        "cookie set at sign-in; writes also need the `X-CSRFToken` header.\n\n"
+        "Sign-in, sign-up, email verification and password reset are django-allauth's "
+        "headless API, documented separately at [/_allauth/openapi.html](/_allauth/openapi.html)."
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SCHEMA_PATH_PREFIX": r"/api/",
+    "COMPONENT_SPLIT_REQUEST": True,  # separate read and write shapes, for generated types
+    "SERVE_PERMISSIONS": ["config.api_docs.DebugOrStaff"],
+    "SWAGGER_UI_SETTINGS": {"persistAuthorization": True},
 }
 
 # ===== Authentication (django-allauth, headless) =====
@@ -229,6 +250,8 @@ ACCOUNT_LOGOUT_ON_PASSWORD_CHANGE = False
 
 # Only the JSON API; the frontend renders every page.
 HEADLESS_ONLY = True
+# allauth's own OpenAPI spec, linked from /api/docs/: /_allauth/openapi.html
+HEADLESS_SERVE_SPECIFICATION = DEBUG
 HEADLESS_FRONTEND_URLS = {
     "account_confirm_email": f"{FRONTEND_URL}/auth/verify-email/{{key}}",
     "account_reset_password": f"{FRONTEND_URL}/auth/forgot-password",

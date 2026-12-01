@@ -13,6 +13,8 @@ URL configuration: one resource per prefix, plural nouns, trailing slashes.
     /api/bookclubs/...
     /api/discovery/...        Discover page shelves
     /api/progress/<book_id>/  your reading progress in a book
+    /api/schema/              OpenAPI schema (DEBUG or staff)
+    /api/docs/                Swagger UI for it (DEBUG or staff)
     /_allauth/...             sign-in, sign-up, password reset (django-allauth)
 """
 
@@ -20,6 +22,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from entity_pages.urls import author_urls, book_urls, edition_urls
 from journals.urls import entry_urls, journal_urls
@@ -40,6 +43,8 @@ urlpatterns = [
     path("api/bookclubs/", include("bookclubs.urls")),
     path("api/discovery/", include("discovery.urls")),
     path("api/progress/", include("userbooks.urls")),
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="api-docs"),
 ]
 
 if settings.DEBUG:

@@ -6,6 +6,8 @@ from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework import generics, status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -15,12 +17,18 @@ from rest_framework.views import APIView
 from bookclubs.permissions import visible_clubs
 from bookclubs.queries import with_counts
 from library.models import BookClub, ClubMember
+from library.schema import extend_serializer
 from library.selectors import book_page_count, books_with_details
 
 from .models import User, UserProfile
 from .serializers import (
-    CurrentlyReadingSerializer, PublicUserSerializer, UserClubSerializer, UserProfileSerializer,
+    ClubRefSerializer, CurrentlyReadingSerializer, PublicUserSerializer, UserClubSerializer,
+    UserProfileSerializer,
 )
+
+ResultSerializer = inline_serializer("Result", {"success": serializers.BooleanField(),
+                                                "message": serializers.CharField()})
+USER_ID = OpenApiParameter("user_id", int, description="Whose profile; defaults to you")
 
 
 @method_decorator(ensure_csrf_cookie, name="get")
@@ -31,6 +39,7 @@ class CsrfCookieView(APIView):
     """
     permission_classes = [AllowAny]
 
+    @extend_schema(responses=inline_serializer("CsrfCookie", {"detail": serializers.CharField()}))
     def get(self, request):
         return Response({"detail": "CSRF cookie set"})
 
@@ -38,6 +47,11 @@ class CsrfCookieView(APIView):
 class UserProfileView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses=extend_serializer(
+        "MyProfile", UserProfileSerializer,
+        id=serializers.IntegerField(),
+        need_setup=serializers.BooleanField(help_text="The username is still the email: ask for one"),
+    ))
     def get(self, request):
         data = UserProfileSerializer(request.user.related_user_profile).data
         data["id"] = request.user.id
@@ -46,6 +60,7 @@ class UserProfileView(APIView):
         data["profile_pic"] = request.user.profile_pic
         return Response(data)
 
+    @extend_schema(request=UserProfileSerializer(partial=True), responses=UserProfileSerializer)
     def put(self, request):
         serializer = UserProfileSerializer(request.user.related_user_profile, data=request.data, partial=True)
         if serializer.is_valid():
@@ -58,6 +73,15 @@ class UserProfileUpdateView(APIView):
     """POST {"displayName", "bio", "zipCode", "socialLinks"}: any subset."""
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        request=inline_serializer("ProfileUpdate", {
+            "displayName": serializers.CharField(required=False, help_text="New username"),
+            "bio": serializers.CharField(required=False),
+            "zipCode": serializers.CharField(required=False),
+            "socialLinks": serializers.CharField(required=False),
+        }),
+        responses=ResultSerializer,
+    )
     def post(self, request):
         user = request.user
         profile, _ = UserProfile.objects.get_or_create(user=user)
@@ -89,6 +113,15 @@ class UserProfilePictureUpdateView(APIView):
     MAX_SIZE = 5 * 1024 * 1024
     MIN_SIZE = 1024
 
+    @extend_schema(
+        request={"multipart/form-data": inline_serializer("ProfilePictureUpload", {
+            "profilePicture": serializers.ImageField()})},
+        responses=inline_serializer("ProfilePictureUpdated", {
+            "success": serializers.BooleanField(),
+            "message": serializers.CharField(),
+            "profile_pic_url": serializers.CharField(),
+        }),
+    )
     def post(self, request):
         picture = request.FILES.get("profilePicture") or request.FILES.get("profile_picture")
         if not picture:
@@ -121,11 +154,17 @@ class UserProfilePictureUpdateView(APIView):
 class UserDeleteView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses=ResultSerializer)
     def delete(self, request):
         request.user.delete()
         return Response({"success": True, "message": "Account deleted successfully"}, status=status.HTTP_200_OK)
 
 
+@extend_schema(responses=extend_serializer(
+    "PublicProfile", PublicUserSerializer,
+    bio=serializers.CharField(required=False),
+    social_links=serializers.CharField(required=False),
+))
 class UserPublicProfileView(generics.RetrieveAPIView):
     """Anyone's public profile: name, picture, bio and links."""
     queryset = User.objects.select_related("related_user_profile")
@@ -142,9 +181,6 @@ class UserPublicProfileView(generics.RetrieveAPIView):
             **data,
             "bio": profile.bio or "",
             "social_links": profile.social_links or "",
-            "stats": {"books_read": 0, "average_rating": "N/A", "favorite_genre": "N/A"},
-            "recently_read": [],
-            "book_clubs": [],
         })
 
 
@@ -173,6 +209,7 @@ class UserCurrentlyReadingView(APIView):
     """GET ?user_id=: the books someone is reading in their clubs."""
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(parameters=[USER_ID], responses=CurrentlyReadingSerializer(many=True))
     def get(self, request):
         memberships = memberships_for(profile_user(request), request.user).filter(
             reading_status__in=["Reading", "started"], club__book__isnull=False)
@@ -183,6 +220,7 @@ class UserBookClubsView(APIView):
     """GET ?user_id=: the clubs someone is in."""
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(parameters=[USER_ID], responses=UserClubSerializer(many=True))
     def get(self, request):
         memberships = memberships_for(profile_user(request), request.user)
         return Response(UserClubSerializer(memberships, many=True).data)
@@ -192,6 +230,14 @@ class UserBookProgressView(APIView):
     """GET /books/<book_id>/progress/: your progress in this book in your most recent club reading it."""
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses=inline_serializer("ClubBookProgress", {
+        "reading": serializers.BooleanField(),
+        "message": serializers.CharField(required=False, help_text="Only when not reading"),
+        "current_page": serializers.IntegerField(required=False),
+        "total_pages": serializers.IntegerField(required=False, allow_null=True),
+        "reading_status": serializers.CharField(required=False),
+        "club": ClubRefSerializer(required=False),
+    }))
     def get(self, request, book_id):
         membership = (ClubMember.objects.filter(user=request.user, club__book__book_id=book_id)
                       .select_related("club__book").order_by("-id").first())
