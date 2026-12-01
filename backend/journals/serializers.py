@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from library.models import Journal, JournalEntry, Book, User, UserBook
 from django_filters import rest_framework as django_filters
@@ -19,7 +20,7 @@ class JournalEntrySerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['created_on', 'updated_on', 'user_username', 'book_title']
     
-    def get_word_count(self, obj):
+    def get_word_count(self, obj) -> int:
         """Calculate word count for the entry content"""
         return len(obj.content.split()) if obj.content else 0
 
@@ -41,6 +42,13 @@ class JournalEntrySerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {'page_num': f"This book has at most {max_pages} pages."})
         return attrs
+
+
+class LatestEntrySerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    title = serializers.CharField()
+    updated_on = serializers.DateTimeField()
+    is_private = serializers.BooleanField()
 
 
 class JournalSerializer(serializers.ModelSerializer):
@@ -70,10 +78,11 @@ class JournalSerializer(serializers.ModelSerializer):
             'user_book': {'required': False, 'allow_null': True}
         }
     
-    def get_entry_count(self, obj):
+    def get_entry_count(self, obj) -> int:
         """Get count of entries in this journal"""
         return obj.entries.count()
     
+    @extend_schema_field(LatestEntrySerializer(allow_null=True))
     def get_latest_entry(self, obj):
         """Get the latest entry if any exists"""
         latest = obj.entries.order_by('-updated_on').first()

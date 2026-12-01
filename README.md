@@ -156,6 +156,25 @@ Open http://localhost:3000. The frontend forwards `/api`, `/_allauth` and `/medi
 ### Accounts in local development
 Sign up at `/auth/sign-up`. Verification and password-reset emails are printed in the Django server's terminal; open the link from there. To skip verification locally, set `ACCOUNT_EMAIL_VERIFICATION=none` in `backend/.env`.
 
+### API docs
+With the backend running, open http://localhost:8000/api/docs/. It lists every endpoint with its parameters, request body and response, generated from the Django code by drf-spectacular.
+- **Try it out:** sign in to the app first (at http://localhost:3000). Swagger then uses your session and sends the CSRF header itself.
+- **Raw schema:** http://localhost:8000/api/schema/ (OpenAPI 3).
+- **Sign-in, sign-up and password reset** are django-allauth's API, documented at http://localhost:8000/_allauth/openapi.html.
+- **Access:** all of these are served only while `DEBUG` is on. In production, the schema and Swagger UI are for staff users only, and allauth's page is off.
+
+After changing a view or serializer, check the schema still builds without warnings (the test suite also checks this):
+```bash
+python manage.py spectacular --validate --fail-on-warn --file schema.yml
+```
+
+**TypeScript types:** `frontend/src/lib/api-types.ts` is generated from the schema. To regenerate it after a backend change, run this with the backend running:
+```bash
+cd frontend
+npm run gen:api
+```
+Commit the updated file. A renamed or removed field then shows up as a type error in the frontend code that uses it.
+
 # Progress
 
 So far, we've accomplished:

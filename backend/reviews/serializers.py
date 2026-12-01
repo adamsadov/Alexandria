@@ -32,20 +32,20 @@ class ReviewSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['user', 'flagged_count', 'created_on']
     
-    def get_user_username(self, obj):
+    def get_user_username(self, obj) -> str | None:
         return obj.user.username if obj.user else None
     
-    def get_user_profile_pic(self, obj):
+    def get_user_profile_pic(self, obj) -> str | None:
         return obj.user.profile_pic if obj.user else None
     
-    def get_book_title(self, obj):
+    def get_book_title(self, obj) -> str:
         return obj.book.title if obj.book else "Unknown Book"
     
-    def get_book_author(self, obj):
+    def get_book_author(self, obj) -> str:
         names = author_names(obj.book)
         return names[0] if names else "Unknown Author"
 
-    def get_book_cover(self, obj):
+    def get_book_cover(self, obj) -> str | None:
         return book_cover(obj.book)
 
     def to_internal_value(self, data):

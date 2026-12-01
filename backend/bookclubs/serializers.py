@@ -6,6 +6,7 @@ the view's queryset provides them (see bookclubs/queries.py) and fall back to
 a query otherwise. Books read from library.selectors, so a queryset built with
 books_with_details() costs no extra queries per book.
 """
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from library.models import (
@@ -25,13 +26,13 @@ class ClubBookSerializer(serializers.ModelSerializer):
         model = Book
         fields = ["id", "book_id", "title", "summary", "authors", "year_published", "cover_url", "page_count"]
 
-    def get_authors(self, obj):
+    def get_authors(self, obj) -> list[str]:
         return author_names(obj)
 
-    def get_cover_url(self, obj):
+    def get_cover_url(self, obj) -> str | None:
         return book_cover(obj)
 
-    def get_page_count(self, obj):
+    def get_page_count(self, obj) -> int | None:
         return book_page_count(obj)
 
 
@@ -62,13 +63,13 @@ class BookClubSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "club_desc", "is_private", "book", "is_user_member", "member_count",
                   "book_title", "about_content", "club_image"]
 
-    def get_member_count(self, obj):
+    def get_member_count(self, obj) -> int:
         return member_count(obj)
 
-    def get_book_title(self, obj):
+    def get_book_title(self, obj) -> str | None:
         return obj.book.title if obj.book else None
 
-    def get_is_user_member(self, obj):
+    def get_is_user_member(self, obj) -> bool:
         return viewer_is_member(self, obj)
 
     def update(self, instance, validated_data):
@@ -88,10 +89,10 @@ class ClubSummarySerializer(serializers.ModelSerializer):
         model = BookClub
         fields = ["id", "name", "description", "member_count", "is_private", "club_image", "is_member"]
 
-    def get_member_count(self, obj):
+    def get_member_count(self, obj) -> int:
         return member_count(obj)
 
-    def get_is_member(self, obj):
+    def get_is_member(self, obj) -> bool:
         return viewer_is_member(self, obj)
 
 
@@ -105,6 +106,13 @@ class ClubMemberSerializer(serializers.ModelSerializer):
                   "reading_status", "current_page"]
 
 
+class MemberProgressSerializer(serializers.ModelSerializer):
+    """Your reading status and page in a club."""
+    class Meta:
+        model = ClubMember
+        fields = ["reading_status", "current_page"]
+
+
 class ClubPostSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source="user.username", read_only=True)
     comment_count = serializers.SerializerMethodField()
@@ -114,7 +122,7 @@ class ClubPostSerializer(serializers.ModelSerializer):
         fields = ["id", "title", "content", "user", "created_on", "like_count", "comment_count", "username"]
         read_only_fields = ["user", "club", "created_on", "like_count", "comment_count"]
 
-    def get_comment_count(self, obj):
+    def get_comment_count(self, obj) -> int:
         if hasattr(obj, "comment_total"):
             return obj.comment_total
         return obj.comments.count()
@@ -147,7 +155,7 @@ class ScheduleMilestoneSerializer(serializers.ModelSerializer):
 
 class ReadingScheduleSerializer(serializers.ModelSerializer):
     milestones = ScheduleMilestoneSerializer(many=True, read_only=True)
-    book_details = ClubBookSerializer(source="book", read_only=True)
+    book_details = ClubBookSerializer(source="book", read_only=True, allow_null=True)
 
     class Meta:
         model = ReadingSchedule
@@ -165,7 +173,7 @@ class BookClubDetailSerializer(serializers.ModelSerializer):
     """
     members = serializers.SerializerMethodField()
     recent_posts = serializers.SerializerMethodField()
-    book_details = ClubBookSerializer(source="book", read_only=True)
+    book_details = ClubBookSerializer(source="book", read_only=True, allow_null=True)
     reading_history = serializers.SerializerMethodField()
     announcements = serializers.SerializerMethodField()
     reading_schedules = serializers.SerializerMethodField()
@@ -181,40 +189,45 @@ class BookClubDetailSerializer(serializers.ModelSerializer):
             "created_on", "club_image",
         ]
 
+    @extend_schema_field(ClubMemberSerializer(many=True))
     def get_members(self, obj):
         members = getattr(obj, "first_members", None)
         if members is None:
             members = obj.clubmember_set.select_related("user").order_by("id")[:5]
         return ClubMemberSerializer(members, many=True).data
 
+    @extend_schema_field(ClubPostSerializer(many=True))
     def get_recent_posts(self, obj):
         posts = getattr(obj, "latest_posts", None)
         if posts is None:
             posts = obj.club_posts.order_by("-created_on")[:3]
         return ClubPostSerializer(posts, many=True).data
 
+    @extend_schema_field(BookClubHistorySerializer(many=True))
     def get_reading_history(self, obj):
         history = getattr(obj, "latest_history", None)
         if history is None:
             history = obj.reading_history.order_by("-end_date")[:5]
         return BookClubHistorySerializer(history, many=True).data
 
+    @extend_schema_field(AnnouncementSerializer(many=True))
     def get_announcements(self, obj):
         announcements = getattr(obj, "latest_announcements", None)
         if announcements is None:
             announcements = obj.announcements.order_by("-is_pinned", "-created_on")[:5]
         return AnnouncementSerializer(announcements, many=True).data
 
+    @extend_schema_field(ReadingScheduleSerializer(allow_null=True))
     def get_reading_schedules(self, obj):
         schedules = getattr(obj, "active_schedules", None)
         if schedules is None:
             schedules = obj.reading_schedules.filter(is_active=True)[:1]
         return ReadingScheduleSerializer(schedules[0]).data if schedules else None
 
-    def get_is_user_member(self, obj):
+    def get_is_user_member(self, obj) -> bool:
         return viewer_is_member(self, obj)
 
-    def get_member_count(self, obj):
+    def get_member_count(self, obj) -> int:
         return member_count(obj)
 
 
@@ -234,8 +247,12 @@ class PostCommentSerializer(serializers.ModelSerializer):
                   "parent_username", "like_count", "children", "page_num"]
         read_only_fields = ["user", "created_on", "like_count"]
 
-    def get_parent_username(self, obj):
+    def get_parent_username(self, obj) -> str | None:
         return obj.parent.user.username if obj.parent else None
 
     def get_children(self, obj):
         return PostCommentSerializer(obj.get_children(), many=True).data
+
+
+# Replies are comments too (a recursive schema).
+extend_schema_field(PostCommentSerializer(many=True))(PostCommentSerializer.get_children)

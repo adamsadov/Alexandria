@@ -1,9 +1,11 @@
 """Club announcements: anyone who can see the club reads them; admins write them."""
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 
 from library.models import Announcement, BookClub
+from library.schema import MessageSerializer
 
 from ..permissions import IsClubAdmin, get_visible_club, require_admin
 from ..queries import announcements_queryset
@@ -50,6 +52,7 @@ class AnnouncementUpdateView(AdminAnnouncementMixin, generics.UpdateAPIView):
         return self.partial_update(request, *args, **kwargs)
 
 
+@extend_schema(request=None, responses=MessageSerializer)
 class AnnouncementDeleteView(AdminAnnouncementMixin, generics.DestroyAPIView):
     action_name = "delete announcements"
 

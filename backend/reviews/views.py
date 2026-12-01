@@ -1,4 +1,5 @@
-from rest_framework import viewsets, permissions, status
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_view, inline_serializer
+from rest_framework import serializers, viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from library.models import Review, Book
@@ -32,6 +33,18 @@ class IsOwnerOrReadOnly(permissions.BasePermission):
         # Write permissions are only allowed to the owner of the review
         return obj.user == request.user
 
+BOOK_ID = OpenApiParameter("book_id", str, description="Open Library work id, e.g. OL123W")
+REQUIRED_BOOK_ID = OpenApiParameter("book_id", str, required=True, description="Open Library work id, e.g. OL123W")
+SORTING = [
+    OpenApiParameter("sort_by", str, description="A review field, e.g. created_on (default) or rating"),
+    OpenApiParameter("sort_order", str, enum=["asc", "desc"], description="Default desc"),
+    OpenApiParameter("hide_flagged", bool, description="Hide reviews flagged 3+ times; default true"),
+]
+
+
+@extend_schema_view(
+    list=extend_schema(parameters=[BOOK_ID, OpenApiParameter("user_id", int), *SORTING]),
+)
 class ReviewViewSet(viewsets.ModelViewSet):
     serializer_class = ReviewSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
@@ -92,6 +105,8 @@ class ReviewViewSet(viewsets.ModelViewSet):
             book.average_rating = Decimal('0.00')
         book.save()
     
+    @extend_schema(request=None, responses=inline_serializer("ReviewFlagged", {
+        "status": serializers.CharField(), "flagged_count": serializers.IntegerField()}))
     @action(detail=True, methods=['post'])
     def flag(self, request, pk=None):
         # Check if the user is authenticated
@@ -120,6 +135,14 @@ class ReviewViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(reviews, many=True)
         return Response(serializer.data)
     
+    @extend_schema(parameters=[REQUIRED_BOOK_ID], responses=inline_serializer("BookReviewStats", {
+        "book_id": serializers.CharField(),
+        "title": serializers.CharField(),
+        "average_rating": serializers.DecimalField(max_digits=3, decimal_places=2),
+        "review_count": serializers.IntegerField(),
+        "rating_distribution": serializers.DictField(child=serializers.IntegerField(),
+                                                     help_text="Number of reviews per star, keys 1 to 5"),
+    }))
     @action(detail=False, methods=['get'])
     def book_stats(self, request):
         book_id = request.query_params.get('book_id', None)
@@ -156,6 +179,8 @@ class ReviewViewSet(viewsets.ModelViewSet):
         
         return Response(stats)
         
+    @extend_schema(parameters=[REQUIRED_BOOK_ID], responses={
+        200: ReviewSerializer, 204: OpenApiResponse(description="You haven't reviewed this book")})
     @action(detail=False, methods=['get'])
     def my_book_review(self, request):
         """
@@ -185,6 +210,8 @@ class ReviewViewSet(viewsets.ModelViewSet):
         else:
             return Response(None, status=status.HTTP_204_NO_CONTENT)
 
+    @extend_schema(parameters=[REQUIRED_BOOK_ID, OpenApiParameter("min_rating", int), *SORTING],
+                   responses=ReviewSerializer(many=True))
     @action(detail=False, methods=['get'])
     def other_reviews(self, request):
         """

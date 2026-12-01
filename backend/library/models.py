@@ -1,6 +1,8 @@
 from django.contrib.postgres.indexes import GinIndex, OpClass
 from django.db import models
 from django.db.models.functions import Upper
+from decimal import Decimal
+
 from django.core.validators import MinValueValidator, MaxValueValidator
 import datetime
 from django.core.exceptions import ValidationError
@@ -40,8 +42,8 @@ class Book(models.Model):
         max_digits=3, 
         decimal_places=2,
         validators = [
-            MinValueValidator(0.00),
-            MaxValueValidator(5.00)
+            MinValueValidator(Decimal("0.00")),
+            MaxValueValidator(Decimal("5.00"))
         ]
         )
     year_published = models.PositiveIntegerField(
@@ -645,8 +647,8 @@ class Review(models.Model):
         max_digits=3, 
         decimal_places=2, 
         validators=[
-            MinValueValidator(0.00),
-            MaxValueValidator(5.00)
+            MinValueValidator(Decimal("0.00")),
+            MaxValueValidator(Decimal("5.00"))
         ],
     )
     class Meta:
@@ -828,8 +830,8 @@ class BookClubHistory(models.Model):
         max_digits=3, 
         decimal_places=2,
         validators=[
-            MinValueValidator(0.00),
-            MaxValueValidator(5.00)
+            MinValueValidator(Decimal("0.00")),
+            MaxValueValidator(Decimal("5.00"))
         ],
         null=True,
         blank=True

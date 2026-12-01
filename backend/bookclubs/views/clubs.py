@@ -7,6 +7,8 @@ from django.core.files.storage import FileSystemStorage
 from django.db import transaction
 from django.db.models import Max
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -64,6 +66,7 @@ class BookClubUpdateView(generics.UpdateAPIView):
         return self.partial_update(request, *args, **kwargs)
 
 
+@extend_schema(request=None, responses={204: None})
 class BookClubDeleteView(generics.DestroyAPIView):
     permission_classes = [permissions.IsAuthenticated, IsClubAdmin]
     queryset = BookClub.objects.all()
@@ -74,6 +77,11 @@ class BookClubImageUpdateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser]
 
+    @extend_schema(
+        request={"multipart/form-data": inline_serializer("ClubImageUpload", {"club_image": serializers.ImageField()})},
+        responses=inline_serializer("ClubImageUpdated", {"message": serializers.CharField(),
+                                                         "club_image_url": serializers.CharField()}),
+    )
     def post(self, request, pk):
         club = get_object_or_404(BookClub, pk=pk)
         if not is_member(club, request.user):
@@ -109,6 +117,16 @@ class BookClubUpdateBookView(APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(
+        request=inline_serializer("ClubBookUpdate", {"book_id": serializers.CharField(help_text="e.g. OL123W")}),
+        responses=inline_serializer("ClubBookUpdated", {
+            "success": serializers.BooleanField(),
+            "message": serializers.CharField(),
+            "book_id": serializers.CharField(),
+            "numeric_id": serializers.IntegerField(),
+            "book_details": ClubBookSerializer(),
+        }),
+    )
     def post(self, request, club_id):
         club = get_object_or_404(BookClub, id=club_id)
         if not is_member(club, request.user):

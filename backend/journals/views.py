@@ -1,3 +1,4 @@
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import viewsets, filters, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -62,6 +63,10 @@ class JournalViewSet(viewsets.ModelViewSet):
         # The serializer's validate and create methods will handle book lookup and UserBook creation
         serializer.save()
     
+    @extend_schema(parameters=[
+        OpenApiParameter("sort_by", str, enum=["created_on", "updated_on", "page_num"], description="Default updated_on"),
+        OpenApiParameter("order", str, enum=["asc", "desc"], description="Default desc"),
+    ], responses=JournalEntrySerializer(many=True))
     @action(detail=True, methods=['get'])
     def entries(self, request, pk=None):
         """
@@ -104,6 +109,12 @@ class JournalViewSet(viewsets.ModelViewSet):
         serializer = JournalEntrySerializer(entries, many=True)
         return Response(serializer.data)
     
+    @extend_schema(parameters=[
+        OpenApiParameter("book_id", str),
+        OpenApiParameter("is_private", bool),
+        OpenApiParameter("sort_by", str, enum=["created_on", "updated_on", "book_title"], description="Default updated_on"),
+        OpenApiParameter("order", str, enum=["asc", "desc"], description="Default desc"),
+    ], responses=JournalListSerializer(many=True))
     @action(detail=False, methods=['get'])
     def my_journals(self, request):
         """
@@ -145,6 +156,8 @@ class JournalViewSet(viewsets.ModelViewSet):
         serializer = JournalListSerializer(journals, many=True)
         return Response(serializer.data)
 
+    @extend_schema(parameters=[OpenApiParameter("book_id", str, required=True)],
+                   responses=JournalListSerializer(many=True))
     @action(detail=False, methods=['get'])
     def for_book(self, request):
         """

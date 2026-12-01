@@ -6,10 +6,12 @@
   It includes information on the specific edition: publication year, format, and publisher,
   Also provides basic information about the parent book and other available editions.
 """
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from library.models import Edition, Book, CoverImage
 
 from .book_page_serializer import BookPageSerializer
+from .shapes import BookInfoSerializer, EditionSummarySerializer
 
 class EditionPageSerializer(serializers.ModelSerializer):
     """
@@ -37,6 +39,7 @@ class EditionPageSerializer(serializers.ModelSerializer):
             'other_editions'
         ]
     
+    @extend_schema_field(BookInfoSerializer)
     def get_book_info(self, obj):
         """Return essential book information for the edition page."""
         book = obj.book
@@ -62,7 +65,7 @@ class EditionPageSerializer(serializers.ModelSerializer):
             'cover_image': primary['cover_image'] if primary else None,
         }
     
-    def get_cover_image(self, obj):
+    def get_cover_image(self, obj) -> str | None:
         """Get the cover image URL for the edition."""
         images = obj.related_edition_image.all()
         
@@ -74,10 +77,11 @@ class EditionPageSerializer(serializers.ModelSerializer):
         # If no primary image, return the first image or None
         return images.first().image_url if images.exists() else None
     
-    def get_publisher_name(self, obj):
+    def get_publisher_name(self, obj) -> str | None:
         """Get the publisher name if available."""
         return obj.publisher.name if obj.publisher else None
     
+    @extend_schema_field(EditionSummarySerializer(many=True))
     def get_other_editions(self, obj):
         """Return all other editions of the same book."""
         editions = obj.book.editions.exclude(pk=obj.pk)

@@ -29,8 +29,11 @@
     - The get_genres method formats genre information into a simple list of id/name pairs.
     - Prefetching and select_related are used in the methods to optimize database queries.
 """
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from library.models import Book
+
+from .shapes import AuthorRefSerializer, EditionSummarySerializer, GenreRefSerializer, PrimaryEditionSerializer
 
 class BookPageSerializer(serializers.ModelSerializer):
     """
@@ -61,6 +64,7 @@ class BookPageSerializer(serializers.ModelSerializer):
             'max_pages',
         ]
     
+    @extend_schema_field(AuthorRefSerializer(many=True))
     def get_authors(self, obj):
         """Return essential author information including images for the book page."""
         return [
@@ -72,19 +76,21 @@ class BookPageSerializer(serializers.ModelSerializer):
             for author in obj.authors.all()
         ]
     
-    def get_cover_image(self, obj):
+    def get_cover_image(self, obj) -> str | None:
         """The primary edition's cover (what the journals pages show)."""
         primary = self.get_primary_edition(obj)
         return primary.get('cover_image') if primary else None
 
-    def get_max_pages(self, obj):
+    def get_max_pages(self, obj) -> int | None:
         """Longest edition's page count: the highest page a journal entry can cite."""
         return obj.max_page_count()
 
+    @extend_schema_field(GenreRefSerializer(many=True))
     def get_genres(self, obj):
         """Return genre information."""
         return [{'id': genre.id, 'name': genre.name} for genre in obj.genres.all()]
     
+    @extend_schema_field(PrimaryEditionSerializer(allow_null=True))
     def get_primary_edition(self, obj):
         """
         Find and return the primary edition for display on the book page.
@@ -164,6 +170,7 @@ class BookPageSerializer(serializers.ModelSerializer):
         
         return None
 
+    @extend_schema_field(EditionSummarySerializer(many=True))
     def get_other_editions(self, obj):
         """
         Return a simplified list of other editions (excluding the primary one)

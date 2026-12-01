@@ -9,6 +9,7 @@ Reading progress inside a book club is separate: /api/bookclubs/clubs/<id>/progr
 from datetime import date
 
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,7 +17,7 @@ from rest_framework.views import APIView
 from library.models import Book, UserBook
 from library.selectors import book_page_count
 
-from .serializers import UserBookProgressSerializer
+from .serializers import BookProgressSerializer, UserBookProgressSerializer
 
 
 def progress_response(book, user_book):
@@ -35,11 +36,13 @@ def progress_response(book, user_book):
 class BookProgressView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(responses=BookProgressSerializer)
     def get(self, request, book_id):
         book = get_object_or_404(Book, book_id=book_id)
         user_book = UserBook.objects.filter(user=request.user, book=book).first()
         return Response(progress_response(book, user_book))
 
+    @extend_schema(request=UserBookProgressSerializer, responses=BookProgressSerializer)
     def put(self, request, book_id):
         book = get_object_or_404(Book, book_id=book_id)
         serializer = UserBookProgressSerializer(data=request.data)

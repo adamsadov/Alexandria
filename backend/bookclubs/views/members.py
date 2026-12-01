@@ -1,18 +1,21 @@
 """Membership: join, leave, the member list, and your reading progress in a club."""
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from library.models import BookClub, ClubMember
+from library.schema import MessageSerializer
 
 from ..permissions import get_visible_club
-from ..serializers import ClubMemberSerializer
+from ..serializers import ClubMemberSerializer, MemberProgressSerializer
 
 
 class JoinClubView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(request=None, responses={201: MessageSerializer})
     def post(self, request, pk):
         club = get_object_or_404(BookClub, pk=pk)
         if club.is_private:
@@ -29,6 +32,7 @@ class LeaveClubView(APIView):
     """Leave a club. The last member to leave deletes it."""
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(request=None, responses=MessageSerializer)
     def post(self, request, pk):
         club = get_object_or_404(BookClub, pk=pk)
         deleted, _ = ClubMember.objects.filter(club=club, user=request.user).delete()
@@ -51,20 +55,17 @@ class ClubMemberView(generics.ListAPIView):
         return ClubMember.objects.filter(club=club).select_related("user").order_by("id")
 
 
-def progress(member):
-    return {"reading_status": member.reading_status, "current_page": member.current_page}
-
-
 class MemberProgressView(APIView):
     """GET /clubs/<club_id>/progress/: your reading status and page in this club."""
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(responses=MemberProgressSerializer)
     def get(self, request, club_id):
         club = get_object_or_404(BookClub, id=club_id)
         member = ClubMember.objects.filter(club=club, user=request.user).first()
         if member is None:
             return Response({"error": "You are not a member of this club."}, status=status.HTTP_403_FORBIDDEN)
-        return Response(progress(member))
+        return Response(MemberProgressSerializer(member).data)
 
 
 class UpdateMemberProgressView(APIView):
@@ -74,6 +75,7 @@ class UpdateMemberProgressView(APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
 
+    @extend_schema(request=MemberProgressSerializer(partial=True), responses=MemberProgressSerializer)
     def post(self, request, club_id):
         club = get_object_or_404(BookClub, id=club_id)
         member = ClubMember.objects.filter(club=club, user=request.user).first()
@@ -92,4 +94,4 @@ class UpdateMemberProgressView(APIView):
                 pass
 
         member.save()
-        return Response(progress(member))
+        return Response(MemberProgressSerializer(member).data)

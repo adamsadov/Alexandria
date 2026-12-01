@@ -21,16 +21,25 @@
     - Handles errors gracefully by catching Book.DoesNotExist and returning an appropriate error response.
     - The view adds user-specific data only when the user is authenticated, providing a more personalized experience.
 """
+from drf_spectacular.utils import extend_schema
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from library.models import Book, UserBook, Author, Edition
+from library.schema import extend_serializer
+
 from .serializers import BookPageSerializer, AuthorPageSerializer, EditionPageSerializer
+from .serializers.shapes import UserBookStatusSerializer
+
+# Signed-in users who track the book also get "user_status".
+def with_user_status(name, serializer):
+    return extend_serializer(name, serializer, user_status=UserBookStatusSerializer(required=False))
 
 class BookDetailView(APIView):
     """
     API view for retrieving detailed information about a specific book.
     """
+    @extend_schema(responses=with_user_status("BookPage", BookPageSerializer))
     def get(self, request, book_id):
         if request.method == 'OPTIONS':
             return Response(status=status.HTTP_200_OK)
@@ -69,6 +78,7 @@ class AuthorDetailView(APIView):
     """
     API view for retrieving detailed information about a specific author.
     """
+    @extend_schema(responses=AuthorPageSerializer)
     def get(self, request, author_id):
         if request.method == 'OPTIONS':
             return Response(status=status.HTTP_200_OK)
@@ -95,6 +105,7 @@ class EditionDetailView(APIView):
     """
     API view for retrieving detailed information about a specific edition.
     """
+    @extend_schema(responses=with_user_status("EditionPage", EditionPageSerializer))
     def get(self, request, isbn):
         if request.method == 'OPTIONS':
             return Response(status=status.HTTP_200_OK)
