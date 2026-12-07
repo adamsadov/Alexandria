@@ -7,17 +7,22 @@ const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8000'
 
 const nextConfig: NextConfig = {
   async rewrites() {
-    return [
-      // Django REST API. Django URLs end in "/", but `:path*` drops a trailing
-      // slash, which makes Django redirect back here forever. Match the
-      // slashed form first so it's forwarded unchanged.
-      { source: '/api/:path*/', destination: `${BACKEND_URL}/api/:path*/` },
-      { source: '/api/:path*', destination: `${BACKEND_URL}/api/:path*` },
-      // django-allauth (login, sign-up, logout, email verification, password reset)
-      { source: '/_allauth/:path*', destination: `${BACKEND_URL}/_allauth/:path*` },
-      // Uploaded files (profile pictures, club images)
-      { source: '/media/:path*', destination: `${BACKEND_URL}/media/:path*` },
-    ]
+    return {
+      // The landing page is a static page in public/landing (built with the
+      // design kit's plain CSS and JS), served at the site root.
+      beforeFiles: [{ source: '/', destination: '/landing/index.html' }],
+      afterFiles: [
+        // Django REST API. Django URLs end in "/", but `:path*` drops a trailing
+        // slash, which makes Django redirect back here forever. Match the
+        // slashed form first so it's forwarded unchanged.
+        { source: '/api/:path*/', destination: `${BACKEND_URL}/api/:path*/` },
+        { source: '/api/:path*', destination: `${BACKEND_URL}/api/:path*` },
+        // django-allauth (login, sign-up, logout, email verification, password reset)
+        { source: '/_allauth/:path*', destination: `${BACKEND_URL}/_allauth/:path*` },
+        // Uploaded files (profile pictures, club images)
+        { source: '/media/:path*', destination: `${BACKEND_URL}/media/:path*` },
+      ],
+    }
   },
 
   // Django's API routes end in a slash; don't let Next strip it and redirect.

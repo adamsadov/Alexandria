@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alexandria: shelves, book clubs and reading journals for readers</title>
+<meta name="description" content="Track the books you own, read and lend on eight kinds of shelf, run a book club on a page-by-page schedule, and keep a journal for each book.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Alexandria: shelves, book clubs and reading journals for readers">
+<meta property="og:description" content="Shelves for every book you own, read and lend, book clubs on a reading schedule, and a journal for each book.">
+<meta property="og:image" content="/landing/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/landing/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f2e8d5">
+<!-- <link rel="canonical" href="https://[Alexandria's domain]/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..500&family=Jost:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/landing/assets/system.css">
+<link rel="stylesheet" href="/landing/assets/ui/cards.css">
+<link rel="stylesheet" href="/landing/assets/motion/motion.css">
+<link rel="stylesheet" href="/landing/assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="/landing/assets/layout/layout.css">
+<link rel="stylesheet" href="/landing/assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #f2e8d5; --p-surface: #e8dcc2; --p-ink: #1c2a22; --p-muted: #565e52;
+  --p-accent: #2c5a43; --p-accent-ink: #f2e8d5; --p-action: #2c5a43; --p-action-ink: #f2e8d5;
+  --p-inv-bg: #1d3a2c; --p-inv-surface: #264837; --p-inv-ink: #f2e8d5; --p-inv-muted: #b9bea8;
+  --p-inv-accent: #e3cf9c; --p-inv-accent-ink: #1d3a2c; --p-inv-action: #f2e8d5; --p-inv-action-ink: #1c2a22;
+  --font-display: "EB Garamond", Georgia, serif;
+  --font-text: "Jost", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.012em;
+  --display-tracking-xl: -0.018em;
+  --ly-scale: 1.12;
+}
+</style>
+<link rel="stylesheet" href="/landing/assets/ui/base.css">
+<link rel="stylesheet" href="/landing/landing.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="/landing/assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="/landing/assets/moments/moments.js">
+<link rel="modulepreload" href="/landing/assets/moments/lib.js">
+<link rel="modulepreload" href="/landing/assets/moments/pinned-chapters/moment.js">
+<link rel="modulepreload" href="/landing/assets/moments/liquid-type/moment.js">
+</head>
+<body>
+<!-- type: software (a reading app: shelves, book clubs, journals)
+     deal: hero product (the library engraving edge to edge as the stage), nav nav-mega, close close-type,
+           footer footer-columns, rhythm dark-band (privacy on the deep green .ground-inverse: the client asked for green; surface-pairs was dealt), buttons tonal, mark initial
+     palette: the client's own green and parchment (start.mjs brand); type: EB Garamond / Jost (forced: the
+           Library of Alexandria brief needs a book face, no software pairing has one)
+     moments: pinned-chapters in #clubs (the three parts of a club, one at a time), liquid-type on the
+           #privacy statement (the line under a pane of water, then clear)
+     the client's own ask: a diagonal full-screen sweep on load (.ax-intro) -->
+
+<!-- the diagonal sweep the client asked for: three bands cross the whole screen once on load; landing.js removes it -->
+<div class="ax-intro" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">A</span>Alexandria</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#shelves">Shelves</a></div>
+      <div class="nav__item"><a class="nav__link" href="#books">Books</a></div>
+      <div class="nav__item">
+        <a class="nav__link" href="#clubs">Clubs <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Run a club</p>
+              <a href="#clubs">Reading schedule<span>Milestones by page or chapter</span></a>
+              <a href="#clubs">Discussions<span>Posts tied to a page</span></a>
+              <a href="#clubs">Announcements<span>Pin news to the top</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Members</p>
+              <a href="#clubs">Reading progress<span>Who is on which page</span></a>
+              <a href="#privacy">Private clubs<span>Members join by invitation</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="#journals">
+              <div class="panel ax-menu-panel" aria-hidden="true">
+                <span class="ax-menu-panel__page"><b>p. 112</b>Red room scene, read twice.</span>
+              </div>
+              <span class="t-card">Reading journals</span>
+              <span class="t-small muted">One for every book you read</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#journals">Journals</a></div>
+      <div class="nav__item"><a class="nav__link" href="#privacy">Privacy</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="/auth/sign-in">Sign in</a>
+      <a class="btn btn--primary" href="/auth/sign-up">Create an account</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--product" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text hero__in">
+      <div class="hero__head">
+        <div>
+          <h1 id="hero-h">Shelves, clubs and journals for readers</h1>
+          <p class="hero__lead">Sort every book you own, read and lend onto 8 kinds of shelf, run a book club on a page-by-page schedule, and keep a journal for each book.</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="/auth/sign-up">Create an account<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#shelves">See the shelves</a>
+        </div>
+      </div>
+      <div class="hero__stage ax-engraving">
+        <img src="/landing/library-engraving.jpg" alt="An engraving of the ancient Library of Alexandria: scholars reading scrolls at a table between carved columns, and a man on a ladder taking scrolls from the shelves" style="--ly-pos: 50% 62%" fetchpriority="high" data-source="library" data-subject="Library of Alexandria engraving">
+      </div>
+    </div></div>
+  </section>
+
+  <!-- app-frame: the product big, one window, the shelf list beside the open shelf (click a shelf) -->
+  <section class="section" id="shelves" style="--hm: 2" aria-labelledby="shelves-h">
+    <div class="wrap">
+      <div class="grid ax-head">
+        <h2 class="span-5" id="shelves-h">Shelves for the books you own, read and lend</h2>
+        <div class="span-6 start-7 ax-head__side">
+          <p>Seven shelves come ready: Reading, Want to read, Read, Owned, Favorites, Available and Lent out. Add your own beside them. Pick one to open it.</p>
+          <a class="link" href="#books">See a book page</a>
+        </div>
+      </div>
+      <div class="ui ui-mock app ax-app fill" data-shelves aria-label="The Alexandria shelves window">
+        <div class="app__pane app__pane--list">
+          <div class="ax-app__bar"><span class="ax-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ax-app__crumb">My shelves</span></div>
+          <ul class="ax-shelflist" role="list">
+            <li><button type="button" data-shelf="reading" aria-pressed="true"><span class="ax-shelf__name">Reading</span><span class="ax-shelf__count">3</span></button></li>
+            <li><button type="button" data-shelf="want" aria-pressed="false"><span class="ax-shelf__name">Want to read</span><span class="ax-shelf__count">5</span></button></li>
+            <li><button type="button" data-shelf="read" aria-pressed="false"><span class="ax-shelf__name">Read</span><span class="ax-shelf__count">6</span></button></li>
+            <li><button type="button" data-shelf="owned" aria-pressed="false"><span class="ax-shelf__name">Owned</span><span class="ax-shelf__count">9</span></button></li>
+            <li><button type="button" data-shelf="favorites" aria-pressed="false"><span class="ax-shelf__name">Favorites</span><span class="ax-shelf__count">4</span></button></li>
+            <li><button type="button" data-shelf="available" aria-pressed="false"><span class="ax-shelf__name">Available</span><span class="ax-shelf__count">4</span></button></li>
+            <li><button type="button" data-shelf="lent" aria-pressed="false"><span class="ax-shelf__name">Lent out</span><span class="ax-shelf__count">2</span></button></li>
+            <li class="ax-shelflist__custom"><button type="button" data-shelf="summer" aria-pressed="false"><span class="ax-shelf__name">Summer by the sea<svg class="ax-lock" viewBox="0 0 16 16" aria-label="Private"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7"/></svg></span><span class="ax-shelf__count">4</span></button></li>
+          </ul>
+        </div>
+        <div class="app__pane app__pane--open">
+          <div class="ax-open__head">
+            <div>
+              <p class="ax-open__title" data-shelf-title>Reading</p>
+              <p class="ax-open__desc" data-shelf-desc>Books you have open right now, with the page you are on.</p>
+            </div>
+            <button type="button" class="ax-switch" role="switch" aria-checked="false" data-shelf-private><span class="ax-switch__track" aria-hidden="true"></span><span data-shelf-private-label>Public shelf</span></button>
+          </div>
+          <ul class="ax-books" role="list" data-shelf-books>
+            <li class="ax-book"><span class="ax-cover" style="--c:#2c4a5a"><span>Moby Dick</span><img src="https://covers.openlibrary.org/b/id/11978426-M.jpg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ax-book__t">Moby Dick</span><span class="ax-book__a">Herman Melville</span><span class="ax-book__m">Page 212 of 508</span></li>
+            <li class="ax-book"><span class="ax-cover" style="--c:#5a2c2c"><span>The Secret History</span><img src="https://covers.openlibrary.org/b/id/15277557-M.jpg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ax-book__t">The Secret History</span><span class="ax-book__a">Donna Tartt</span><span class="ax-book__m">Page 88 of 628</span></li>
+            <li class="ax-book"><span class="ax-cover" style="--c:#2c5a43"><span>Jane Eyre</span><img src="https://covers.openlibrary.org/b/id/11453766-M.jpg" alt="" loading="lazy" onerror="this.remove()"></span><span class="ax-book__t">Jane Eyre</span><span class="ax-book__a">Charlotte Brontë</span><span class="ax-book__m">Page 287 of 328</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- split-text-left: one book page, its editions and your status (click an edition, a status) -->
+  <section class="section" id="books" aria-labelledby="books-h">
+    <div class="wrap grid">
+      <div class="span-5 split-col">
+        <div class="section-head">
+          <h2 id="books-h">One page for each book and its editions</h2>
+          <p>Each book page lists its editions, hardcover to audiobook, with the publisher, year, page count and ISBN, beside reviews from other readers.</p>
+        </div>
+        <ul class="ax-facts">
+          <li>Mark it Want to read, Reading or Read</li>
+          <li>Pick the edition you own, so page numbers match</li>
+          <li>Rate it and write a review when you finish</li>
+        </ul>
+        <a class="link split-col__end" href="#clubs">See how a club reads it</a>
+      </div>
+      <div class="frame frame--split frame--lit span-6 start-7 ax-bookframe">
+        <div class="ui ui-mock ax-bookpage" data-bookpage aria-label="The Jane Eyre book page">
+          <div class="ax-bookpage__top">
+            <span class="ax-cover ax-cover--lg" style="--c:#2c5a43"><span>Jane Eyre</span><img src="https://covers.openlibrary.org/b/id/11453766-M.jpg" alt="" loading="lazy" onerror="this.remove()"></span>
+            <div class="ax-bookpage__id">
+              <p class="ax-bookpage__title">Jane Eyre</p>
+              <p class="ax-bookpage__by">Charlotte Brontë · 1847</p>
+              <p class="ax-bookpage__rating"><span class="ax-stars" aria-hidden="true" style="--r: 4.04"></span>4.04 average</p>
+              <div class="ax-status" role="group" aria-label="Your status">
+                <button type="button" aria-pressed="false" data-status="want">Want to read</button>
+                <button type="button" aria-pressed="true" data-status="reading">Reading</button>
+                <button type="button" aria-pressed="false" data-status="read">Read</button>
+              </div>
+            </div>
+          </div>
+          <div class="ax-editions">
+            <p class="ax-editions__label">Editions</p>
+            <div class="ax-editions__tabs" role="group" aria-label="Editions">
+              <button type="button" aria-pressed="false" data-ed="0">Hardcover</button>
+              <button type="button" aria-pressed="true" data-ed="1">Paperback</button>
+              <button type="button" aria-pressed="false" data-ed="2">Other</button>
+            </div>
+            <dl class="ax-edition" data-edition>
+              <div><dt>Publisher</dt><dd data-ed-pub>SMK Books</dd></div>
+              <div><dt>Year</dt><dd data-ed-year>2009</dd></div>
+              <div><dt>Pages</dt><dd data-ed-pages>328</dd></div>
+              <div><dt>ISBN</dt><dd data-ed-isbn>9781604594119</dd></div>
+            </dl>
+            <div class="ax-progress" data-progress>
+              <span class="ax-progress__bar"><i style="width: 87.5%" data-progress-bar></i></span>
+              <span class="ax-progress__txt" data-progress-txt>Page 287 of 328</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- pinned-chapters: a club's schedule, its discussions, its members, one at a time while the section holds -->
+  <section class="section" id="clubs" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="clubs-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="clubs-h">Book clubs that read on one schedule</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Club reading schedules by page or chapter</h3>
+            <p>Split the book into milestones by page or chapter, each with a date, so the club knows what is due this week.</p>
+            <figure class="mo-pc__visual mo-pc__visual--lit">
+              <div class="ui ui-mock ax-panel" role="img" aria-label="A reading schedule for Moby Dick with four milestones, the second one current">
+                <div class="ax-panel__head"><span>Moby Dick · schedule</span><span class="ax-chip">508 pages</span></div>
+                <ol class="ax-miles">
+                  <li class="is-done"><span class="ax-miles__dot"></span><span><b>Chapters 1 to 22</b>Pages 1 to 104</span><span>Done</span></li>
+                  <li class="is-now"><span class="ax-miles__dot"></span><span><b>Chapters 23 to 47</b>Pages 105 to 230</span><span>Due Thursday</span></li>
+                  <li><span class="ax-miles__dot"></span><span><b>Chapters 48 to 89</b>Pages 231 to 380</span><span>In two weeks</span></li>
+                  <li><span class="ax-miles__dot"></span><span><b>Chapters 90 to 135</b>Pages 381 to 508</span><span>Last meeting</span></li>
+                </ol>
+              </div>
+            </figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Club discussions tied to a page</h3>
+            <p>Tag a discussion with the page it covers, reply in threads, and like the posts worth keeping.</p>
+            <figure class="mo-pc__visual mo-pc__visual--lit">
+              <div class="ui ui-mock ax-panel" role="img" aria-label="Club discussions, each tagged with a page number, one with two replies">
+                <div class="ax-panel__head"><span>Discussions</span><span class="ax-chip">12 posts</span></div>
+                <ul class="ax-posts">
+                  <li><span class="ax-av" style="--t:1">M</span><span><b>The chapter on the whiteness of the whale</b>Is Ishmael afraid of the colour itself?</span><span class="ax-page">p. 212</span></li>
+                  <li class="ax-posts__reply"><span class="ax-av" style="--t:2">R</span><span>He lists every white thing he can think of first, then the fear.</span><span class="ax-like">4</span></li>
+                  <li class="ax-posts__reply"><span class="ax-av" style="--t:3">J</span><span>Read it aloud. It works better that way.</span><span class="ax-like">2</span></li>
+                  <li><span class="ax-av" style="--t:4">S</span><span><b>Queequeg and the coffin</b>Hold this until we reach it.</span><span class="ax-page">p. 470</span></li>
+                </ul>
+              </div>
+            </figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Reading progress for every club member</h3>
+            <p>Members set their page and status, from Not started to Completed, and admins pin announcements above the rest.</p>
+            <figure class="mo-pc__visual mo-pc__visual--lit">
+              <div class="ui ui-mock ax-panel" role="img" aria-label="Club members with their reading progress, and a pinned announcement">
+                <div class="ax-pin"><b>Pinned</b>We meet Thursday at 7. Bring chapter 42.</div>
+                <ul class="ax-members">
+                  <li><span class="ax-av" style="--t:1">M</span><span>Reading</span><span class="ax-progress__bar"><i style="width:48%"></i></span><span>p. 244</span></li>
+                  <li><span class="ax-av" style="--t:2">R</span><span>Reading</span><span class="ax-progress__bar"><i style="width:42%"></i></span><span>p. 212</span></li>
+                  <li><span class="ax-av" style="--t:3">J</span><span>On hold</span><span class="ax-progress__bar"><i style="width:21%"></i></span><span>p. 104</span></li>
+                  <li><span class="ax-av" style="--t:4">S</span><span>Completed</span><span class="ax-progress__bar"><i style="width:100%"></i></span><span>p. 508</span></li>
+                </ul>
+              </div>
+            </figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <!-- journals: an open notebook across the wrap; pick an entry, lock it -->
+  <section class="section" id="journals" style="--hm: 2" aria-labelledby="journals-h">
+    <div class="wrap">
+      <div class="grid ax-head">
+        <h2 class="span-5" id="journals-h">A journal for every book you read</h2>
+        <div class="span-6 start-7 ax-head__side">
+          <p>Write entries as you go, each marked with the page you were on. Lock the whole journal, or only the entries you want to keep to yourself.</p>
+        </div>
+      </div>
+      <div class="ui ui-mock ax-journal fill" data-journal aria-label="The Jane Eyre journal">
+        <div class="ax-journal__left">
+          <p class="ax-journal__book">Jane Eyre <span>· 4 entries</span></p>
+          <ul class="ax-entries" role="list">
+            <li><button type="button" data-entry="0" aria-pressed="false"><span class="ax-page">p. 18</span><span class="ax-entries__t">The red room</span></button></li>
+            <li><button type="button" data-entry="1" aria-pressed="false"><span class="ax-page">p. 112</span><span class="ax-entries__t">Thornfield at night</span></button></li>
+            <li><button type="button" data-entry="2" aria-pressed="false"><span class="ax-page">p. 214</span><span class="ax-entries__t">The proposal</span></button></li>
+            <li><button type="button" data-entry="3" aria-pressed="true"><span class="ax-page">p. 287</span><span class="ax-entries__t">Leaving<svg class="ax-lock" viewBox="0 0 16 16" aria-label="Private"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7"/></svg></span></button></li>
+          </ul>
+        </div>
+        <article class="ax-journal__right" data-entry-view>
+          <p class="ax-entry__meta"><span class="ax-page" data-entry-page>p. 287</span><span data-entry-date>Written on page 287</span></p>
+          <p class="ax-entry__title" data-entry-title>Leaving</p>
+          <p class="ax-entry__text" data-entry-text>She walks out with twenty shillings and no plan, and I believe every step of it. I would not have left. That is the part I keep thinking about on the train home.</p>
+          <button type="button" class="ax-switch" role="switch" aria-checked="true" data-entry-private><span class="ax-switch__track" aria-hidden="true"></span><span data-entry-private-label>Only you can read this entry</span></button>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- the statement: liquid-type on the h2; four private switches that really switch -->
+  <section class="section ground-inverse" id="privacy" aria-labelledby="privacy-h">
+    <div class="wrap">
+      <div class="section-head ax-statement" data-moment="liquid-type">
+        <h2 class="mo-lt__type" id="privacy-h">Private shelves, journals and clubs</h2>
+        <p>Each shelf, journal, single journal entry and book club has its own private switch. Nobody else sees what you lock.</p>
+      </div>
+      <ul class="grid ax-locks" role="list">
+        <li class="span-3 ax-lock-card">
+          <p class="t-label muted">Shelf</p>
+          <p class="ax-lock-card__name">Summer by the sea</p>
+          <button type="button" class="ax-switch" role="switch" aria-checked="true" data-lock data-on="Only you can see it" data-off="Anyone can see it"><span class="ax-switch__track" aria-hidden="true"></span><span data-lock-label>Only you can see it</span></button>
+        </li>
+        <li class="span-3 ax-lock-card">
+          <p class="t-label muted">Journal</p>
+          <p class="ax-lock-card__name">Jane Eyre</p>
+          <button type="button" class="ax-switch" role="switch" aria-checked="false" data-lock data-on="Only you can read it" data-off="Anyone can read it"><span class="ax-switch__track" aria-hidden="true"></span><span data-lock-label>Anyone can read it</span></button>
+        </li>
+        <li class="span-3 ax-lock-card">
+          <p class="t-label muted">Journal entry</p>
+          <p class="ax-lock-card__name">Leaving, p. 287</p>
+          <button type="button" class="ax-switch" role="switch" aria-checked="true" data-lock data-on="Hidden, even in a public journal" data-off="Shown with the journal"><span class="ax-switch__track" aria-hidden="true"></span><span data-lock-label>Hidden, even in a public journal</span></button>
+        </li>
+        <li class="span-3 ax-lock-card">
+          <p class="t-label muted">Book club</p>
+          <p class="ax-lock-card__name">Thursday Melville club</p>
+          <button type="button" class="ax-switch" role="switch" aria-checked="true" data-lock data-on="Members only, by invitation" data-off="Anyone can find and join it"><span class="ax-switch__track" aria-hidden="true"></span><span data-lock-label>Members only, by invitation</span></button>
+        </li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Create an account and start a shelf</h2>
+        <p>Named for the library that tried to hold every book ever written. Yours can start with one.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="/auth/sign-up">Create an account<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">A</span>Alexandria</a>
+          <p class="footer__lede">Book shelves, book clubs and reading journals.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Shelves</h3><ul><li><a href="#shelves">Kinds of shelf</a></li><li><a href="#privacy">Private shelves</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Books</h3><ul><li><a href="#books">Book pages</a></li><li><a href="#books">Editions</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Clubs</h3><ul><li><a href="#clubs">Schedules</a></li><li><a href="#clubs">Discussions</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Journals</h3><ul><li><a href="#journals">Entries</a></li><li><a href="/auth/sign-in">Sign in</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Alexandria</span>
+        <div class="socials"></div>
+        <details class="credits"><summary>Engraving via Wikimedia Commons; covers via Open Library</summary><p>The Great Library of Alexandria, engraving after O. Von Corven, 19th century, public domain, via Wikimedia Commons. Book covers from the Open Library Covers API.</p></details>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/landing/assets/system.js"></script>
+<script type="module" src="/landing/assets/motion/motion.js"></script>
+<script type="module" src="/landing/assets/layout/layout.js"></script>
+<script type="module" src="/landing/landing.js"></script>
+</body>
+</html>

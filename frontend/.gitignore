@@ -42,3 +42,10 @@ next-env.d.ts
 
 # clerk configuration (can include secrets)
 /.clerk/
+
+# taste skill check output (browser profile, screenshots, gate runs)
+/.taste-skill/chrome-*/
+/.taste-skill/shots/
+/.taste-skill/gate/
+/.taste-skill/gate.json
+/.taste-skill/build.done.json

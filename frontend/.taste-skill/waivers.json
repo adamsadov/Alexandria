@@ -1,0 +1,6 @@
+[
+  {"check": "photo-upscale", "target": "div.hero__stage.ax-engraving > img", "reason": "The only public-domain scan of the Von Corven engraving is 1072px wide; the larger CC0 copy on Commons is a filtered colorization that smears the line work (tested side by side). Line art holds up at 1.34x; a higher-resolution scan is on the client's list."},
+  {"check": "one-section", "target": "section#shelves > div.wrap > div.ui.ui-mock", "reason": "This is the kit's app-frame recipe (the product window across the wrap). It is interactive (shelves are buttons), so it cannot take role=img the way the recipe's static window does."},
+  {"check": "one-section", "target": "section#journals > div.wrap > div.ui.ui-mock", "reason": "The journal is a drawn, interactive app window (entries are buttons, the private switch works), the same kind of product window as the app-frame, not a coloured band holding the section's heading."},
+  {"check": "off-grid", "target": "a.nav__logo \"A Alexandria\"", "reason": "The footer logo is the starter's own markup: the mark tile sits on the left line at x 80 (measured) and the name follows it; the checker reads the aria-hidden mark as absent."}
+]
