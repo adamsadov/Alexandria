@@ -740,3 +740,27 @@ footer {
   background-color: #fffbeb; /* amber-50 */
   box-shadow: inset 1px 0 0 0 #fde68a; /* amber-200 */
 }
+
+/* ======= THEME SWITCH (lib/theme.ts) ======= */
+/* A page with a header carries its own theme toggle; hide the corner one. */
+body:has(header [data-theme-toggle]) .global-theme-toggle {
+  display: none;
+}
+
+/* Light <-> dark: the whole page cross-fades, easing in and out */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Browsers without View Transitions: ease the colours instead */
+html.theme-easing *,
+html.theme-easing *::before,
+html.theme-easing *::after {
+  transition:
+    background-color 450ms cubic-bezier(0.65, 0, 0.35, 1),
+    color 450ms cubic-bezier(0.65, 0, 0.35, 1),
+    border-color 450ms cubic-bezier(0.65, 0, 0.35, 1),
+    fill 450ms cubic-bezier(0.65, 0, 0.35, 1) !important;
+}

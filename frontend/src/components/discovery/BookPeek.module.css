@@ -85,7 +85,7 @@
   font-weight: 500;
 }
 
-.star {
+.peek .star {
   width: 14px;
   height: 14px;
   color: var(--ax-star);

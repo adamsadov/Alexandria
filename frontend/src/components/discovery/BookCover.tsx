@@ -8,7 +8,7 @@
  * It takes the size of its container (2:3). The tilt-out-of-the-shelf hover
  * lives in the parent's CSS, which targets `.book`.
  */
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import styles from "./BookCover.module.css";
 
 export function BookCover({
@@ -17,12 +17,15 @@ export function BookCover({
   author,
   priority = false,
   className,
+  children,
 }: {
   src: string | null | undefined;
   title?: string;
   author?: string;
   priority?: boolean;
   className?: string;
+  /** Drawn on the book (e.g. a bookmark ribbon), so it moves with it */
+  children?: ReactNode;
 }) {
   const [failed, setFailed] = useState(false);
   const showImage = !!src && !failed;
@@ -45,6 +48,7 @@ export function BookCover({
           </span>
         )}
       </span>
+      {children}
     </span>
   );
 }

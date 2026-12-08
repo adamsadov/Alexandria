@@ -9,7 +9,8 @@
  * starts on the middle copy. When scrolling settles outside the middle copy,
  * the track jumps by exactly one copy's width, which looks identical, so the
  * shelf never runs out. Only the middle copy is visible to screen readers and
- * the keyboard; the others are `inert`.
+ * the keyboard; the copies still take the pointer, so every book you can see
+ * responds to hover.
  *
  * When every book already fits on screen there's nothing to loop, so it's a
  * plain row.
@@ -218,13 +219,14 @@ export function LoopCarousel({
                   className={styles.slot}
                   data-item
                   aria-hidden={real ? undefined : true}
-                  inert={!real}
                 >
                   {href ? (
                     <Link
                       href={href}
                       className={styles.item}
-                      aria-describedby={peek?.book === book ? peekId : undefined}
+                      // copies stay hoverable and clickable, but Tab only visits the real shelf
+                      tabIndex={real ? undefined : -1}
+                      aria-describedby={real && peek?.book === book ? peekId : undefined}
                       {...handlers}
                     >
                       {content}

@@ -37,3 +37,22 @@
   --ax-font-display: var(--font-eb-garamond), "EB Garamond", Georgia, serif;
   --ax-font-text: var(--font-jost), "Jost", system-ui, sans-serif;
 }
+
+/*
+ * Dark mode: the same room after dark. The paper becomes deep green and the
+ * green accent turns gold, so anything built on --ax-* follows the theme.
+ * The deep tokens (bands that are always dark) stay as they are.
+ */
+[data-theme="dark"] {
+  --ax-paper: #142219;
+  --ax-paper-raised: #1b2d22;
+  --ax-surface: #213628;
+  --ax-line: #2f4a3a;
+  --ax-ink: #ede4cf;
+  --ax-muted: #b0b6a0;
+  --ax-accent: #e3cf9c;
+  --ax-accent-hover: #ecdcb3;
+  --ax-accent-ink: #1d3a2c;
+  --ax-accent-tint: #263f30;
+  --ax-brass: #8c7a4d;
+}

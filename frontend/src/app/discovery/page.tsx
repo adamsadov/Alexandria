@@ -12,8 +12,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Star } from "lucide-react";
-import { Header } from "@/components/layout/Header";
+import { ArrowRight, Star } from "lucide-react";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { BookSearch } from "@/components/search/BookSearch";
 import { BookCover } from "@/components/discovery/BookCover";
 import { LoopCarousel } from "@/components/discovery/LoopCarousel";
@@ -86,7 +86,7 @@ export default function DiscoveryPage() {
 
   return (
     <div className={styles.page}>
-      <Header variant="app" />
+      <SiteHeader />
 
       <section className={styles.hero} aria-labelledby="discover-heading">
         <div className={styles.heroArt} aria-hidden>
@@ -118,7 +118,7 @@ export default function DiscoveryPage() {
         </div>
       </section>
 
-      <main className={styles.main}>
+      <main id="content" className={styles.main}>
         {loading ? (
           <DiscoverySkeleton />
         ) : (
@@ -163,18 +163,20 @@ function WeeksPick({ book }: { book: FeaturedBook }) {
   const genres = (book.genres ?? []).slice(0, 4);
 
   return (
-    <section className={styles.pick} aria-labelledby="pick-heading">
+    <section className={styles.pickSection} aria-labelledby="pick-heading">
+      <h2 id="pick-heading" className={styles.pickHeading}>
+        Our pick of the week
+      </h2>
+      <div className={styles.pick}>
       <div className={styles.pickCover}>
-        <BookCover src={book.cover_image} title={book.title} author={author} priority />
-        <span className={styles.ribbon} aria-hidden>
-          <Star />
-        </span>
+        <BookCover src={book.cover_image} title={book.title} author={author} priority>
+          <span className={styles.ribbon} aria-hidden>
+            <Star />
+          </span>
+        </BookCover>
       </div>
       <div className={styles.pickText}>
-        <h2 id="pick-heading" className={styles.pickTitle}>
-          <span className={styles.srOnly}>This week&apos;s pick: </span>
-          {book.title}
-        </h2>
+        <h3 className={styles.pickTitle}>{book.title}</h3>
         <p className={styles.pickMeta}>
           <span>{author}</span>
           {book.year_published ? <span>{book.year_published}</span> : null}
@@ -193,12 +195,13 @@ function WeeksPick({ book }: { book: FeaturedBook }) {
             ))}
           </ul>
         )}
-        <p className={styles.pickNote}>Our pick of the week</p>
         {href && (
           <Link href={href} className={styles.pickButton}>
-            Open the book
+            <span>Open the book</span>
+            <ArrowRight aria-hidden />
           </Link>
         )}
+      </div>
       </div>
     </section>
   );

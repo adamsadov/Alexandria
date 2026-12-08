@@ -99,9 +99,10 @@
   outline-offset: 3px;
 }
 
-.arrow svg {
+.shelf .arrow svg {
   width: 20px;
   height: 20px;
+  color: inherit; /* beats the global svg colour in globals.css */
 }
 
 /* ------------------------------------------------------------ track */
