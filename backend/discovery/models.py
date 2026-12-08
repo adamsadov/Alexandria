@@ -13,8 +13,13 @@ class FeaturedShelf(models.Model):
             ('CAROUSEL', 'Horizontal Carousel'),
             ('GRID', 'Grid Layout'),
             ('HERO', 'Hero Banner'),
+            ('COLLECTION', 'Curated Collection'),
         ],
         default='CAROUSEL'
+    )
+    image = models.URLField(
+        blank=True,
+        help_text="Optional artwork for a curated collection card. Leave blank to show its first covers.",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

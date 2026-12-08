@@ -1,0 +1,216 @@
+.band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ax-deep);
+  color: var(--ax-deep-ink);
+}
+
+/* The colour engraving of Alexandria, washed into the green */
+.art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+  mix-blend-mode: luminosity;
+  opacity: 0.16;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.5) 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.5) 55%, transparent 100%);
+}
+
+.inner {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: clamp(56px, 8vw, 96px) var(--page-pad) clamp(48px, 7vw, 80px);
+}
+
+.intro {
+  max-width: 56ch;
+  margin-bottom: clamp(28px, 4vw, 44px);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 4vw, 3.1rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--ax-deep-ink);
+  text-wrap: balance;
+}
+
+.lede {
+  margin: 12px 0 0;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  color: var(--ax-deep-muted);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: clamp(16px, 2vw, 24px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card,
+.placeholder {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 132px;
+  padding: 18px 20px;
+  border: 1px solid color-mix(in srgb, var(--ax-deep-muted) 35%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ax-deep-surface) 70%, transparent);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.card {
+  cursor: pointer;
+  transition:
+    border-color 200ms ease-out,
+    background-color 200ms ease-out;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--ax-gold) 60%, transparent);
+}
+
+.card[aria-pressed="true"] {
+  border-color: var(--ax-gold);
+  background: var(--ax-deep-surface);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--ax-gold);
+  outline-offset: 3px;
+}
+
+.placeholder {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* Three covers fanned like a hand of cards; they spread on hover */
+.fan {
+  position: relative;
+  flex: none;
+  width: 118px;
+  height: 100px;
+}
+
+.fanBook {
+  position: absolute;
+  bottom: 0;
+  left: 32px;
+  width: 56px;
+  transform-origin: 50% 110%;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fanBook[data-i="0"] {
+  transform: rotate(-12deg) translateX(-14px);
+}
+.fanBook[data-i="1"] {
+  z-index: 1;
+  transform: rotate(0deg);
+}
+.fanBook[data-i="2"] {
+  z-index: 2;
+  transform: rotate(12deg) translateX(14px);
+}
+
+.card:hover .fanBook[data-i="0"],
+.card[aria-pressed="true"] .fanBook[data-i="0"] {
+  transform: rotate(-18deg) translateX(-20px) translateY(-2px);
+}
+.card:hover .fanBook[data-i="1"],
+.card[aria-pressed="true"] .fanBook[data-i="1"] {
+  transform: translateY(-6px);
+}
+.card:hover .fanBook[data-i="2"],
+.card[aria-pressed="true"] .fanBook[data-i="2"] {
+  transform: rotate(18deg) translateX(20px) translateY(-2px);
+}
+
+.cardArt {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.ghostBook {
+  display: block;
+  aspect-ratio: 2 / 3;
+  border: 1px dashed color-mix(in srgb, var(--ax-deep-muted) 60%, transparent);
+  border-radius: 2px 5px 5px 2px;
+  background: var(--ax-deep);
+}
+
+.cardText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cardTitle {
+  font-family: var(--ax-font-display);
+  font-size: 1.3rem;
+  line-height: 1.15;
+  color: var(--ax-deep-ink);
+  text-wrap: balance;
+}
+
+.placeholder .cardTitle {
+  color: var(--ax-deep-muted);
+}
+
+.cardCount {
+  font-size: 0.82rem;
+  color: var(--ax-deep-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.open {
+  margin-top: clamp(36px, 5vw, 56px);
+  animation: open-in 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes open-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fanBook {
+    transition: none;
+  }
+  .open {
+    animation: fade-in 160ms ease-out both;
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}

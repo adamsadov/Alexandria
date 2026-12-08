@@ -225,6 +225,31 @@ class FeaturedShelfSerializerTests(TestCase):
         
         # Check authors array
         self.assertEqual(len(book_data['authors']), 0)  # No authors assigned to test book
+
+    def test_book_preview_fields_and_collection(self):
+        """Books carry what the hover preview needs; collections carry their artwork"""
+        from library.models import Genre
+        self.book.summary = "A short summary."
+        self.book.year_published = 1999
+        self.book.average_rating = "4.25"
+        self.book.save()
+        self.book.genres.add(Genre.objects.create(name="Mystery"))
+        self.featured_shelf.display_type = "COLLECTION"
+        self.featured_shelf.image = "https://example.com/art.jpg"
+        self.featured_shelf.save()
+
+        response = self.client.get(
+            reverse('featuredshelf-detail', kwargs={'pk': self.featured_shelf.pk})
+        )
+
+        self.assertEqual(response.data['display_type'], "COLLECTION")
+        self.assertEqual(response.data['image'], "https://example.com/art.jpg")
+        book_data = response.data['books'][0]
+        self.assertEqual(book_data['book_id'], "test123")
+        self.assertEqual(book_data['summary'], "A short summary.")
+        self.assertEqual(book_data['year_published'], 1999)
+        self.assertEqual(str(book_data['average_rating']), "4.25")
+        self.assertEqual(book_data['genres'], ["Mystery"])
     
     def test_empty_featured_shelf(self):
         """Test serializing a featured shelf with no books"""
@@ -373,13 +398,12 @@ class FeaturedShelfViewSetTests(TestCase):
         self.assertEqual(len(response.data), 1)  # Only active featured shelves
         self.assertEqual(response.data[0]['display_title'], "Active Featured Shelf")
     
-    def test_unauthenticated_user_cannot_list_featured_shelves(self):
-        """Test that unauthenticated users cannot list featured shelves"""
-        # No authentication
+    def test_unauthenticated_user_can_list_featured_shelves(self):
+        """Discover is public: signed-out visitors see the same featured shelves"""
         response = self.client.get(self.list_url)
-        
-        # Should be unauthorized
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
     
     def test_only_active_shelves_are_listed(self):
         """Test that only active featured shelves are listed"""

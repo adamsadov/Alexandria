@@ -1,12 +1,45 @@
-/* BookSearch: one search look for the whole app. Uses the theme variables in
-   app/globals.css, so light and dark mode come for free. Selectors are scoped
-   under .root so they beat the global `[data-theme="dark"] input` rule. */
+/* BookSearch: one search look for the whole app, in the Alexandria palette
+   (DESIGN.md). The --s-* variables below are the only colours used; dark mode
+   re-points them. Selectors are scoped under .root so they beat the global
+   `[data-theme="dark"] input` rule. */
 
 .root {
+  --s-field: var(--ax-paper-raised);
+  --s-field-border: var(--ax-muted);
+  --s-panel: var(--ax-paper-raised);
+  --s-line: var(--ax-line);
+  --s-ink: var(--ax-ink);
+  --s-muted: var(--ax-muted);
+  --s-accent: var(--ax-accent);
+  --s-accent-hover: var(--ax-accent-hover);
+  --s-accent-ink: var(--ax-accent-ink);
+  --s-tint: var(--ax-accent-tint);
+  --s-sunk: var(--ax-surface);
+  --s-shine: var(--ax-paper);
+  --s-danger: var(--ax-heart);
+  --s-shadow: rgba(28, 42, 34, 0.38);
   position: relative;
   width: 100%;
+  font-family: var(--ax-font-text);
   font-size: 0.95rem;
-  color: var(--card-foreground);
+  color: var(--s-ink);
+}
+
+:global([data-theme="dark"]) .root {
+  --s-field: var(--ax-deep-surface);
+  --s-field-border: var(--ax-deep-muted);
+  --s-panel: var(--ax-deep-surface);
+  --s-line: color-mix(in srgb, var(--ax-deep-muted) 30%, transparent);
+  --s-ink: var(--ax-deep-ink);
+  --s-muted: var(--ax-deep-muted);
+  --s-accent: var(--ax-gold);
+  --s-accent-hover: #ecdcb3;
+  --s-accent-ink: var(--ax-deep);
+  --s-tint: var(--ax-deep);
+  --s-sunk: var(--ax-deep);
+  --s-shine: color-mix(in srgb, var(--ax-deep) 60%, var(--ax-deep-surface));
+  --s-danger: #e0907f;
+  --s-shadow: rgba(0, 0, 0, 0.5);
 }
 
 .label {
@@ -14,7 +47,7 @@
   margin-bottom: 6px;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--card-foreground);
+  color: var(--s-ink);
 }
 
 .srOnly {
@@ -44,19 +77,19 @@
   display: flex;
   align-items: center;
   height: 44px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--s-field-border);
   border-radius: 10px;
-  background: var(--card);
-  transition: border-color 0.15s, box-shadow 0.15s;
+  background: var(--s-field);
+  transition: border-color 160ms ease-out, box-shadow 200ms ease-out;
 }
 
 .inputWrap:focus-within {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--s-accent) 28%, transparent);
 }
 
 .inputError {
-  border-color: var(--destructive);
+  border-color: var(--s-danger);
 }
 
 .root .input {
@@ -67,12 +100,12 @@
   border: 0;
   outline: none;
   background: transparent;
-  color: var(--card-foreground);
+  color: var(--s-ink);
   font: inherit;
 }
 
 .root .input::placeholder {
-  color: var(--muted-foreground);
+  color: var(--s-muted);
 }
 
 .root .input:disabled {
@@ -85,7 +118,7 @@
   left: 14px;
   width: 18px;
   height: 18px;
-  color: var(--muted-foreground);
+  color: var(--s-muted);
   pointer-events: none;
 }
 
@@ -94,7 +127,7 @@
   width: 18px;
   height: 18px;
   margin-right: 12px;
-  color: var(--primary);
+  color: var(--s-accent);
   animation: spin 0.8s linear infinite;
 }
 
@@ -114,13 +147,13 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--muted-foreground);
+  color: var(--s-muted);
   cursor: pointer;
 }
 
 .clearButton:hover {
-  background: var(--muted);
-  color: var(--card-foreground);
+  background: var(--s-sunk);
+  color: var(--s-ink);
 }
 
 .clearButton svg {
@@ -136,16 +169,28 @@
   padding: 0 18px;
   border: 0;
   border-radius: 10px;
-  background: var(--button-primary);
-  color: var(--button-primary-text);
+  background: var(--s-accent);
+  color: var(--s-accent-ink);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background-color 160ms ease-out, transform 120ms ease-out;
+}
+
+.submitButton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.submitButton:focus-visible,
+.clearButton:focus-visible,
+.changeButton:focus-visible,
+.linkButton:focus-visible {
+  outline: 2px solid var(--s-accent);
+  outline-offset: 2px;
 }
 
 .submitButton:hover:not(:disabled) {
-  background: var(--button-primary-hover);
+  background: var(--s-accent-hover);
 }
 
 .submitButton:disabled {
@@ -156,6 +201,24 @@
 .submitButton svg {
   width: 18px;
   height: 18px;
+}
+
+/* On a dark green band: the button turns gold so it reads against the green */
+.onDark .submitButton {
+  background: var(--ax-gold);
+  color: var(--ax-deep);
+}
+
+.onDark .submitButton:hover:not(:disabled) {
+  background: #ecdcb3;
+}
+
+.onDark .submitButton:disabled {
+  opacity: 0.7;
+}
+
+.onDark .submitButton:focus-visible {
+  outline-color: var(--ax-gold);
 }
 
 /* Large variant: page-level search (Discover, /search) */
@@ -186,16 +249,17 @@
 .errorText {
   margin: 6px 0 0;
   font-size: 0.85rem;
-  color: var(--destructive);
+  color: var(--s-danger);
 }
 
 /* ------------------------------------------------------------ results */
 
 .panel {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  background: var(--s-panel);
+  border: 1px solid var(--s-line);
+  border-radius: 14px;
   overflow: hidden;
+  color: var(--s-ink);
 }
 
 .dropdown {
@@ -206,7 +270,28 @@
   right: 0;
   max-height: min(70vh, 460px);
   overflow-y: auto;
-  box-shadow: 0 12px 32px rgba(58, 48, 38, 0.16);
+  box-shadow:
+    0 2px 4px rgba(28, 42, 34, 0.08),
+    0 22px 44px -16px var(--s-shadow);
+  transform-origin: 50% 0;
+  animation: panel-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+}
+
+.inline {
+  animation: inline-in 200ms ease-out both;
+}
+
+@keyframes inline-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .inline {
@@ -227,7 +312,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted-foreground);
+  color: var(--s-muted);
 }
 
 .option {
@@ -236,25 +321,52 @@
   gap: 12px;
   min-height: 56px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
+  transition: background-color 120ms ease-out;
+  animation: row-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(min(var(--i, 0), 8) * 30ms);
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .option.active {
-  background: var(--accent);
+  background: var(--s-tint);
+}
+
+.option.active .cover {
+  transform: translateY(-2px) rotate(-2deg);
+  box-shadow: 0 6px 12px -6px rgba(28, 42, 34, 0.5);
 }
 
 .cover {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
   width: 40px;
   height: 60px;
-  border-radius: 4px;
+  border-radius: 1px 3px 3px 1px;
   overflow: hidden;
-  background: var(--muted);
-  color: var(--muted-foreground);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  background: var(--s-sunk);
+  color: var(--s-muted);
+  box-shadow: 0 1px 2px rgba(28, 42, 34, 0.2), 0 3px 6px -3px rgba(28, 42, 34, 0.35);
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 260ms ease-out;
+}
+
+/* spine crease */
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.28), rgba(255, 255, 255, 0.18) 1px, transparent 6px);
+  pointer-events: none;
 }
 
 .coverLarge {
@@ -282,8 +394,8 @@
   height: 40px;
   border-radius: 50%;
   overflow: hidden;
-  background: var(--muted);
-  color: var(--muted-foreground);
+  background: var(--s-sunk);
+  color: var(--s-muted);
 }
 
 .avatar svg {
@@ -300,9 +412,11 @@
 }
 
 .title {
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--card-foreground);
+  font-family: var(--ax-font-display);
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--s-ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -311,13 +425,15 @@
 
 .match {
   background: transparent;
-  color: var(--primary);
-  font-weight: 700;
+  color: var(--s-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .authors {
   font-size: 0.85rem;
-  color: var(--muted-foreground);
+  color: var(--s-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -325,17 +441,17 @@
 
 .year {
   font-size: 0.78rem;
-  color: var(--muted-foreground);
+  color: var(--s-muted);
 }
 
 .seeAll {
   min-height: 44px;
   gap: 8px;
   margin-top: 4px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--s-line);
   border-radius: 0 0 8px 8px;
-  font-weight: 600;
-  color: var(--primary);
+  font-weight: 500;
+  color: var(--s-accent);
 }
 
 .seeAll svg {
@@ -346,7 +462,7 @@
 .message {
   padding: 18px 16px;
   text-align: center;
-  color: var(--muted-foreground);
+  color: var(--s-muted);
   line-height: 1.5;
 }
 
@@ -355,7 +471,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--primary);
+  color: var(--s-accent);
   font: inherit;
   font-weight: 600;
   text-decoration: underline;
@@ -372,9 +488,9 @@
 
 .skeletonCover,
 .skeletonLines span {
-  background: var(--muted);
   border-radius: 4px;
-  animation: pulse 1.2s ease-in-out infinite;
+  background: linear-gradient(100deg, var(--s-sunk) 40%, var(--s-shine) 50%, var(--s-sunk) 60%) 0 0 / 300% 100%;
+  animation: shimmer 1.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 .skeletonCover {
@@ -400,9 +516,12 @@
   width: 40%;
 }
 
-@keyframes pulse {
-  50% {
-    opacity: 0.5;
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
   }
 }
 
@@ -413,15 +532,17 @@
   align-items: center;
   gap: 14px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--s-line);
   border-radius: 12px;
-  background: var(--card);
+  background: var(--s-panel);
 }
 
 .selectedTitle {
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--card-foreground);
+  font-family: var(--ax-font-display);
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--s-ink);
 }
 
 .changeButton {
@@ -429,10 +550,10 @@
   align-self: center;
   min-height: 36px;
   padding: 0 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--s-line);
   border-radius: 8px;
   background: transparent;
-  color: var(--card-foreground);
+  color: var(--s-ink);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
@@ -440,7 +561,7 @@
 }
 
 .changeButton:hover:not(:disabled) {
-  background: var(--muted);
+  background: var(--s-sunk);
 }
 
 /* ------------------------------------------------------------ phones */
@@ -469,4 +590,21 @@
   .skeletonLines span {
     animation: none;
   }
+  .skeletonCover,
+  .skeletonLines span {
+    background: var(--s-sunk);
+  }
+  .dropdown,
+  .option {
+    animation: inline-in 140ms ease-out both;
+    animation-delay: 0ms;
+  }
+  .option.active .cover {
+    transform: none;
+  }
+}
+
+.root .input::selection {
+  background: var(--s-accent);
+  color: var(--s-accent-ink);
 }

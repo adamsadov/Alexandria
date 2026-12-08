@@ -712,6 +712,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Shelves picked for the Discover page. Public: anyone can browse them. */
         get: operations["discovery_featured_shelves_list"];
         put?: never;
         post?: never;
@@ -728,6 +729,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Shelves picked for the Discover page. Public: anyone can browse them. */
         get: operations["discovery_featured_shelves_retrieve"];
         put?: never;
         post?: never;
@@ -1538,9 +1540,10 @@ export interface components {
          * @description * `CAROUSEL` - Horizontal Carousel
          *     * `GRID` - Grid Layout
          *     * `HERO` - Hero Banner
+         *     * `COLLECTION` - Curated Collection
          * @enum {string}
          */
-        DisplayTypeEnum: "CAROUSEL" | "GRID" | "HERO";
+        DisplayTypeEnum: "CAROUSEL" | "GRID" | "HERO" | "COLLECTION";
         /** @description Serializer for the Edition Page view */
         EditionPage: {
             readonly id: number;
@@ -1571,19 +1574,28 @@ export interface components {
             id: number;
             name: string;
         };
-        /** @description An edition on a featured shelf. */
+        /** @description An edition on a featured shelf, with enough of its book for a preview card. */
         FeaturedBook: {
             id: number;
             isbn: string;
+            /** @description Open Library work id, used in /book/<book_id> */
+            book_id: string;
             title: string;
             cover_image: string | null;
             authors: components["schemas"]["FeaturedAuthor"][];
+            summary: string | null;
+            year_published: number | null;
+            /** Format: decimal */
+            average_rating: string | null;
+            genres: string[];
         };
         FeaturedShelf: {
             readonly id: number;
             display_title: string;
             description?: string;
             display_type?: components["schemas"]["DisplayTypeEnum"];
+            /** @description Optional artwork for a curated collection card. Leave blank to show its first covers. */
+            image?: string;
             readonly books: components["schemas"]["FeaturedBook"][];
         };
         GenreRef: {
