@@ -14,6 +14,7 @@
  *   <BookSearch mode="navigate" size="lg" />
  */
 import {
+  CSSProperties,
   KeyboardEvent,
   MouseEvent as ReactMouseEvent,
   ReactNode,
@@ -53,6 +54,8 @@ export type BookSearchProps = {
   initialQuery?: string;
   /** Shown under the input, e.g. a validation message */
   error?: string;
+  /** "onDark" when the search sits on a dark green band (gold Search button) */
+  tone?: "default" | "onDark";
   className?: string;
 };
 
@@ -74,6 +77,7 @@ export function BookSearch({
   limit = 8,
   initialQuery = "",
   error,
+  tone = "default",
   className,
 }: BookSearchProps) {
   const router = useRouter();
@@ -224,7 +228,7 @@ export function BookSearch({
   return (
     <div
       ref={rootRef}
-      className={cx(styles.root, size === "lg" && styles.lg, className)}
+      className={cx(styles.root, size === "lg" && styles.lg, tone === "onDark" && styles.onDark, className)}
     >
       <label htmlFor={inputId} className={showLabel ? styles.label : styles.srOnly}>
         {label}
@@ -328,6 +332,8 @@ export function BookSearch({
                   role: "option" as const,
                   "aria-selected": index === active,
                   className: cx(styles.option, index === active && styles.active),
+                  // rows arrive one after another (BookSearch.module.css, row-in)
+                  style: { "--i": index } as CSSProperties,
                   onMouseDown: (e: ReactMouseEvent) => e.preventDefault(), // keep focus in input
                   onMouseEnter: () => setActive(index),
                   onClick: () => choose(option),

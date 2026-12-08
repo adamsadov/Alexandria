@@ -1,0 +1,360 @@
+/* Discover. Colours and fonts: DESIGN.md / styles/alexandria-palette.css. */
+
+.page {
+  --page-pad: clamp(20px, 4vw, 48px);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ax-paper);
+  color: var(--ax-ink);
+  font-family: var(--ax-font-text);
+}
+
+.page ::selection {
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ hero */
+
+.hero {
+  position: relative;
+  z-index: 5; /* the search dropdown floats over the shelves */
+  background: var(--ax-deep);
+  color: var(--ax-deep-ink);
+}
+
+.heroArt {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.heroImage {
+  object-fit: cover;
+  object-position: 50% 58%;
+  mix-blend-mode: luminosity;
+  opacity: 0.42;
+  animation: hero-settle 1400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* The engraving settles into place once, as the page opens */
+@keyframes hero-settle {
+  from {
+    transform: scale(1.06);
+    filter: blur(3px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    filter: none;
+    opacity: 0.42;
+  }
+}
+
+.heroArt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, var(--ax-deep) 0%, color-mix(in srgb, var(--ax-deep) 70%, transparent) 55%, color-mix(in srgb, var(--ax-deep) 30%, transparent) 100%),
+    linear-gradient(to top, var(--ax-deep) 0%, transparent 40%);
+}
+
+.heroInner {
+  position: relative;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: clamp(64px, 10vw, 128px) var(--page-pad) clamp(56px, 8vw, 96px);
+}
+
+.heroHeading {
+  margin: 0;
+  max-width: 14ch;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(2.8rem, 6.4vw, 5.2rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: var(--ax-deep-ink);
+  text-wrap: balance;
+}
+
+.heroLede {
+  margin: 18px 0 0;
+  max-width: 46ch;
+  font-size: clamp(1rem, 1.3vw, 1.15rem);
+  line-height: 1.55;
+  color: var(--ax-deep-muted);
+}
+
+.heroSearch {
+  max-width: 640px;
+  margin-top: clamp(28px, 4vw, 40px);
+}
+
+/* ------------------------------------------------------------ body */
+
+.main {
+  flex: 1;
+}
+
+.loaded {
+  animation: arrive 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(56px, 7vw, 88px);
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: clamp(48px, 6vw, 72px) var(--page-pad) clamp(64px, 8vw, 96px);
+}
+
+/* ------------------------------------------------------------ week's pick */
+
+.pickSection {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 3vw, 36px);
+}
+
+/* Sized like a shelf title, so the pick reads as a section of its own */
+.pickHeading {
+  margin: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ax-brass);
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--ax-ink);
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: minmax(160px, 260px) 1fr;
+  gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+}
+
+.pickCover {
+  position: relative;
+  perspective: 1200px;
+}
+
+.pickCover [data-book] {
+  transform: rotateY(-10deg) rotateZ(-1deg);
+  transform-origin: 0% 50%;
+}
+
+.pickCover:hover [data-book] {
+  transform: rotateY(-4deg);
+}
+
+/* A bookmark ribbon hanging from the top of the cover; it's part of the
+   book, so it tilts with it */
+.ribbon {
+  position: absolute;
+  top: -6px;
+  right: 18%;
+  z-index: 3;
+  transform: translateZ(1px);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: 30px;
+  height: 64px;
+  padding-top: 14px;
+  background: var(--ax-accent);
+  color: var(--ax-gold);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  filter: drop-shadow(0 3px 3px rgba(28, 42, 34, 0.35));
+}
+
+:global([data-theme="dark"]) .ribbon {
+  background: var(--ax-deep);
+}
+
+.pickCover .ribbon svg {
+  width: 14px;
+  height: 14px;
+  color: inherit;
+  fill: currentColor;
+}
+
+.pickText {
+  max-width: 62ch;
+}
+
+.pickTitle {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(2.2rem, 4.6vw, 3.8rem);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.pickMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 14px 0 0;
+  font-size: 1rem;
+  color: var(--ax-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pickMeta > span:first-child {
+  color: var(--ax-ink);
+  font-weight: 500;
+}
+
+.pickRating {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pick .pickRating svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ax-star);
+  fill: var(--ax-star);
+}
+
+.pickSummary {
+  margin: 20px 0 0;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--ax-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pickGenres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pickGenres li {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--ax-accent-tint);
+  color: var(--ax-accent);
+  font-size: 0.8rem;
+  text-transform: capitalize;
+}
+
+/* Open the book: a darker green fills in from the left, the arrow steps
+   forward, and pressing squeezes it slightly */
+.pickButton {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-top: 28px;
+  padding: 0 22px 0 26px;
+  border-radius: 10px;
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+  font-weight: 500;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(28, 42, 34, 0.2);
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pickButton::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ax-accent-hover);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pick .pickButton svg {
+  width: 18px;
+  height: 18px;
+  color: inherit;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pickButton:hover {
+  box-shadow: 0 10px 22px -10px rgba(28, 42, 34, 0.55);
+}
+
+.pickButton:hover::before {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.pick .pickButton:hover svg {
+  transform: translateX(4px);
+}
+
+.pickButton:active {
+  transform: scale(0.97);
+}
+
+.pickButton:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .pick {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+  .pickCover {
+    width: 170px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroImage {
+    animation: none;
+  }
+  .pickCover [data-book] {
+    transition: none;
+  }
+  .pickButton::before,
+  .pick .pickButton svg {
+    transition: none;
+  }
+}

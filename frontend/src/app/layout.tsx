@@ -4,6 +4,7 @@ import ThemeToggle from "@/components/ui/ThemeToggle";
 import { type Metadata } from "next";
 import { Header } from "@/components/layout/Header";
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import { THEME_INIT_SCRIPT } from "@/lib/theme-script";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -47,9 +48,15 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${inter.className} ${geistSans.variable} ${geistMono.variable} ${ebGaramond.variable} ${jost.variable}`}
+      // the init script below sets data-theme before React hydrates
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="antialiased min-h-screen bg-amber-50">
-        <div className='fixed right-4 top-4 z-50'>
+        {/* For pages without a header; hidden when a header has its own (globals.css) */}
+        <div className="global-theme-toggle fixed right-4 top-4 z-50">
           <ThemeToggle />
         </div>
         <AuthProvider>

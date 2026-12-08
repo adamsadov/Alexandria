@@ -1,0 +1,137 @@
+.peek {
+  position: fixed;
+  z-index: 60;
+  width: min(300px, calc(100vw - 24px));
+  padding: 16px 18px 14px;
+  border: 1px solid var(--ax-line);
+  border-radius: 10px;
+  background: var(--ax-paper-raised);
+  color: var(--ax-ink);
+  font-family: var(--ax-font-text);
+  box-shadow:
+    0 2px 4px rgba(28, 42, 34, 0.08),
+    0 18px 40px -14px rgba(28, 42, 34, 0.4);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.peek[data-ready] {
+  animation: peek-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.peek[data-ready][data-below] {
+  animation-name: peek-in-below;
+}
+
+@keyframes peek-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes peek-in-below {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.peek p {
+  margin: 0;
+}
+
+.title {
+  font-family: var(--ax-font-display);
+  font-size: 1.2rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.author {
+  margin-top: 2px !important;
+  font-size: 0.85rem;
+  color: var(--ax-muted);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px !important;
+  font-size: 0.8rem;
+  color: var(--ax-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ax-ink);
+  font-weight: 500;
+}
+
+.peek .star {
+  width: 14px;
+  height: 14px;
+  color: var(--ax-star);
+  fill: var(--ax-star);
+}
+
+.summary {
+  margin-top: 10px !important;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--ax-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.genres li {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ax-accent-tint);
+  color: var(--ax-accent);
+  font-size: 0.72rem;
+  text-transform: capitalize;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peek[data-ready],
+  .peek[data-ready][data-below] {
+    animation: peek-fade 120ms ease-out both;
+  }
+  @keyframes peek-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

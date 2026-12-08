@@ -1,0 +1,121 @@
+.root {
+  --sk: var(--ax-surface);
+  --sk-shine: var(--ax-paper-raised);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(56px, 7vw, 88px);
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: clamp(48px, 6vw, 72px) var(--page-pad);
+}
+
+/* A slow band of light moving across each placeholder */
+.line,
+.cover,
+.pickCover,
+.card {
+  display: block;
+  border-radius: 4px;
+  background: linear-gradient(100deg, var(--sk) 40%, var(--sk-shine) 50%, var(--sk) 60%) 0 0 / 300% 100%;
+  animation: shimmer 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: minmax(160px, 260px) 1fr;
+  gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+}
+
+.pickCover {
+  aspect-ratio: 2 / 3;
+  border-radius: 2px 6px 6px 2px;
+}
+
+.pickText {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 62ch;
+}
+
+.shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row {
+  display: flex;
+  gap: clamp(20px, 2.4vw, 32px);
+  margin-top: 22px;
+  overflow: hidden;
+}
+
+.book {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: clamp(112px, 12.5vw, 152px);
+}
+
+.cover {
+  aspect-ratio: 2 / 3;
+  margin-bottom: 6px;
+  border-radius: 2px 5px 5px 2px;
+}
+
+.band {
+  --sk: var(--ax-deep-surface);
+  --sk-shine: color-mix(in srgb, var(--ax-deep-surface) 70%, var(--ax-deep-muted));
+  background: var(--ax-deep);
+}
+
+.band .page {
+  gap: 12px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: clamp(16px, 2vw, 24px);
+  margin-top: clamp(24px, 3vw, 32px);
+}
+
+.card {
+  height: 132px;
+  border-radius: 12px;
+}
+
+@media (max-width: 640px) {
+  .pick {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+  .pickCover {
+    width: 160px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line,
+  .cover,
+  .pickCover,
+  .card {
+    animation: none;
+    background: var(--sk);
+  }
+}

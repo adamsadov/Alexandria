@@ -1,0 +1,579 @@
+/* The site header: the landing page's nav (public/landing/assets/system.css,
+   "navigation") in the app's palette. Opaque, one hairline under it, no blur
+   or shadow, never hidden on scroll. */
+
+.nav {
+  --nav-h: 72px;
+  --line: color-mix(in srgb, var(--ax-ink) 11%, transparent);
+  --line-strong: color-mix(in srgb, var(--ax-ink) 20%, transparent);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 180ms;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: var(--nav-h);
+  background: var(--ax-paper);
+  color: var(--ax-ink);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--ax-font-text);
+}
+
+@media (max-width: 639px) {
+  .nav {
+    --nav-h: 56px;
+  }
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 64px;
+  height: 100%;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding-inline: clamp(20px, 4vw, 48px);
+}
+
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -100px;
+  z-index: 60;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+  font-weight: 500;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+/* The text logo: the display face at 500, 22px, with the "A" tile */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  font: 500 22px/1 var(--ax-font-display);
+  letter-spacing: -0.02em;
+  color: var(--ax-ink);
+  text-decoration: none;
+}
+
+@media (max-width: 639px) {
+  .logo {
+    font-size: 20px;
+  }
+}
+
+.mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+  font: 400 13px/1 var(--ax-font-display);
+  letter-spacing: 0;
+}
+
+.links {
+  display: flex;
+  align-self: stretch;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ax-ink);
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+/* A 2px line draws under the word from the left on hover and focus, and leaves to the right */
+.link::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform var(--dur) var(--ease);
+  pointer-events: none;
+}
+
+.link:hover::before,
+.link:focus-visible::before,
+.item:hover > .link::before,
+.item:focus-within > .link::before {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+/* The page you're on: a still 2px bar under its word */
+.link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.chev {
+  width: 12px;
+  height: 12px;
+  opacity: 0.6;
+  color: inherit;
+  transition: transform var(--dur) var(--ease);
+}
+
+.expand {
+  display: none;
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .bar {
+    gap: 32px;
+  }
+  .links {
+    gap: 0;
+  }
+  .link {
+    padding: 0 8px;
+  }
+  .link::before,
+  .link[aria-current="page"]::after {
+    left: 8px;
+    right: 8px;
+  }
+}
+
+/* Icons take the colour of their text (beats the global svg colour in globals.css) */
+.nav .bar svg {
+  color: inherit;
+}
+
+/* ------------------------------------------------------------ actions */
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: none;
+}
+
+.actions > .link {
+  padding-inline: 8px;
+}
+
+.actions > .link::before {
+  left: 8px;
+  right: 8px;
+}
+
+.theme {
+  color: var(--ax-ink);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 24px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+  font: 500 15px/1 var(--ax-font-text);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.button:hover {
+  background: color-mix(in srgb, var(--ax-accent) 86%, var(--ax-ink));
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.toggle {
+  display: none;
+}
+
+/* ------------------------------------------------------------ Clubs menu */
+
+.menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  background: var(--ax-paper);
+  color: var(--ax-ink);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 48px 0 64px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition:
+    opacity 120ms var(--ease),
+    transform 120ms var(--ease),
+    visibility 0s linear 120ms;
+}
+
+.menuGrid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding-inline: clamp(20px, 4vw, 48px);
+}
+
+.menuCol {
+  grid-column: span 3;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.menuLabel {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ax-muted);
+}
+
+.menuCol a {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+  font-weight: 500;
+  color: var(--ax-ink);
+  text-decoration: none;
+  transition: color var(--dur) var(--ease);
+}
+
+.menuCol a span {
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--ax-muted);
+}
+
+.menuCol a:hover {
+  color: var(--ax-accent);
+}
+
+.menuCard {
+  grid-column: 10 / span 3;
+  display: grid;
+  gap: 12px;
+  color: var(--ax-ink);
+  text-decoration: none;
+}
+
+/* the menu card: a journal line on paper */
+.menuPanel {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ax-paper-raised);
+}
+
+.menuPage {
+  display: grid;
+  gap: 4px;
+  width: 78%;
+  padding: 10px 0;
+  font-family: var(--ax-font-display);
+  font-style: italic;
+  font-size: 17px;
+  color: var(--ax-ink);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 25px,
+    color-mix(in srgb, var(--ax-accent) 14%, transparent) 25px 26px
+  );
+}
+
+.menuPage b {
+  font-family: var(--ax-font-text);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--ax-accent);
+}
+
+.menuCardTitle {
+  font-family: var(--ax-font-display);
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.menuCardText {
+  font-size: 14px;
+  color: var(--ax-muted);
+}
+
+@media (min-width: 1024px) {
+  /* hover opens the full-width panel after 150ms of intent; a click on the word goes to its page */
+  .item:hover > .menu,
+  .item:focus-within > .menu {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition-duration: 200ms, 200ms, 0s;
+    transition-delay: 150ms, 150ms, 150ms;
+  }
+
+  .item:hover > .link .chev,
+  .item:focus-within > .link .chev {
+    transform: rotate(180deg);
+  }
+}
+
+/* ------------------------------------------------------------ tablets and phones */
+
+@media (max-width: 1023px) {
+  .bar {
+    gap: 12px;
+  }
+
+  .links {
+    display: none;
+  }
+
+  /* the main button and the theme toggle stay in the bar; the words go to the sheet */
+  .actions {
+    margin-left: auto;
+    gap: 8px;
+  }
+
+  .actions > .link {
+    display: none;
+  }
+
+  .toggle {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ax-ink);
+    cursor: pointer;
+  }
+
+  .toggle svg {
+    color: inherit;
+  }
+
+  /* with the actions moved to the bottom bar, keep the close button on the right */
+  .nav[data-open] .toggle {
+    margin-left: auto;
+  }
+
+  .nav[data-open] .links {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: var(--nav-h);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    gap: 0;
+    padding: 16px clamp(20px, 4vw, 48px) 160px;
+    background: var(--ax-paper);
+    overflow-y: auto;
+    animation: sheet-in 220ms var(--ease) both;
+  }
+
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  .nav[data-open] .item {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    height: auto;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .nav[data-open] .link {
+    height: 56px;
+    padding: 0;
+    font-size: 20px;
+    background: none;
+  }
+
+  .nav[data-open] .link::before,
+  .nav[data-open] .link .chev {
+    display: none;
+  }
+
+  .nav[data-open] .link[aria-current="page"]::after {
+    left: 0;
+    right: auto;
+    width: 24px;
+    bottom: 10px;
+  }
+
+  .nav[data-open] .expand {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 56px;
+    border: 0;
+    background: none;
+    color: var(--ax-ink);
+    cursor: pointer;
+  }
+
+  .expand svg {
+    width: 16px;
+    height: 16px;
+    color: inherit;
+    transition: transform var(--dur) var(--ease);
+  }
+
+  .item[data-expanded] .expand svg {
+    transform: rotate(180deg);
+  }
+
+  .nav[data-open] .menu {
+    position: static;
+    grid-column: 1 / -1;
+    display: none;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    border: 0;
+    padding: 0 0 16px;
+  }
+
+  .nav[data-open] .item[data-expanded] .menu {
+    display: block;
+  }
+
+  .nav[data-open] .menuGrid {
+    display: grid;
+    grid-template-columns: 1fr;
+    row-gap: 16px;
+    padding: 0;
+  }
+
+  .nav[data-open] .menuCol,
+  .nav[data-open] .menuCard {
+    grid-column: 1 / -1;
+  }
+
+  .nav[data-open] .menuPanel {
+    display: none;
+  }
+
+  /* the open sheet's actions: a bar along the bottom */
+  .nav[data-open] .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 51;
+    margin: 0;
+    padding: 16px clamp(20px, 4vw, 48px) calc(16px + env(safe-area-inset-bottom));
+    background: var(--ax-paper);
+    border-top: 1px solid var(--line);
+  }
+
+  .nav[data-open] .actions > .link {
+    display: inline-flex;
+    justify-content: center;
+    flex-basis: 100%;
+    order: 2;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .nav[data-open] .actions .button {
+    flex: 1;
+  }
+
+  .nav[data-open] .actions .button {
+    height: 48px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 479px) {
+  /* phones: room for the logo, the toggle and the menu button */
+  .nav:not([data-open]) .actions .button {
+    display: none;
+  }
+}
+
+.locked {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link::before,
+  .menu,
+  .chev {
+    transition: none;
+  }
+  .nav[data-open] .links {
+    animation: none;
+  }
+}

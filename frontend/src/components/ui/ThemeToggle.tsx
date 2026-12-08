@@ -1,54 +1,46 @@
 // src/components/ui/ThemeToggle.tsx
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
+/**
+ * The light/dark switch, with the app's own sun and moon. Used in every
+ * header, and pinned to the top right on pages without one (app/layout.tsx).
+ *
+ * Pressing it gives the button a small squeeze, the moon swings out as the
+ * sun spins in (or back), and the page cross-fades to the other theme.
+ */
+import { setTheme, useTheme } from "@/lib/theme";
+import styles from "./ThemeToggle.module.css";
 
-export default function ThemeToggle() {
-  const [mounted, setMounted] = useState(false);
-  const [theme, setTheme] = useState('light');
-
-  // Only run on client side
-  useEffect(() => {
-    setMounted(true);
-    const savedTheme = localStorage.getItem('theme') || 'light';
-    setTheme(savedTheme);
-    document.documentElement.setAttribute('data-theme', savedTheme);
-  }, []);
-
-  const toggleTheme = () => {
-    const newTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(newTheme);
-    localStorage.setItem('theme', newTheme);
-    document.documentElement.setAttribute('data-theme', newTheme);
-  };
-
-  // Don't render anything until component is mounted to prevent hydration mismatch
-  if (!mounted) return null;
+export default function ThemeToggle({ className }: { className?: string }) {
+  const theme = useTheme();
+  const dark = theme === "dark";
+  const label = dark ? "Switch to light mode" : "Switch to dark mode";
 
   return (
     <button
-      onClick={toggleTheme}
-      style={{ 
-        background: 'none',
-        border: 'none',
-        padding: 0,
-        cursor: 'pointer',
-        fontSize: '1.75rem', // Make the emoji larger
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center'
+      type="button"
+      className={[styles.toggle, className].filter(Boolean).join(" ")}
+      onClick={(e) => {
+        // replay the press animation on every click
+        const el = e.currentTarget;
+        el.classList.remove(styles.pressed);
+        void el.offsetWidth;
+        el.classList.add(styles.pressed);
+        setTheme(dark ? "light" : "dark");
       }}
-      aria-label="Toggle theme"
+      aria-label={label}
+      title={label}
+      data-theme-toggle
+      // Before hydration the theme is unknown: keep the space, show nothing.
+      data-ready={theme ? true : undefined}
+      data-dark={dark || undefined}
     >
-      {theme === 'dark' ? (
-        <span role="img" aria-label="Sun" style={{ fontSize: '1.75rem' }}>
-          ☀️
-        </span>
-      ) : (
-        <span role="img" aria-label="Moon" style={{ fontSize: '1.75rem' }}>
-          🌙
-        </span>
-      )}
+      <span className={styles.icon} data-icon="sun" aria-hidden>
+        ☀️
+      </span>
+      <span className={styles.icon} data-icon="moon" aria-hidden>
+        🌙
+      </span>
     </button>
   );
 }
