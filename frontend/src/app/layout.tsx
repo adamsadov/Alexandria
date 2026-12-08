@@ -1,4 +1,4 @@
-import { Inter, Geist, Geist_Mono } from "next/font/google";
+import { EB_Garamond, Geist, Geist_Mono, Inter, Jost } from "next/font/google";
 import "./globals.css";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { type Metadata } from "next";
@@ -20,6 +20,19 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
 });
 
+// The Alexandria palette's type (src/styles/alexandria-palette.css): headings and body text.
+const ebGaramond = EB_Garamond({
+  subsets: ["latin"],
+  variable: "--font-eb-garamond",
+  display: "swap",
+});
+
+const jost = Jost({
+  subsets: ["latin"],
+  variable: "--font-jost",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Alexandria",
   description: "Find, review, discuss, and track books with your community.",
@@ -33,7 +46,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.className} ${geistSans.variable} ${geistMono.variable}`}
+      className={`${inter.className} ${geistSans.variable} ${geistMono.variable} ${ebGaramond.variable} ${jost.variable}`}
     >
       <body className="antialiased min-h-screen bg-amber-50">
         <div className='fixed right-4 top-4 z-50'>

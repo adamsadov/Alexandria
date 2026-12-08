@@ -1,0 +1,39 @@
+/*
+ * Alexandria palette: the green and parchment of the landing page, for the whole app.
+ * See DESIGN.md at the repo root for how each colour is used.
+ *
+ * Use the variables (var(--ax-accent)) or the Tailwind colours that map to them
+ * (bg-ax-paper, text-ax-ink, border-ax-line, bg-ax-deep ...). The landing page
+ * (public/landing) uses the same values.
+ */
+:root {
+  /* Paper: the default page */
+  --ax-paper: #f2e8d5;        /* page background (parchment) */
+  --ax-paper-raised: #fbf7ee; /* cards, panels, inputs on the page */
+  --ax-surface: #e8dcc2;      /* bands, hovered rows, secondary blocks */
+  --ax-line: #d9caa8;         /* borders and dividers */
+  --ax-ink: #1c2a22;          /* body text and headings */
+  --ax-muted: #565e52;        /* secondary text */
+
+  /* Green: actions and accents */
+  --ax-accent: #2c5a43;       /* buttons, links, focus, selected state */
+  --ax-accent-hover: #234a37;
+  --ax-accent-ink: #f2e8d5;   /* text on --ax-accent */
+  --ax-accent-tint: #e5ebe2;  /* selected rows, page-number chips */
+
+  /* Deep: dark sections (the landing page's privacy band) */
+  --ax-deep: #1d3a2c;
+  --ax-deep-surface: #264837;
+  --ax-deep-ink: #f2e8d5;
+  --ax-deep-muted: #b9bea8;
+  --ax-gold: #e3cf9c;         /* accent on deep sections */
+
+  /* Details: small marks only, never large areas */
+  --ax-brass: #b39a62;        /* rules and edges */
+  --ax-star: #b3893a;         /* rating stars */
+  --ax-heart: #9b4a3c;        /* likes */
+
+  /* Type: loaded in app/layout.tsx with next/font */
+  --ax-font-display: var(--font-eb-garamond), "EB Garamond", Georgia, serif;
+  --ax-font-text: var(--font-jost), "Jost", system-ui, sans-serif;
+}
