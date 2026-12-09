@@ -3,6 +3,7 @@
  * from /api/discovery/featured-shelves/ (public, no sign-in needed).
  */
 import { apiFetch } from "./api";
+import { joinAuthors, ratingLabel } from "./books";
 import type { components } from "./api-types";
 
 export type FeaturedBook = components["schemas"]["FeaturedBook"];
@@ -16,16 +17,10 @@ export function bookHref(book: Pick<FeaturedBook, "book_id" | "isbn">): string |
 }
 
 export function authorLine(book: Pick<FeaturedBook, "authors">): string {
-  const names = (book.authors ?? []).map((a) => a.name);
-  if (names.length === 0) return "Unknown author";
-  return names.length > 2 ? `${names.slice(0, 2).join(", ")} and others` : names.join(" and ");
+  return joinAuthors((book.authors ?? []).map((a) => a.name));
 }
 
-/** "4.0" -> "4.0", null/"0.00" -> null */
-export function ratingLabel(rating: string | null | undefined): string | null {
-  const value = rating == null ? NaN : Number(rating);
-  return Number.isFinite(value) && value > 0 ? value.toFixed(1) : null;
-}
+export { ratingLabel };
 
 export async function fetchFeaturedShelves(signal?: AbortSignal): Promise<FeaturedShelf[]> {
   const response = await apiFetch("/api/discovery/featured-shelves/", { signal });

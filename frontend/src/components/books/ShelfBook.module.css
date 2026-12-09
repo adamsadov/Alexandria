@@ -1,0 +1,75 @@
+/* The book you can pick up. The cover itself is BookCover; this is the hover. */
+
+.book {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  perspective: 900px;
+  border-radius: 6px;
+  outline: none;
+}
+
+.book [data-book] {
+  transform-origin: 0% 100%;
+}
+
+/* The moment: the book tips out of the shelf toward you, showing its pages */
+.book:is(a):hover [data-book],
+.book:focus-visible [data-book] {
+  transform: translateY(-12px) rotateY(-18deg) rotateZ(-1.5deg);
+}
+
+.book:is(a):hover [data-book] > span,
+.book:focus-visible [data-book] > span {
+  box-shadow:
+    0 2px 3px rgba(28, 42, 34, 0.18),
+    14px 24px 28px -14px rgba(28, 42, 34, 0.6);
+}
+
+.book:is(a):active [data-book] {
+  transform: translateY(-6px) rotateY(-10deg) rotateZ(-1deg);
+  transition-duration: 120ms;
+}
+
+.book:focus-visible .caption {
+  outline: 2px solid var(--book-focus, var(--ax-accent));
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.title {
+  font-family: var(--ax-font-display);
+  font-size: 1rem;
+  line-height: 1.2;
+  color: var(--book-fg, var(--ax-ink));
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.author {
+  font-size: 0.8rem;
+  color: var(--book-fg-muted, var(--ax-muted));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book:is(a):hover [data-book],
+  .book:focus-visible [data-book],
+  .book:is(a):active [data-book] {
+    transform: translateY(-4px);
+  }
+}

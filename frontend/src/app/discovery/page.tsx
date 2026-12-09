@@ -15,7 +15,7 @@ import Link from "next/link";
 import { ArrowRight, Star } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { BookSearch } from "@/components/search/BookSearch";
-import { BookCover } from "@/components/discovery/BookCover";
+import { BookCover } from "@/components/books/BookCover";
 import { LoopCarousel } from "@/components/discovery/LoopCarousel";
 import { Collections } from "@/components/discovery/Collections";
 import { DiscoverySkeleton } from "@/components/discovery/DiscoverySkeleton";

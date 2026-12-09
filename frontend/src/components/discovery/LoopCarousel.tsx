@@ -15,17 +15,17 @@
  * When every book already fits on screen there's nothing to loop, so it's a
  * plain row.
  */
-import Link from "next/link";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { authorLine, bookHref, FeaturedBook } from "@/lib/discovery";
-import { BookCover } from "./BookCover";
-import { BookPeek, PeekTarget } from "./BookPeek";
+import { FeaturedBook } from "@/lib/discovery";
+import { fromFeatured } from "@/lib/books";
+import { BookPeek } from "@/components/books/BookPeek";
+import { ShelfBook } from "@/components/books/ShelfBook";
+import { useBookPeek } from "@/components/books/useBookPeek";
 import styles from "./LoopCarousel.module.css";
 
 const COPIES = 5;
 const MIDDLE = 2;
-const PEEK_DELAY_MS = 380;
 
 export function LoopCarousel({
   books,
@@ -45,12 +45,11 @@ export function LoopCarousel({
   const trackRef = useRef<HTMLDivElement>(null);
   const setWidthRef = useRef(0);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const peekTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [loop, setLoop] = useState(false);
-  const [peek, setPeek] = useState<PeekTarget | null>(null);
+  const peek = useBookPeek();
+  const shelfBooks = useMemo(() => books.map(fromFeatured), [books]);
   const autoId = useId();
   const id = headingId ?? `${autoId}-heading`;
-  const peekId = `${autoId}-peek`;
   const Heading = headingLevel === 2 ? "h2" : "h3";
 
   // Measure one copy of the shelf, and loop only if it's wider than the view.
@@ -95,7 +94,6 @@ export function LoopCarousel({
     if (!track || !loop) return;
     const supportsScrollEnd = "onscrollend" in window;
     const onScroll = () => {
-      setPeek(null);
       const width = setWidthRef.current;
       // A very long fling: don't let it reach the real ends.
       if (track.scrollLeft < width * 0.5 || track.scrollLeft > width * (COPIES - 1.5)) {
@@ -115,8 +113,6 @@ export function LoopCarousel({
     };
   }, [loop, recentre]);
 
-  useEffect(() => () => clearTimeout(peekTimer.current), []);
-
   const step = (direction: 1 | -1) => {
     const track = trackRef.current;
     const first = track?.querySelector<HTMLElement>("[data-item]");
@@ -124,20 +120,6 @@ export function LoopCarousel({
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const distance = Math.max(track.clientWidth - first.offsetWidth * 1.5, first.offsetWidth);
     track.scrollBy({ left: direction * distance, behavior: reduce ? "auto" : "smooth" });
-  };
-
-  const showPeek = (book: FeaturedBook, el: HTMLElement, delay: number) => {
-    clearTimeout(peekTimer.current);
-    if (!book.title) return; // fallback covers have nothing to say
-    const cover = el.querySelector<HTMLElement>("[data-book]") ?? el;
-    peekTimer.current = setTimeout(
-      () => setPeek({ book, rect: cover.getBoundingClientRect() }),
-      delay
-    );
-  };
-  const hidePeek = () => {
-    clearTimeout(peekTimer.current);
-    setPeek(null);
   };
 
   const copies = loop ? COPIES : 1;
@@ -148,7 +130,7 @@ export function LoopCarousel({
       className={styles.shelf}
       data-tone={tone}
       aria-labelledby={id}
-      onMouseLeave={hidePeek}
+      onMouseLeave={peek.hide}
     >
       <div className={styles.head}>
         <div className={styles.headText}>
@@ -184,63 +166,21 @@ export function LoopCarousel({
         <div ref={trackRef} className={styles.track}>
           {Array.from({ length: copies }, (_, copy) => {
             const real = !loop || copy === MIDDLE;
-            return books.map((book, index) => {
-              const href = bookHref(book);
-              const author = authorLine(book);
-              const content = (
-                <>
-                  <BookCover
-                    src={book.cover_image}
-                    title={book.title}
-                    author={author}
-                    priority={real && index < 6}
-                  />
-                  {book.title && (
-                    <span className={styles.caption}>
-                      <span className={styles.bookTitle}>{book.title}</span>
-                      <span className={styles.bookAuthor}>{author}</span>
-                    </span>
-                  )}
-                </>
-              );
-              const handlers = {
-                onPointerEnter: (e: React.PointerEvent<HTMLElement>) => {
-                  if (e.pointerType === "mouse") showPeek(book, e.currentTarget, PEEK_DELAY_MS);
-                },
-                onPointerLeave: hidePeek,
-                onFocus: (e: React.FocusEvent<HTMLElement>) => {
-                  if (e.currentTarget.matches(":focus-visible")) showPeek(book, e.currentTarget, 0);
-                },
-                onBlur: hidePeek,
-              };
-              return (
-                <div
-                  key={`${copy}-${book.id}-${index}`}
-                  className={styles.slot}
-                  data-item
-                  aria-hidden={real ? undefined : true}
-                >
-                  {href ? (
-                    <Link
-                      href={href}
-                      className={styles.item}
-                      // copies stay hoverable and clickable, but Tab only visits the real shelf
-                      tabIndex={real ? undefined : -1}
-                      aria-describedby={real && peek?.book === book ? peekId : undefined}
-                      {...handlers}
-                    >
-                      {content}
-                    </Link>
-                  ) : (
-                    <span className={styles.item}>{content}</span>
-                  )}
-                </div>
-              );
-            });
+            return shelfBooks.map((book, index) => (
+              <div
+                key={`${copy}-${book.key}-${index}`}
+                className={styles.slot}
+                data-item
+                aria-hidden={real ? undefined : true}
+              >
+                {/* copies stay hoverable and clickable, but Tab only visits the real shelf */}
+                <ShelfBook book={book} peek={peek} copy={!real} priority={real && index < 6} />
+              </div>
+            ));
           })}
         </div>
       </div>
-      <BookPeek target={peek} id={peekId} />
+      <BookPeek target={peek.target} id={peek.id} />
     </section>
   );
 }

@@ -2,13 +2,15 @@
 
 /**
  * A book cover drawn as a book: spine shading on the left, a sliver of page
- * edges on the right, a soft shadow under it. With no image (or a broken one)
- * it prints the title and author on a green cloth cover instead.
+ * edges on the right, a soft shadow under it. Under the picture is a green
+ * cloth cover with the title and author printed on it: that's what shows with
+ * no image, a broken one, or one that's slow or never arrives (Open Library's
+ * cover server sometimes stalls). The picture fades in over it once loaded.
  *
  * It takes the size of its container (2:3). The tilt-out-of-the-shelf hover
  * lives in the parent's CSS, which targets `.book`.
  */
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./BookCover.module.css";
 
 export function BookCover({
@@ -28,24 +30,34 @@ export function BookCover({
   children?: ReactNode;
 }) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
   const showImage = !!src && !failed;
+
+  // A cached image can finish before React attaches onLoad
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img?.complete && img.naturalWidth > 0) setLoaded(true);
+  }, [src]);
   return (
     <span className={[styles.book, className].filter(Boolean).join(" ")} data-book>
       <span className={styles.cover}>
-        {showImage ? (
+        <span className={styles.cloth} data-waiting={showImage || undefined} aria-hidden>
+          <span className={styles.clothTitle}>{title || "Untitled"}</span>
+          {author && <span className={styles.clothAuthor}>{author}</span>}
+        </span>
+        {showImage && (
           <img
+            ref={imgRef}
             src={src!}
             alt=""
             loading={priority ? "eager" : "lazy"}
             decoding="async"
             draggable={false}
+            data-loaded={loaded || undefined}
+            onLoad={() => setLoaded(true)}
             onError={() => setFailed(true)}
           />
-        ) : (
-          <span className={styles.cloth} aria-hidden>
-            <span className={styles.clothTitle}>{title || "Untitled"}</span>
-            {author && <span className={styles.clothAuthor}>{author}</span>}
-          </span>
         )}
       </span>
       {children}
