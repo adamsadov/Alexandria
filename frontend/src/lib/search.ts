@@ -29,13 +29,13 @@ export type SearchResults = { books: BookResult[]; authors: AuthorResult[] };
 
 export async function searchCatalog(
   query: string,
-  { limit = 8, signal }: { limit?: number; signal?: AbortSignal } = {}
+  { limit = 8, offset = 0, signal }: { limit?: number; offset?: number; signal?: AbortSignal } = {}
 ): Promise<SearchResults> {
   const q = query.trim();
   if (!q) return { books: [], authors: [] };
 
   const response = await apiFetch(
-    `/api/search/?q=${encodeURIComponent(q)}&limit=${limit}`,
+    `/api/search/?q=${encodeURIComponent(q)}&limit=${limit}${offset ? `&offset=${offset}` : ""}`,
     { signal }
   );
   if (!response.ok) throw new Error(`Search failed (${response.status})`);

@@ -4,14 +4,15 @@
  * The small "about this book" card that appears over a cover after the pointer
  * rests on it (or the cover gets keyboard focus). It floats in a portal so the
  * carousel's scrolling track doesn't clip it, and never takes the pointer.
+ * Pages don't render it directly: useBookPeek and ShelfBook do.
  */
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Star } from "lucide-react";
-import { authorLine, FeaturedBook, ratingLabel } from "@/lib/discovery";
+import { ratingLabel, ShelfBookData } from "@/lib/books";
 import styles from "./BookPeek.module.css";
 
-export type PeekTarget = { book: FeaturedBook; rect: DOMRect };
+export type PeekTarget = { book: ShelfBookData; rect: DOMRect };
 
 const GAP = 12;
 const MARGIN = 12;
@@ -36,7 +37,7 @@ export function BookPeek({ target, id }: { target: PeekTarget | null; id?: strin
 
   if (!target || typeof document === "undefined") return null;
   const { book } = target;
-  const rating = ratingLabel(book.average_rating);
+  const rating = ratingLabel(book.rating);
   const genres = (book.genres ?? []).slice(0, 3);
 
   return createPortal(
@@ -50,10 +51,10 @@ export function BookPeek({ target, id }: { target: PeekTarget | null; id?: strin
       style={pos ? { top: pos.top, left: pos.left } : { top: -9999, left: -9999 }}
     >
       <p className={styles.title}>{book.title}</p>
-      <p className={styles.author}>{authorLine(book)}</p>
-      {(book.year_published || rating) && (
+      <p className={styles.author}>{book.author}</p>
+      {(book.year || rating) && (
         <p className={styles.meta}>
-          {book.year_published ? <span>{book.year_published}</span> : null}
+          {book.year ? <span>{book.year}</span> : null}
           {rating && (
             <span className={styles.rating}>
               <Star aria-hidden className={styles.star} />

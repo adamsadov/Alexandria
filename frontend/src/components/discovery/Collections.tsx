@@ -12,7 +12,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { FeaturedShelf } from "@/lib/discovery";
-import { BookCover } from "./BookCover";
+import { BookCover } from "@/components/books/BookCover";
 import { LoopCarousel } from "./LoopCarousel";
 import styles from "./Collections.module.css";
 
