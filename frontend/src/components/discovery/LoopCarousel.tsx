@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { FeaturedBook } from "@/lib/discovery";
-import { fromFeatured } from "@/lib/books";
+import { fromFeatured, ShelfBookData } from "@/lib/books";
 import { BookPeek } from "@/components/books/BookPeek";
 import { ShelfBook } from "@/components/books/ShelfBook";
 import { useBookPeek } from "@/components/books/useBookPeek";
@@ -29,13 +29,17 @@ const MIDDLE = 2;
 
 export function LoopCarousel({
   books,
+  items,
   title,
   description,
   headingId,
   tone = "paper",
   headingLevel = 2,
 }: {
-  books: FeaturedBook[];
+  /** Discover shelves pass their books... */
+  books?: FeaturedBook[];
+  /** ...other pages pass ready-made items (e.g. editions) */
+  items?: ShelfBookData[];
   title: string;
   description?: string;
   headingId?: string;
@@ -47,7 +51,7 @@ export function LoopCarousel({
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [loop, setLoop] = useState(false);
   const peek = useBookPeek();
-  const shelfBooks = useMemo(() => books.map(fromFeatured), [books]);
+  const shelfBooks = useMemo(() => items ?? (books ?? []).map(fromFeatured), [items, books]);
   const autoId = useId();
   const id = headingId ?? `${autoId}-heading`;
   const Heading = headingLevel === 2 ? "h2" : "h3";
@@ -58,10 +62,10 @@ export function LoopCarousel({
     const first = track?.querySelector<HTMLElement>("[data-item]");
     if (!track || !first) return;
     const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-    const setWidth = books.length * (first.offsetWidth + gap);
+    const setWidth = shelfBooks.length * (first.offsetWidth + gap);
     setWidthRef.current = setWidth;
-    setLoop(books.length > 2 && setWidth > track.clientWidth + first.offsetWidth);
-  }, [books.length]);
+    setLoop(shelfBooks.length > 2 && setWidth > track.clientWidth + first.offsetWidth);
+  }, [shelfBooks.length]);
 
   useLayoutEffect(() => {
     measure();
@@ -76,7 +80,7 @@ export function LoopCarousel({
   useLayoutEffect(() => {
     const track = trackRef.current;
     if (track && loop) track.scrollLeft = setWidthRef.current * MIDDLE;
-  }, [loop, books]);
+  }, [loop, shelfBooks]);
 
   // Once scrolling settles, hop back into the middle copy.
   const recentre = useCallback(() => {

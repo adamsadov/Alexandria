@@ -1,0 +1,447 @@
+/* The shelf buttons on the book page. Colours: styles/alexandria-palette.css. */
+
+.actions {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 520px;
+}
+
+.actions[data-busy] {
+  opacity: 0.7;
+}
+
+.actions button:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------ status: one of three */
+
+.status {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+  border: 1px solid var(--ax-line);
+  border-radius: 12px;
+  background: var(--ax-paper-raised);
+}
+
+/* The marker slides under whichever status you pick */
+.marker {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 9px;
+  background: var(--ax-accent);
+  box-shadow: 0 6px 14px -8px rgba(28, 42, 34, 0.6);
+  transform: translateX(calc(var(--active, 0) * 100%)) scale(0.85);
+  opacity: 0;
+  transition:
+    transform 460ms var(--spring),
+    opacity 200ms ease-out;
+}
+
+.status[data-has-active] .marker {
+  opacity: 1;
+  transform: translateX(calc(var(--active, 0) * 100%));
+}
+
+.statusButton {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 260ms ease-out,
+    background-color 160ms ease-out,
+    transform 120ms ease-out;
+}
+
+.statusButton:hover:not([aria-pressed="true"]) {
+  background: var(--ax-accent-tint);
+}
+
+.statusButton:active {
+  transform: scale(0.96);
+}
+
+.statusButton[aria-pressed="true"] {
+  color: var(--ax-accent-ink);
+}
+
+.statusButton:disabled {
+  cursor: progress;
+}
+
+.actions .statusButton svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: inherit;
+  transition: transform 460ms var(--spring);
+}
+
+.statusButton[aria-pressed="true"] svg {
+  animation: pop 460ms var(--spring);
+}
+
+/* ------------------------------------------------------------ owned, heart, add */
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.owned,
+.add,
+.heart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease-out,
+    border-color 200ms ease-out,
+    color 200ms ease-out,
+    transform 120ms ease-out,
+    box-shadow 260ms var(--ease);
+}
+
+.owned:active,
+.add:active,
+.heart:active {
+  transform: scale(0.95);
+}
+
+.owned:disabled,
+.heart:disabled {
+  cursor: progress;
+}
+
+.owned {
+  padding: 0 16px 0 12px;
+  border: 1px solid var(--ax-line);
+  background: var(--ax-paper-raised);
+  color: var(--ax-ink);
+}
+
+.owned:hover {
+  border-color: var(--ax-accent);
+}
+
+.ownedBox {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--ax-muted);
+  border-radius: 6px;
+  transition:
+    background-color 220ms ease-out,
+    border-color 220ms ease-out,
+    transform 420ms var(--spring);
+}
+
+.ownedBox svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ax-accent-ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+  transition: stroke-dashoffset 320ms 80ms var(--ease);
+}
+
+.owned[aria-pressed="true"] {
+  border-color: var(--ax-accent);
+  background: var(--ax-accent-tint);
+  color: var(--ax-accent);
+}
+
+.owned[aria-pressed="true"] .ownedBox {
+  border-color: var(--ax-accent);
+  background: var(--ax-accent);
+  transform: rotate(-8deg) scale(1.08);
+}
+
+.owned[aria-pressed="true"] .ownedBox svg {
+  stroke-dashoffset: 0;
+}
+
+/* The heart: fills and bounces, with a little burst of petals */
+.heart {
+  position: relative;
+  width: 46px;
+  padding: 0;
+  border: 1px solid var(--ax-line);
+  background: var(--ax-paper-raised);
+  color: var(--ax-muted);
+}
+
+.heart:hover {
+  border-color: var(--ax-heart);
+  color: var(--ax-heart);
+}
+
+.actions .heart svg {
+  width: 21px;
+  height: 21px;
+  color: inherit;
+  transition:
+    fill 200ms ease-out,
+    transform 200ms ease-out;
+}
+
+.heart[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--ax-heart) 45%, var(--ax-line));
+  background: color-mix(in srgb, var(--ax-heart) 10%, var(--ax-paper-raised));
+  color: var(--ax-heart);
+}
+
+.actions .heart[aria-pressed="true"] svg {
+  fill: currentColor;
+  animation: heart-beat 620ms var(--spring);
+}
+
+@keyframes heart-beat {
+  0% {
+    transform: scale(0.6);
+  }
+  45% {
+    transform: scale(1.3);
+  }
+  70% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.burst::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 2px solid var(--ax-heart);
+  border-radius: 50%;
+  animation: ring 520ms var(--ease) forwards;
+}
+
+.burst span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: var(--ax-heart);
+  animation: petal 640ms var(--ease) forwards;
+}
+
+.burst span:nth-child(even) {
+  background: var(--ax-gold);
+}
+
+@keyframes ring {
+  from {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+@keyframes petal {
+  from {
+    transform: rotate(var(--a)) translateY(0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--a)) translateY(-30px) scale(0.3);
+    opacity: 0;
+  }
+}
+
+.add {
+  padding: 0 18px 0 14px;
+  border: 1px solid var(--ax-accent);
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+}
+
+.add:hover {
+  background: var(--ax-accent-hover);
+  box-shadow: 0 10px 22px -12px rgba(28, 42, 34, 0.6);
+}
+
+.actions .add svg {
+  width: 18px;
+  height: 18px;
+  color: inherit;
+  transition: transform 420ms var(--spring);
+}
+
+.add:hover svg {
+  transform: rotate(90deg);
+}
+
+/* ------------------------------------------------------------ the line under the buttons */
+
+.notice {
+  min-height: 1.4em;
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  color: var(--ax-muted);
+}
+
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.actions .hint svg {
+  width: 15px;
+  height: 15px;
+  color: inherit;
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ax-accent);
+  animation: toast 2600ms var(--ease) forwards;
+}
+
+.toast::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.toast[data-tone="removed"] {
+  color: var(--ax-muted);
+}
+
+.toast[data-tone="error"],
+.hint[data-tone="error"] {
+  color: var(--ax-heart);
+}
+
+.toast[data-tone="error"] {
+  animation: toast-in 300ms var(--ease) both;
+}
+
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  10%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.5) rotate(-12deg);
+  }
+  60% {
+    transform: scale(1.2) rotate(4deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .statusButton {
+    gap: 5px;
+    padding: 0 6px;
+    font-size: 0.82rem;
+  }
+  .add {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker,
+  .ownedBox,
+  .ownedBox svg {
+    transition-duration: 1ms;
+  }
+  .statusButton[aria-pressed="true"] svg,
+  .actions .heart[aria-pressed="true"] svg {
+    animation: none;
+  }
+  .burst {
+    display: none;
+  }
+  .toast {
+    animation: none;
+  }
+}
