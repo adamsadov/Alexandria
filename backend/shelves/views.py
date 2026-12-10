@@ -10,7 +10,7 @@ from rest_framework.response import Response
 
 from library.models import Shelf, ShelfEdition, Edition, UserBook
 from library.selectors import shelf_editions_with_details
-from .serializers import ShelfSerializer, AddEditionToShelfSerializer, ShelfEditionSerializer
+from .serializers import ShelfSerializer, AddEditionToShelfSerializer, ShelfEditionSerializer, ShelfMembershipSerializer
 from .permissions import IsShelfOwnerOrReadOnly
 
 User = get_user_model()
@@ -197,37 +197,25 @@ class ShelfViewSet(viewsets.ModelViewSet):
             shelf: The Shelf object the edition was removed from
             edition: The Edition object that was removed
         """
-        # Only handle special shelf types (Read, Reading, Want to Read, Owned)
-        special_shelf_types = ["Read", "Reading", "Want to Read", "Owned"]
+        # Only handle special shelf types (Read, Reading, Want to Read, Owned, Favorites)
+        special_shelf_types = ["Read", "Reading", "Want to Read", "Owned", "Favorites"]
         
         if shelf.shelf_type in special_shelf_types:
             try:
                 # Try to get the UserBook
                 user_book = UserBook.objects.get(user=shelf.user, book=edition.book)
                 
-                # Check if we need to update ownership
-                if shelf.shelf_type == "Owned":
-                    # Check if there are any other editions of this book on Owned shelves
-                    other_owned_editions = ShelfEdition.objects.filter(
-                        shelf__user=shelf.user,
-                        shelf__shelf_type="Owned",
-                        edition__book=edition.book
-                    ).exists()
-                    
-                    if not other_owned_editions:
-                        user_book.is_owned = False
-
-                    # Check if we need to update favorites status
-                    if shelf.shelf_type == "Favorites":
-                        # Check if there are any other editions of this book on Favorites shelves
-                        other_favorite_editions = ShelfEdition.objects.filter(
+                # Owned / Favorites: clear the flag once no edition of the
+                # book is left on a shelf of that type
+                for flag_type, field in (("Owned", "is_owned"), ("Favorites", "is_favorite")):
+                    if shelf.shelf_type == flag_type:
+                        still_there = ShelfEdition.objects.filter(
                             shelf__user=shelf.user,
-                            shelf__shelf_type="Favorites",
+                            shelf__shelf_type=flag_type,
                             edition__book=edition.book
                         ).exists()
-                        
-                        if not other_favorite_editions:
-                            user_book.is_favorite = False
+                        if not still_there:
+                            setattr(user_book, field, False)
                 
                 # Check if we need to update read status
                 if shelf.shelf_type in ["Read", "Reading", "Want to Read"]:
@@ -349,6 +337,45 @@ class ShelfViewSet(viewsets.ModelViewSet):
         
         return Response(status=status.HTTP_204_NO_CONTENT)
     
+    @extend_schema(
+        parameters=[OpenApiParameter("book_id", str, required=True, description="The book's Open Library work id")],
+        responses=ShelfMembershipSerializer(many=True),
+    )
+    @action(detail=False, methods=['get'], url_path='for-book', permission_classes=[IsAuthenticated])
+    def for_book(self, request):
+        """
+        All of your shelves, each with the editions of one book it holds.
+
+        Path: /api/shelves/for-book/?book_id=<Open Library work id>
+        Method: GET
+
+        One request instead of one per shelf: the book page uses it to light
+        up Want to Read / Reading / Read, Owned and the heart, and the "Add to
+        shelf" dialog to tick the shelves the book is already on.
+        """
+        book_id = request.query_params.get('book_id', '').strip()
+        if not book_id:
+            return Response({"detail": "book_id is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        on_shelves = {}
+        for shelf_id, edition_id in ShelfEdition.objects.filter(
+            shelf__user=request.user, edition__book__book_id=book_id
+        ).values_list('shelf_id', 'edition_id'):
+            on_shelves.setdefault(shelf_id, []).append(edition_id)
+
+        shelves = Shelf.objects.filter(user=request.user).order_by('id')
+        data = [
+            {
+                'id': shelf.id,
+                'name': shelf.name,
+                'shelf_type': shelf.shelf_type,
+                'is_private': shelf.is_private,
+                'edition_ids': on_shelves.get(shelf.id, []),
+            }
+            for shelf in shelves
+        ]
+        return Response(ShelfMembershipSerializer(data, many=True).data)
+
     @extend_schema(responses=ShelfEditionSerializer(many=True))
     @action(detail=True, methods=['get'], permission_classes=[IsAuthenticated])
     def editions(self, request, pk=None):

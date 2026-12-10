@@ -1227,6 +1227,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelves/for-book/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description All of your shelves, each with the editions of one book it holds.
+         *
+         *     Path: /api/shelves/for-book/?book_id=<Open Library work id>
+         *     Method: GET
+         *
+         *     One request instead of one per shelf: the book page uses it to light
+         *     up Want to Read / Reading / Read, Owned and the heart, and the "Add to
+         *     shelf" dialog to tick the shelves the book is already on.
+         */
+        get: operations["shelves_for_book_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1950,6 +1976,14 @@ export interface components {
             /** @description The edition's own cover: its primary image, else its first one. */
             readonly cover_image: string | null;
             readonly authors: components["schemas"]["ShelfAuthor"][];
+        };
+        /** @description One of your shelves, with the editions of a given book it holds. */
+        ShelfMembership: {
+            id: number;
+            name: string;
+            shelf_type: string;
+            is_private: boolean;
+            edition_ids: number[];
         };
         /** @description Serializer for shelf model */
         ShelfRequest: {
@@ -4061,6 +4095,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    shelves_for_book_list: {
+        parameters: {
+            query: {
+                /** @description The book's Open Library work id */
+                book_id: string;
+                /** @description A search term. */
+                search?: string;
+                /**
+                 * @description * `Owned` - Owned
+                 *     * `Read` - Read
+                 *     * `Reading` - Reading
+                 *     * `Want to Read` - Want to Read
+                 *     * `Favorites` - Favorites
+                 *     * `Available` - Available
+                 *     * `Lent Out` - Lent Out
+                 *     * `Custom` - Custom
+                 */
+                shelf_type?: "Available" | "Custom" | "Favorites" | "Lent Out" | "Owned" | "Read" | "Reading" | "Want to Read";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShelfMembership"][];
+                };
             };
         };
     };

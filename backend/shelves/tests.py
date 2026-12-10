@@ -2780,3 +2780,61 @@ class ShelfReadStatusTests(TestCase):
         # Verify UserBook still exists with same status
         user_book.refresh_from_db()
         self.assertEqual(user_book.read_status, "Read")
+
+
+class ShelvesForBookTests(ShelfEditionBaseTest):
+    """GET /api/shelves/for-book/?book_id=: your shelves and which editions of the book each holds."""
+
+    def setUp(self):
+        super().setUp()
+        self.book.book_id = "OL1W"
+        self.book.save()
+        self.url = reverse("shelf-for-book")
+
+    def test_lists_own_shelves_with_this_books_editions(self):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(self.url, {"book_id": "OL1W"})
+        self.assertEqual(response.status_code, 200)
+        by_name = {row["name"]: row for row in response.data}
+        self.assertLessEqual({"Test Shelf", "Private Shelf", "Empty Shelf"}, set(by_name))
+        self.assertNotIn("Other User's Shelf", by_name)
+        self.assertEqual(by_name["Test Shelf"]["edition_ids"], [self.edition3.id])
+        self.assertEqual(by_name["Private Shelf"]["edition_ids"], [self.edition2.id])
+        self.assertEqual(by_name["Empty Shelf"]["edition_ids"], [])
+
+    def test_other_books_are_not_counted(self):
+        other_book = Book.objects.create(title="Other", book_id="OL2W")
+        other_edition = Edition.objects.create(book=other_book, isbn="9780000000002", publisher=self.publisher, kind="Paperback")
+        ShelfEdition.objects.create(shelf=self.empty_shelf, edition=other_edition)
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(self.url, {"book_id": "OL1W"})
+        by_name = {row["name"]: row for row in response.data}
+        self.assertEqual(by_name["Empty Shelf"]["edition_ids"], [])
+
+    def test_requires_book_id(self):
+        self.client.force_authenticate(user=self.user)
+        self.assertEqual(self.client.get(self.url).status_code, 400)
+
+    def test_requires_sign_in(self):
+        self.assertIn(self.client.get(self.url, {"book_id": "OL1W"}).status_code, (401, 403))
+
+
+class FavoriteRemovalTests(ShelfEditionBaseTest):
+    """Taking a book off Favorites clears UserBook.is_favorite."""
+
+    def test_unfavoriting_clears_the_flag(self):
+        favorites = Shelf.objects.get(user=self.user, shelf_type="Favorites")  # every user gets one
+        owned = Shelf.objects.get(user=self.user, shelf_type="Owned")
+        self.client.force_authenticate(user=self.user)
+        for shelf in (favorites, owned):
+            self.client.post(reverse("shelf-add-edition", kwargs={"pk": shelf.pk}), {"edition_id": self.edition1.id}, format="json")
+        user_book = UserBook.objects.get(user=self.user, book=self.book)
+        self.assertTrue(user_book.is_favorite)
+
+        response = self.client.delete(
+            reverse("shelf-remove-edition", kwargs={"pk": favorites.pk}) + f"?edition_id={self.edition1.id}"
+        )
+        self.assertEqual(response.status_code, 204)
+        user_book.refresh_from_db()
+        self.assertFalse(user_book.is_favorite)
+        self.assertTrue(user_book.is_owned)

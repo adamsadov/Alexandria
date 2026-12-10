@@ -119,3 +119,11 @@ class ShelfEditionSerializer(serializers.ModelSerializer):
             {'id': author.id, 'name': author.name}
             for author in obj.edition.book.authors.all()
         ]
+
+class ShelfMembershipSerializer(serializers.Serializer):
+    """One of your shelves, with the editions of a given book it holds."""
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    shelf_type = serializers.CharField()
+    is_private = serializers.BooleanField()
+    edition_ids = serializers.ListField(child=serializers.IntegerField())
