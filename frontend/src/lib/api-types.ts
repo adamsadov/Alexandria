@@ -1290,6 +1290,11 @@ export interface components {
             id: string;
             title: string;
             cover_image: string | null;
+            year_published: number | null;
+            /** Format: decimal */
+            average_rating: string | null;
+            summary: string | null;
+            genres: string[];
         };
         /** @description Serializer for the Author Page view */
         AuthorPage: {

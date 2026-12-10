@@ -1,0 +1,115 @@
+/* "Not in the catalogue" / "couldn't load" panel. */
+
+.lost {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: calc(100vh - 72px);
+  display: grid;
+  align-items: center;
+  background: var(--ax-deep);
+  color: var(--ax-deep-ink);
+}
+
+.art {
+  z-index: -1;
+  object-fit: cover;
+  object-position: 70% 50%;
+  mix-blend-mode: luminosity;
+  opacity: 0.35;
+}
+
+.lost::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to right, var(--ax-deep) 15%, color-mix(in srgb, var(--ax-deep) 40%, transparent));
+}
+
+.text {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: 64px clamp(20px, 4vw, 48px);
+  animation: rise 640ms var(--ease) both;
+}
+
+.kicker {
+  margin: 0 0 14px;
+  font-family: var(--ax-font-display);
+  font-style: italic;
+  font-size: 1.2rem;
+  color: var(--ax-gold);
+}
+
+/* globals.css colours every h1; this one sits on green */
+.lost .title {
+  max-width: 16ch;
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 5.4vw, 4.4rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--ax-deep-ink);
+}
+
+.body {
+  max-width: 46ch;
+  margin: 18px 0 0;
+  line-height: 1.6;
+  color: var(--ax-deep-muted);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-top: 28px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ax-gold);
+  color: var(--ax-deep);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 160ms ease-out;
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+.lost .button svg {
+  width: 18px;
+  height: 18px;
+  color: inherit;
+  transition: transform 320ms var(--ease);
+}
+
+.button:hover svg {
+  transform: translateX(4px);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ax-gold);
+  outline-offset: 3px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text {
+    animation: none;
+  }
+}

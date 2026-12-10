@@ -38,6 +38,10 @@ class AuthorBookSerializer(serializers.Serializer):
     id = serializers.CharField(help_text="Open Library work id, e.g. OL123W")
     title = serializers.CharField()
     cover_image = serializers.CharField(allow_null=True)
+    year_published = serializers.IntegerField(allow_null=True)
+    average_rating = serializers.DecimalField(max_digits=3, decimal_places=2, allow_null=True)
+    summary = serializers.CharField(allow_null=True)
+    genres = serializers.ListField(child=serializers.CharField())
 
 
 class BookInfoSerializer(serializers.Serializer):

@@ -20,7 +20,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Check, Copy, Star } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Copy, Star } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { BookCover } from "@/components/books/BookCover";
 import { ShelfBook } from "@/components/books/ShelfBook";
@@ -58,6 +58,7 @@ export function BookPage({ book }: { book: BookPageData }) {
               <BookCover src={book.cover} title={book.title} author={book.authors.map((a) => a.name).join(", ")} priority />
             </div>
             <EditionCaption book={book} />
+            {isEdition && <BackToBook book={book} />}
           </div>
 
           <div className={styles.onBand}>
@@ -105,6 +106,23 @@ export function BookPage({ book }: { book: BookPageData }) {
 }
 
 /* ------------------------------------------------------------ hero pieces */
+
+/** On an edition page: back to the book this is an edition of */
+function BackToBook({ book }: { book: BookPageData }) {
+  return (
+    <Link href={`/book/${book.bookId}`} className={styles.back}>
+      <ArrowLeft aria-hidden className={styles.backArrow} />
+      {book.bookCover && (
+        // eslint-disable-next-line @next/next/no-img-element -- small Open Library thumbnail
+        <img src={book.bookCover} alt="" className={styles.backCover} />
+      )}
+      <span className={styles.backText}>
+        <span className={styles.backLabel}>Back to the book</span>
+        <span className={styles.backTitle}>{book.title}</span>
+      </span>
+    </Link>
+  );
+}
 
 function Authors({ authors }: { authors: BookPageData["authors"] }) {
   return (

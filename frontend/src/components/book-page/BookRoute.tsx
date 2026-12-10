@@ -5,10 +5,8 @@
  * it loads and a proper page when it isn't in the catalogue.
  */
 import { useEffect, useState } from "react";
-import Image from "next/image";
-import Link from "next/link";
-import { ArrowRight, RotateCw } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { LostInStacks } from "@/components/layout/LostInStacks";
 import { BookPageData, fetchBookPage, NotFoundError } from "@/lib/bookPage";
 import { BookPage } from "./BookPage";
 import styles from "./BookRoute.module.css";
@@ -40,40 +38,30 @@ export function BookRoute({ kind, id }: { kind: "book" | "edition"; id: string }
         {state.status === "loading" ? (
           <Skeleton />
         ) : (
-          <section className={styles.lost}>
-            <Image src="/landing/library-engraving.jpg" alt="" aria-hidden fill sizes="100vw" className={styles.lostArt} />
-            <div className={styles.lostText}>
-              <p className={styles.kicker}>{state.status === "missing" ? "Lost to the fire, it seems" : "A draught in the stacks"}</p>
-              <h1 className={styles.lostTitle}>
-                {state.status === "missing"
-                  ? `This ${kind === "book" ? "book" : "edition"} isn't in our catalogue`
-                  : "We couldn't fetch this book"}
-              </h1>
-              <p className={styles.lostBody}>
-                {state.status === "missing"
-                  ? "The link may be old, or the volume never reached Alexandria. Try searching for it by title or author."
-                  : "Something went wrong on our side. Give it another try in a moment."}
-              </p>
-              {state.status === "missing" ? (
-                <Link href="/discovery" className={styles.button}>
-                  <span>Browse the shelves</span>
-                  <ArrowRight aria-hidden />
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.button}
-                  onClick={() => {
-                    setState({ status: "loading" });
-                    setAttempt((n) => n + 1);
-                  }}
-                >
-                  <RotateCw aria-hidden />
-                  <span>Try again</span>
-                </button>
-              )}
-            </div>
-          </section>
+          <LostInStacks
+            kicker={state.status === "missing" ? "Lost to the fire, it seems" : "A draught in the stacks"}
+            title={
+              state.status === "missing"
+                ? `This ${kind === "book" ? "book" : "edition"} isn't in our catalogue`
+                : "We couldn't fetch this book"
+            }
+            body={
+              state.status === "missing"
+                ? "The link may be old, or the volume never reached Alexandria. Try searching for it by title or author."
+                : "Something went wrong on our side. Give it another try in a moment."
+            }
+            action={
+              state.status === "missing"
+                ? { label: "Browse the shelves", href: "/discovery" }
+                : {
+                    label: "Try again",
+                    onAction: () => {
+                      setState({ status: "loading" });
+                      setAttempt((n) => n + 1);
+                    },
+                  }
+            }
+          />
         )}
       </main>
     </div>
