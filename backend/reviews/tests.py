@@ -1499,3 +1499,50 @@ class UserReviewsTests(TestCase):
         book_ids = sorted([review['book'] for review in response.data])
         expected_book_ids = sorted([self.book1.id, self.book2.id])
         self.assertEqual(book_ids, expected_book_ids)
+
+
+class OtherReviewsRatingFilterTests(TestCase):
+    """other_reviews?rating=N returns reviews with exactly N whole stars."""
+
+    def setUp(self):
+        self.book = Book.objects.create(title="Filter Book", book_id="OLFILTERW", average_rating=0)
+        self.url = reverse("reviews:review-other-reviews")
+        self.client = APIClient()
+        for i, rating in enumerate(["1.00", "1.50", "2.00", "3.00", "3.99", "4.50", "5.00"]):
+            user = User.objects.create_user(username=f"rater{i}", email=f"rater{i}@example.com", password="pw")
+            Review.objects.create(user=user, book=self.book, rating=Decimal(rating), content=f"r{rating}")
+
+    def ratings(self, **params):
+        response = self.client.get(self.url, {"book_id": self.book.book_id, **params})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.data["results"] if isinstance(response.data, dict) else response.data
+        return sorted(Decimal(str(r["rating"])) for r in data)
+
+    def test_exact_whole_star(self):
+        self.assertEqual(self.ratings(rating=2), [Decimal("2.00")])
+
+    def test_half_stars_count_toward_their_whole_star(self):
+        self.assertEqual(self.ratings(rating=1), [Decimal("1.00"), Decimal("1.50")])
+        self.assertEqual(self.ratings(rating=3), [Decimal("3.00"), Decimal("3.99")])
+
+    def test_five_stars(self):
+        self.assertEqual(self.ratings(rating=5), [Decimal("5.00")])
+
+    def test_exact_rating_overrides_minimum(self):
+        self.assertEqual(self.ratings(rating=1, min_rating=4), [Decimal("1.00"), Decimal("1.50")])
+
+    def test_min_rating_still_works(self):
+        self.assertEqual(self.ratings(min_rating=4), [Decimal("4.50"), Decimal("5.00")])
+
+    def test_no_filter_returns_all(self):
+        self.assertEqual(len(self.ratings()), 7)
+
+    def test_invalid_rating_is_rejected(self):
+        for bad in ["0", "6", "abc", "2.5"]:
+            response = self.client.get(self.url, {"book_id": self.book.book_id, "rating": bad})
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, bad)
+
+    def test_filter_matches_book_stats_buckets(self):
+        stats = self.client.get(reverse("reviews:review-book-stats"), {"book_id": self.book.book_id}).data
+        for stars in range(1, 6):
+            self.assertEqual(len(self.ratings(rating=stars)), stats["rating_distribution"][stars], stars)

@@ -3785,7 +3785,10 @@ export interface operations {
                 book_id: string;
                 /** @description Hide reviews flagged 3+ times; default true */
                 hide_flagged?: boolean;
+                /** @description Only reviews rated at least this */
                 min_rating?: number;
+                /** @description Only reviews with this many whole stars: 3 means 3.00 to 3.99, matching book_stats' rating_distribution. Overrides min_rating. */
+                rating?: 1 | 2 | 3 | 4 | 5;
                 /** @description A review field, e.g. created_on (default) or rating */
                 sort_by?: string;
                 /** @description Default desc */

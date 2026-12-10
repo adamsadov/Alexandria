@@ -7,7 +7,7 @@
  * API (all keyed on the Open Library work id):
  *   GET  /api/reviews/book_stats/?book_id=      average, count, spread
  *   GET  /api/reviews/my_book_review/?book_id=  yours (204 if none, 401 signed out)
- *   GET  /api/reviews/other_reviews/?book_id=&sort_by=&sort_order=&min_rating=
+ *   GET  /api/reviews/other_reviews/?book_id=&sort_by=&sort_order=&rating=
  *   POST /api/reviews/   PUT/DELETE /api/reviews/<id>/   POST /api/reviews/<id>/flag/
  */
 import { FormEvent, useCallback, useEffect, useState } from "react";
@@ -40,10 +40,10 @@ const SORTS = [
   { value: "rating-asc", label: "Lowest rated" },
 ];
 
-const RATINGS = [
-  { value: 0, label: "Any rating" },
-  ...[5, 4, 3, 2].map((n) => ({ value: n, label: n === 5 ? "5 stars" : `${n}+ stars` })),
-];
+const starsLabel = (n: number) => (n === 1 ? "1 star" : `${n} stars`);
+
+/** whole stars, bucketed the way book_stats counts them (3.5 counts as 3) */
+const starsOf = (rating: number | string) => Math.floor(Number(rating));
 
 const dateLabel = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
@@ -57,7 +57,7 @@ export function Reviews({ bookId }: { bookId: string }) {
   const [others, setOthers] = useState<Review[] | null>(null);
   const [othersFailed, setOthersFailed] = useState(false);
   const [sort, setSort] = useState("created_on-desc");
-  const [minRating, setMinRating] = useState(0);
+  const [stars, setStars] = useState(0);
   const [shown, setShown] = useState(PAGE);
 
   const loadStats = useCallback(async () => {
@@ -68,7 +68,7 @@ export function Reviews({ bookId }: { bookId: string }) {
   const loadOthers = useCallback(async () => {
     const [sortBy, order] = sort.split("-");
     const params = new URLSearchParams({ book_id: bookId, sort_by: sortBy, sort_order: order });
-    if (minRating) params.set("min_rating", String(minRating));
+    if (stars) params.set("rating", String(stars));
     try {
       const r = await apiFetch(`/api/reviews/other_reviews/?${params}`);
       if (!r.ok) throw new Error(String(r.status));
@@ -78,7 +78,7 @@ export function Reviews({ bookId }: { bookId: string }) {
     } catch {
       setOthersFailed(true);
     }
-  }, [bookId, sort, minRating]);
+  }, [bookId, sort, stars]);
 
   useEffect(() => {
     loadStats();
@@ -107,6 +107,14 @@ export function Reviews({ bookId }: { bookId: string }) {
   };
 
   const count = stats?.review_count ?? 0;
+  // Counts for the filter: everyone's, minus your own review (the list leaves it out)
+  const othersAt = (n: number) =>
+    Math.max(0, (stats?.rating_distribution?.[n] ?? 0) - (mine && starsOf(mine.rating) === n ? 1 : 0));
+  const othersTotal = [1, 2, 3, 4, 5].reduce((sum, n) => sum + othersAt(n), 0);
+  const ratingOptions = [
+    { value: 0, label: "Any rating", meta: stats ? String(othersTotal) : undefined },
+    ...[5, 4, 3, 2, 1].map((n) => ({ value: n, label: starsLabel(n), meta: stats ? String(othersAt(n)) : undefined })),
+  ];
   const average = stats?.average_rating != null ? Number(stats.average_rating) : 0;
   const visible = (others ?? []).slice(0, shown);
 
@@ -117,7 +125,17 @@ export function Reviews({ bookId }: { bookId: string }) {
       </h2>
 
       <div className={styles.top}>
-        <RatingSummary average={average} count={count} spread={stats?.rating_distribution} />
+        <RatingSummary
+          average={average}
+          count={count}
+          spread={stats?.rating_distribution}
+          selected={stars}
+          onPick={(n) => {
+            setStars(n === stars ? 0 : n);
+            setShown(PAGE);
+            document.getElementById("other-reviews")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        />
 
         <div className={styles.mine}>
           <h3 className={styles.subheading}>Your review</h3>
@@ -143,7 +161,7 @@ export function Reviews({ bookId }: { bookId: string }) {
         </div>
       </div>
 
-      <div className={styles.othersHead}>
+      <div id="other-reviews" className={styles.othersHead}>
         <h3 className={styles.subheading}>What other readers said</h3>
         <div className={styles.filters}>
           <Dropdown
@@ -157,11 +175,11 @@ export function Reviews({ bookId }: { bookId: string }) {
           />
           <Dropdown
             label="Minimum rating"
-            value={minRating}
-            options={RATINGS}
+            value={stars}
+            options={ratingOptions}
             align="end"
             onChange={(v) => {
-              setMinRating(v);
+              setStars(v);
               setShown(PAGE);
             }}
           />
@@ -183,8 +201,8 @@ export function Reviews({ bookId }: { bookId: string }) {
         </div>
       ) : others.length === 0 ? (
         <p className={styles.quiet}>
-          {minRating
-            ? "No reviews at that rating yet."
+          {stars
+            ? `No one else has given it ${starsLabel(stars).replace(/^1 /, "one ")} yet.`
             : "No one else has written about this one yet. The margins are yours."}
         </p>
       ) : (
@@ -209,7 +227,19 @@ export function Reviews({ bookId }: { bookId: string }) {
 
 /* ------------------------------------------------------------ summary */
 
-function RatingSummary({ average, count, spread }: { average: number; count: number; spread?: Record<string, number> }) {
+function RatingSummary({
+  average,
+  count,
+  spread,
+  selected,
+  onPick,
+}: {
+  average: number;
+  count: number;
+  spread?: Record<string, number>;
+  selected: number;
+  onPick: (stars: number) => void;
+}) {
   return (
     <div className={styles.summary}>
       <p className={styles.average}>{count ? average.toFixed(1) : "—"}</p>
@@ -222,12 +252,20 @@ function RatingSummary({ average, count, spread }: { average: number; count: num
           const value = spread?.[n] ?? 0;
           const share = count ? value / count : 0;
           return (
-            <li key={n} aria-label={`${n} stars: ${value}`}>
-              <span className={styles.barLabel}>{n}</span>
-              <span className={styles.bar}>
-                <span style={{ "--w": share, "--i": i } as React.CSSProperties} />
-              </span>
-              <span className={styles.barCount}>{value}</span>
+            <li key={n}>
+              <button
+                type="button"
+                className={styles.barRow}
+                aria-pressed={selected === n}
+                aria-label={`${starsLabel(n)}: ${value}. ${selected === n ? "Showing only these; press to show all" : "Show only these"}`}
+                onClick={() => onPick(n)}
+              >
+                <span className={styles.barLabel}>{n}</span>
+                <span className={styles.bar}>
+                  <span style={{ "--w": share, "--i": i } as React.CSSProperties} />
+                </span>
+                <span className={styles.barCount}>{value}</span>
+              </button>
             </li>
           );
         })}
