@@ -210,7 +210,13 @@ class ReviewViewSet(viewsets.ModelViewSet):
         else:
             return Response(None, status=status.HTTP_204_NO_CONTENT)
 
-    @extend_schema(parameters=[REQUIRED_BOOK_ID, OpenApiParameter("min_rating", int), *SORTING],
+    @extend_schema(parameters=[
+        REQUIRED_BOOK_ID,
+        OpenApiParameter("rating", int, enum=[1, 2, 3, 4, 5], description=(
+            "Only reviews with this many whole stars: 3 means 3.00 to 3.99, matching "
+            "book_stats' rating_distribution. Overrides min_rating.")),
+        OpenApiParameter("min_rating", int, description="Only reviews rated at least this"),
+        *SORTING],
                    responses=ReviewSerializer(many=True))
     @action(detail=False, methods=['get'])
     def other_reviews(self, request):
@@ -242,9 +248,16 @@ class ReviewViewSet(viewsets.ModelViewSet):
         else:  # Default to descending
             reviews = reviews.order_by(f'-{sort_by}')
         
-        # Apply rating filter if specified
-        min_rating = request.query_params.get('min_rating', None)
-        if min_rating and min_rating.isdigit():
+        # Rating filter: an exact star count (bucketed like book_stats), or a minimum
+        stars = request.query_params.get('rating', '')
+        min_rating = request.query_params.get('min_rating', '')
+        if stars:
+            if not stars.isdigit() or not 1 <= int(stars) <= 5:
+                return Response({'error': 'rating must be a whole number from 1 to 5'},
+                                status=status.HTTP_400_BAD_REQUEST)
+            stars = int(stars)
+            reviews = reviews.filter(rating__gte=stars, rating__lt=stars + 1)
+        elif min_rating.isdigit():
             reviews = reviews.filter(rating__gte=int(min_rating))
         
         # Hide flagged reviews (if flagged_count >= 3)

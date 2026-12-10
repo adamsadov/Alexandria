@@ -15,7 +15,13 @@ import { KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from "re
 import { Check, ChevronDown } from "lucide-react";
 import styles from "./Dropdown.module.css";
 
-export type DropdownOption<T extends string | number> = { value: T; label: string; icon?: ReactNode };
+export type DropdownOption<T extends string | number> = {
+  value: T;
+  label: string;
+  icon?: ReactNode;
+  /** a quiet note shown after the label in the list only, e.g. a count */
+  meta?: string;
+};
 
 type Props<T extends string | number> = {
   /** read by screen readers; not shown */
@@ -160,6 +166,7 @@ export function Dropdown<T extends string | number>({ label, value, options, onC
             >
               {o.icon}
               <span>{o.label}</span>
+              {o.meta && <span className={styles.meta}>{o.meta}</span>}
               <Check aria-hidden className={styles.tick} />
             </li>
           ))}

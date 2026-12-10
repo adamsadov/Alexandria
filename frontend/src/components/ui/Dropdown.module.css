@@ -98,8 +98,15 @@
     color 120ms ease-out;
 }
 
-.option span {
+.option span:first-of-type {
   flex: 1;
+}
+
+.meta {
+  color: var(--ax-muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 .option[data-active] {
