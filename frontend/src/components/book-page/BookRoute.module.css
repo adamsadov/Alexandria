@@ -132,7 +132,7 @@
   color: var(--ax-gold);
 }
 
-.lostTitle {
+.lost .lostTitle {
   max-width: 16ch;
   margin: 0;
   font-family: var(--ax-font-display);
@@ -141,6 +141,7 @@
   line-height: 1;
   letter-spacing: -0.03em;
   text-wrap: balance;
+  color: var(--ax-deep-ink);
 }
 
 .lostBody {

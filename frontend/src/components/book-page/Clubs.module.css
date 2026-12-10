@@ -29,12 +29,14 @@
   gap: 8px 16px;
 }
 
-.progressTitle {
+.progress .progressTitle {
   margin: 0;
   font-family: var(--ax-font-display);
   font-weight: 400;
   font-size: 1.3rem;
   line-height: 1.2;
+  /* globals.css colours every h2; this one sits on green */
+  color: var(--ax-deep-ink);
 }
 
 .clubLink {
@@ -72,7 +74,7 @@
   margin-top: 14px;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--ax-deep-surface);
+  background: color-mix(in srgb, var(--ax-deep-ink) 16%, transparent);
 }
 
 .track span {
