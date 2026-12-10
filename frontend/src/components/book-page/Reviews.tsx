@@ -15,6 +15,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Flag, PenLine, Star, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { Dropdown } from "@/components/ui/Dropdown";
 import { useSession } from "@/lib/session";
 import styles from "./Reviews.module.css";
 
@@ -37,6 +38,11 @@ const SORTS = [
   { value: "created_on-asc", label: "Oldest" },
   { value: "rating-desc", label: "Highest rated" },
   { value: "rating-asc", label: "Lowest rated" },
+];
+
+const RATINGS = [
+  { value: 0, label: "Any rating" },
+  ...[5, 4, 3, 2].map((n) => ({ value: n, label: n === 5 ? "5 stars" : `${n}+ stars` })),
 ];
 
 const dateLabel = (iso: string) =>
@@ -140,39 +146,25 @@ export function Reviews({ bookId }: { bookId: string }) {
       <div className={styles.othersHead}>
         <h3 className={styles.subheading}>What other readers said</h3>
         <div className={styles.filters}>
-          <label className={styles.select}>
-            <span className={styles.srOnly}>Sort reviews</span>
-            <select
-              value={sort}
-              onChange={(e) => {
-                setSort(e.target.value);
-                setShown(PAGE);
-              }}
-            >
-              {SORTS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.select}>
-            <span className={styles.srOnly}>Minimum rating</span>
-            <select
-              value={minRating}
-              onChange={(e) => {
-                setMinRating(Number(e.target.value));
-                setShown(PAGE);
-              }}
-            >
-              <option value={0}>Any rating</option>
-              {[5, 4, 3, 2].map((n) => (
-                <option key={n} value={n}>
-                  {n === 5 ? "5 stars" : `${n}+ stars`}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Dropdown
+            label="Sort reviews"
+            value={sort}
+            options={SORTS}
+            onChange={(v) => {
+              setSort(v);
+              setShown(PAGE);
+            }}
+          />
+          <Dropdown
+            label="Minimum rating"
+            value={minRating}
+            options={RATINGS}
+            align="end"
+            onChange={(v) => {
+              setMinRating(v);
+              setShown(PAGE);
+            }}
+          />
         </div>
       </div>
 

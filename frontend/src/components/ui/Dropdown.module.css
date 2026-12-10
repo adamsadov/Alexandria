@@ -1,0 +1,150 @@
+/* Dropdown: a pill button that opens a parchment card of choices. */
+
+.dropdown {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  display: inline-block;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--ax-line);
+  border-radius: 999px;
+  background: var(--ax-paper-raised);
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition:
+    border-color 180ms ease-out,
+    background-color 180ms ease-out;
+}
+
+.button:hover,
+.dropdown[data-open] .button {
+  border-color: var(--ax-brass);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.value {
+  white-space: nowrap;
+}
+
+.dropdown .chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--ax-muted);
+  transition: transform 260ms var(--ease);
+}
+
+.dropdown[data-open] .chevron {
+  transform: rotate(180deg);
+}
+
+.list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: max(100%, 180px);
+  max-height: 280px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--ax-line);
+  border-radius: 14px;
+  background: var(--ax-paper-raised);
+  box-shadow:
+    0 1px 2px rgba(28, 42, 34, 0.08),
+    0 18px 36px -18px rgba(28, 42, 34, 0.45);
+  transform-origin: top left;
+  animation: open 220ms var(--ease) both;
+}
+
+.list[data-align="end"] {
+  left: auto;
+  right: 0;
+  transform-origin: top right;
+}
+
+.list:focus {
+  outline: none;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px 0 12px;
+  border-radius: 9px;
+  color: var(--ax-ink);
+  font-size: 0.88rem;
+  white-space: nowrap;
+  cursor: pointer;
+  animation: slide 260ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 25ms);
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.option span {
+  flex: 1;
+}
+
+.option[data-active] {
+  background: var(--ax-accent-tint);
+  color: var(--ax-accent);
+}
+
+.option[aria-selected="true"] {
+  font-weight: 500;
+  color: var(--ax-accent);
+}
+
+.dropdown .tick {
+  width: 15px;
+  height: 15px;
+  color: var(--ax-accent);
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity 160ms ease-out,
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.option[aria-selected="true"] .tick {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list,
+  .option {
+    animation: none;
+  }
+}
