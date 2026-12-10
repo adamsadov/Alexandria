@@ -137,29 +137,28 @@
   animation: rise 700ms 60ms var(--ease) both;
 }
 
-/* edition pages: a way back to the book, pinned to the top of the band */
+/* edition pages: a way back to the book, under the cover */
 .back {
-  align-self: flex-start;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: auto;
-  padding: 5px 16px 5px 10px;
-  border: 1px solid color-mix(in srgb, var(--ax-gold) 45%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ax-deep) 55%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  color: var(--ax-deep-ink);
+  gap: 12px;
+  margin-top: 18px;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid var(--ax-line);
+  border-radius: 12px;
+  background: var(--ax-paper-raised);
+  color: var(--ax-ink);
   text-decoration: none;
   transition:
     border-color 200ms ease-out,
-    background-color 200ms ease-out;
+    transform 320ms var(--ease),
+    box-shadow 320ms var(--ease);
 }
 
 .back:hover {
-  border-color: var(--ax-gold);
-  background: color-mix(in srgb, var(--ax-deep) 80%, transparent);
+  border-color: var(--ax-brass);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -16px rgba(28, 42, 34, 0.55);
 }
 
 .back:active {
@@ -167,14 +166,15 @@
 }
 
 .back:focus-visible {
-  outline: 2px solid var(--ax-gold);
+  outline: 2px solid var(--ax-accent);
   outline-offset: 3px;
 }
 
 .page .backArrow {
+  flex: none;
   width: 16px;
   height: 16px;
-  color: var(--ax-gold);
+  color: var(--ax-accent);
   transition: transform 320ms var(--ease);
 }
 
@@ -183,17 +183,19 @@
 }
 
 .backCover {
-  width: 22px;
-  height: 33px;
+  flex: none;
+  width: 26px;
+  height: 39px;
   border-radius: 1px 3px 3px 1px;
   object-fit: cover;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
 .backText {
   display: flex;
   flex-direction: column;
-  line-height: 1.2;
+  min-width: 0;
+  line-height: 1.25;
 }
 
 .backLabel {
@@ -201,13 +203,12 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ax-gold);
+  color: var(--ax-brass);
 }
 
 .backTitle {
-  max-width: 28ch;
   overflow: hidden;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -828,9 +829,19 @@
   .authors {
     justify-content: center;
   }
+  /* on phones the cover sits on the green band */
   .back {
-    align-self: center;
-    margin-bottom: 22px;
+    width: min(280px, 100%);
+    border-color: color-mix(in srgb, var(--ax-gold) 45%, transparent);
+    background: color-mix(in srgb, var(--ax-deep) 55%, transparent);
+    color: var(--ax-deep-ink);
+  }
+  .back:hover {
+    border-color: var(--ax-gold);
+  }
+  .page .backArrow,
+  .backLabel {
+    color: var(--ax-gold);
   }
   /* wrapped lines would start with a dot, so space them instead */
   .facts {

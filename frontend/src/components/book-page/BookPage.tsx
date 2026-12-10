@@ -58,10 +58,10 @@ export function BookPage({ book }: { book: BookPageData }) {
               <BookCover src={book.cover} title={book.title} author={book.authors.map((a) => a.name).join(", ")} priority />
             </div>
             <EditionCaption book={book} />
+            {isEdition && <BackToBook book={book} />}
           </div>
 
           <div className={styles.onBand}>
-            {isEdition && <BackToBook book={book} />}
             <p className={styles.kicker}>
               {isEdition ? (
                 <>
