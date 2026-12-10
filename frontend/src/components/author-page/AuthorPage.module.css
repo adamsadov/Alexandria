@@ -1,0 +1,680 @@
+/* The author page. Mirrors the book page (components/book-page): a portrait
+   overlapping a green band, the story beside it, the works on a green band
+   below. Colours: alexandria-palette.css. */
+
+.page {
+  --page-pad: clamp(20px, 4vw, 48px);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --portrait: clamp(180px, 21vw, 260px);
+  min-height: 100vh;
+  overflow-x: clip;
+  background: var(--ax-paper);
+  color: var(--ax-ink);
+  font-family: var(--ax-font-text);
+}
+
+.page ::selection {
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+}
+
+/* ------------------------------------------------------------ hero */
+
+.hero {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--portrait) minmax(0, 1fr) minmax(260px, 320px);
+  grid-template-areas:
+    "portrait band band"
+    "portrait rest start";
+  column-gap: clamp(32px, 5vw, 64px);
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: 0 var(--page-pad);
+}
+
+.hero:not(:has(.startCol)) {
+  grid-template-areas:
+    "portrait band band"
+    "portrait rest rest";
+}
+
+.band {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  position: relative;
+  margin-inline: calc(50% - 50vw);
+  overflow: hidden;
+  background: var(--ax-deep);
+}
+
+.bandImage {
+  object-fit: cover;
+  object-position: 50% 35%;
+  mix-blend-mode: luminosity;
+  opacity: 0.36;
+  animation: settle 1400ms var(--ease) both;
+}
+
+.band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, var(--ax-deep) 10%, color-mix(in srgb, var(--ax-deep) 55%, transparent) 60%, color-mix(in srgb, var(--ax-deep) 30%, transparent) 100%),
+    linear-gradient(to top, var(--ax-deep) 0%, transparent 70%);
+}
+
+/* The portrait sits in a gold ring, like a medallion set into the band */
+.portraitCol {
+  grid-area: portrait;
+  position: relative;
+  z-index: 1;
+  padding-top: clamp(44px, 5vw, 64px);
+  animation: rise 700ms var(--ease) both;
+}
+
+.portrait {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--ax-deep-surface);
+  box-shadow:
+    0 0 0 3px var(--ax-gold),
+    0 0 0 9px color-mix(in srgb, var(--ax-deep) 80%, transparent),
+    0 0 0 10px color-mix(in srgb, var(--ax-gold) 45%, transparent),
+    0 26px 50px -22px rgba(16, 28, 21, 0.75);
+}
+
+.monogram {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--ax-font-display);
+  font-size: calc(var(--portrait) * 0.36);
+  letter-spacing: -0.02em;
+  color: var(--ax-gold);
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--ax-gold) 16%, var(--ax-deep-surface)), var(--ax-deep) 75%);
+}
+
+.portraitImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+  opacity: 0;
+  transform: scale(1.04);
+  transition:
+    opacity 600ms ease-out,
+    transform 900ms var(--ease);
+}
+
+.portrait[data-loaded] .portraitImage {
+  opacity: 1;
+  transform: none;
+}
+
+.onBand {
+  grid-area: band;
+  position: relative;
+  z-index: 1;
+  min-height: clamp(230px, 24vw, 300px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(48px, 6vw, 72px) 0 clamp(26px, 3vw, 36px);
+  color: var(--ax-deep-ink);
+  animation: rise 700ms 60ms var(--ease) both;
+}
+
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  font-family: var(--ax-font-display);
+  font-style: italic;
+  font-size: clamp(1rem, 1.4vw, 1.2rem);
+  color: var(--ax-gold);
+}
+
+.kicker::before {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+}
+
+/* globals.css colours every heading; these sit on green */
+.onBand .name {
+  margin: 0;
+  max-width: 18ch;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 5.4vw, 4.6rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: var(--ax-deep-ink);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 0;
+  margin: 18px 0 0;
+  font-size: 0.95rem;
+  color: var(--ax-deep-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.facts > span + span::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin: 0 12px 0.2em;
+  border-radius: 50%;
+  background: var(--ax-gold);
+  vertical-align: middle;
+}
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.page .rating svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ax-star);
+  fill: var(--ax-star);
+}
+
+.rest {
+  grid-area: rest;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  min-width: 0;
+  padding: 30px 0 clamp(48px, 6vw, 72px);
+  animation: rise 700ms 120ms var(--ease) both;
+}
+
+.page .heading {
+  margin: 0 0 10px;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: 1.45rem;
+  color: var(--ax-ink);
+}
+
+.bio {
+  max-width: 68ch;
+}
+
+.bioText {
+  font-size: 1.04rem;
+  line-height: 1.7;
+}
+
+.bioText p {
+  margin: 0 0 0.9em;
+}
+
+.bioText p:last-child {
+  margin-bottom: 0;
+}
+
+.bioText p:first-child::first-letter {
+  float: left;
+  margin: 0.06em 0.1em 0 0;
+  font-family: var(--ax-font-display);
+  font-size: 3.4em;
+  line-height: 0.82;
+  color: var(--ax-accent);
+}
+
+.bioText[data-clamped] {
+  max-height: 11.2em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+
+.more {
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ax-accent);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 3px;
+}
+
+.noBio {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-style: italic;
+  font-size: 1.15rem;
+  color: var(--ax-muted);
+}
+
+.page .smallHeading {
+  margin: 0 0 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ax-brass);
+}
+
+.genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.genres li {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--ax-accent-tint);
+  color: var(--ax-accent);
+  font-size: 0.8rem;
+  text-transform: capitalize;
+}
+
+/* ------------------------------------------------------------ start here */
+
+.startCol {
+  grid-area: start;
+  padding: 30px 0 clamp(48px, 6vw, 72px);
+  animation: rise 700ms 180ms var(--ease) both;
+}
+
+.start {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--ax-line);
+  border-radius: 16px;
+  background: var(--ax-paper-raised);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 220ms ease-out,
+    transform 360ms var(--ease),
+    box-shadow 360ms var(--ease);
+}
+
+.start:hover {
+  border-color: var(--ax-brass);
+  transform: translateY(-3px);
+  box-shadow: 0 18px 34px -22px rgba(28, 42, 34, 0.6);
+}
+
+.start:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 3px;
+}
+
+.startLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ax-brass);
+}
+
+.page .startLabel svg {
+  width: 15px;
+  height: 15px;
+  color: inherit;
+}
+
+.startBody {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.startCover [data-book] {
+  transition: transform 420ms var(--ease);
+}
+
+.start:hover .startCover [data-book] {
+  transform: rotate(-3deg) translateY(-2px);
+}
+
+.startText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.startTitle {
+  font-family: var(--ax-font-display);
+  font-size: 1.2rem;
+  line-height: 1.15;
+}
+
+.startMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--ax-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.startMeta span:not(:first-child)::before {
+  content: "\00b7";
+  margin: 0 6px 0 2px;
+}
+
+.page .startMeta svg {
+  width: 13px;
+  height: 13px;
+  color: var(--ax-star);
+  fill: var(--ax-star);
+}
+
+.startSummary {
+  display: -webkit-box;
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--ax-muted);
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
+
+.startCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--ax-accent);
+}
+
+.page .startCta svg {
+  width: 15px;
+  height: 15px;
+  color: inherit;
+  transition: transform 320ms var(--ease);
+}
+
+.start:hover .startCta svg {
+  transform: translateX(4px);
+}
+
+/* ------------------------------------------------------------ works band */
+
+.books {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ax-deep);
+  color: var(--ax-deep-ink);
+}
+
+.booksArt {
+  z-index: -1;
+  object-fit: cover;
+  object-position: 50% 40%;
+  mix-blend-mode: luminosity;
+  opacity: 0.16;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.5) 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.5) 55%, transparent 100%);
+}
+
+.booksInner {
+  --book-fg: var(--ax-deep-ink);
+  --book-fg-muted: var(--ax-deep-muted);
+  --book-focus: var(--ax-gold);
+  width: min(1240px, 100%);
+  min-height: 360px;
+  margin: 0 auto;
+  padding: clamp(48px, 7vw, 80px) var(--page-pad) clamp(56px, 8vw, 96px);
+}
+
+.booksHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: clamp(28px, 4vw, 40px);
+}
+
+.books .booksHeading {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 4vw, 3.1rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--ax-deep-ink);
+  text-wrap: balance;
+}
+
+.booksLede {
+  margin: 10px 0 0;
+  color: var(--ax-deep-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(118px, 13vw, 158px), 1fr));
+  gap: 40px clamp(20px, 2.6vw, 34px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grid li {
+  padding-top: 14px;
+  animation: rise 520ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 45ms + 150ms);
+}
+
+/* ------------------------------------------------------------ skeleton */
+
+.skeleton {
+  position: relative;
+}
+
+.skBand {
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(230px, 24vw, 300px);
+  background: var(--ax-deep);
+}
+
+.skPortrait {
+  display: block;
+  aspect-ratio: 1;
+  width: 100%;
+  border-radius: 50%;
+}
+
+.skOnBand {
+  grid-area: band;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  min-height: clamp(230px, 24vw, 300px);
+  padding: 48px 0 30px;
+}
+
+.skRest {
+  grid-area: rest;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 30px;
+}
+
+.sk,
+.skDark {
+  display: block;
+  border-radius: 4px;
+  background-size: 300% 100%;
+  animation: shimmer 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.sk {
+  background-image: linear-gradient(100deg, var(--ax-surface) 40%, var(--ax-paper-raised) 50%, var(--ax-surface) 60%);
+}
+
+.skPortrait.sk {
+  border-radius: 50%;
+}
+
+.skDark {
+  background-image: linear-gradient(100deg, var(--ax-deep-surface) 40%, #2f5442 50%, var(--ax-deep-surface) 60%);
+}
+
+/* ------------------------------------------------------------ motion */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: scale(1.06);
+    filter: blur(3px);
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+/* ------------------------------------------------------------ smaller screens */
+
+@media (max-width: 1080px) {
+  .hero,
+  .hero:not(:has(.startCol)) {
+    grid-template-columns: var(--portrait) minmax(0, 1fr);
+    grid-template-areas:
+      "portrait band"
+      "portrait rest"
+      ". start";
+  }
+  .startCol {
+    max-width: 460px;
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    --portrait: min(180px, 48vw);
+  }
+  .hero,
+  .hero:not(:has(.startCol)) {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "portrait"
+      "band"
+      "rest"
+      "start";
+  }
+  .band {
+    grid-row: 1 / 3;
+  }
+  .skBand {
+    height: 470px;
+  }
+  .portraitCol {
+    justify-self: center;
+    width: var(--portrait);
+    padding-top: 40px;
+  }
+  .onBand,
+  .skOnBand {
+    min-height: 0;
+    padding-top: 26px;
+    align-items: center;
+    text-align: center;
+  }
+  .kicker::before {
+    display: none;
+  }
+  .onBand .name {
+    margin-inline: auto;
+  }
+  /* wrapped lines would start with a dot, so space them instead */
+  .facts {
+    justify-content: center;
+    gap: 6px 18px;
+  }
+  .facts > span + span::before {
+    display: none;
+  }
+  .startCol {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bandImage,
+  .portraitCol,
+  .onBand,
+  .rest,
+  .startCol,
+  .grid li,
+  .sk,
+  .skDark {
+    animation: none;
+  }
+  .portraitImage,
+  .start,
+  .startCover [data-book] {
+    transition: none;
+  }
+}

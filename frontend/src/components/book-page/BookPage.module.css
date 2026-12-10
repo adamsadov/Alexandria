@@ -137,6 +137,82 @@
   animation: rise 700ms 60ms var(--ease) both;
 }
 
+/* edition pages: a way back to the book, pinned to the top of the band */
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: auto;
+  padding: 5px 16px 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--ax-gold) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ax-deep) 55%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--ax-deep-ink);
+  text-decoration: none;
+  transition:
+    border-color 200ms ease-out,
+    background-color 200ms ease-out;
+}
+
+.back:hover {
+  border-color: var(--ax-gold);
+  background: color-mix(in srgb, var(--ax-deep) 80%, transparent);
+}
+
+.back:active {
+  transform: scale(0.98);
+}
+
+.back:focus-visible {
+  outline: 2px solid var(--ax-gold);
+  outline-offset: 3px;
+}
+
+.page .backArrow {
+  width: 16px;
+  height: 16px;
+  color: var(--ax-gold);
+  transition: transform 320ms var(--ease);
+}
+
+.back:hover .backArrow {
+  transform: translateX(-3px);
+}
+
+.backCover {
+  width: 22px;
+  height: 33px;
+  border-radius: 1px 3px 3px 1px;
+  object-fit: cover;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.backText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.backLabel {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ax-gold);
+}
+
+.backTitle {
+  max-width: 28ch;
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .kicker {
   display: flex;
   align-items: center;
@@ -751,6 +827,17 @@
   .kicker,
   .authors {
     justify-content: center;
+  }
+  .back {
+    align-self: center;
+    margin-bottom: 22px;
+  }
+  /* wrapped lines would start with a dot, so space them instead */
+  .facts {
+    gap: 6px 18px;
+  }
+  .fact::before {
+    display: none;
   }
   .kicker::before {
     display: none;

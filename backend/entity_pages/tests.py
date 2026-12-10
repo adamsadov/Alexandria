@@ -87,3 +87,48 @@ class EditionDetailViewTest(TestCase):
         response = self.client.get(url)
         
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class AuthorDetailViewTest(TestCase):
+    """The author page: the author and their books, with hover-card details."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.author = Author.objects.create(name="Ada Writer", author_id="ada1", biography="Wrote things.")
+        fantasy = Genre.objects.create(name="Fantasy")
+        self.old = Book.objects.create(title="Old Book", book_id="OLOLDW", year_published=1990,
+                                       average_rating=4.5, summary="An old one.")
+        self.new = Book.objects.create(title="New Book", book_id="OLNEWW", year_published=2020)
+        self.undated = Book.objects.create(title="Undated Book", book_id="OLUNDW")
+        for book in (self.old, self.new, self.undated):
+            book.authors.add(self.author)
+        self.old.genres.add(fantasy)
+        edition = Edition.objects.create(book=self.old, isbn="9780000000001", kind="Hardcover")
+        CoverImage.objects.create(edition=edition, image_url="https://example.com/old.jpg", is_primary=True)
+        other = Author.objects.create(name="Someone Else", author_id="else1")
+        Book.objects.create(title="Not Hers", book_id="OLNOTW").authors.add(other)
+
+    def get(self, author_id="ada1"):
+        return self.client.get(reverse("author-detail", args=[author_id]))
+
+    def test_author_fields(self):
+        response = self.get()
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["name"], "Ada Writer")
+        self.assertEqual(response.data["biography"], "Wrote things.")
+
+    def test_only_this_authors_books_newest_first_undated_last(self):
+        ids = [b["id"] for b in self.get().data["books"]]
+        self.assertEqual(ids, ["OLNEWW", "OLOLDW", "OLUNDW"])
+
+    def test_books_carry_hover_card_details(self):
+        old = next(b for b in self.get().data["books"] if b["id"] == "OLOLDW")
+        self.assertEqual(old["title"], "Old Book")
+        self.assertEqual(old["cover_image"], "https://example.com/old.jpg")
+        self.assertEqual(old["year_published"], 1990)
+        self.assertEqual(str(old["average_rating"]), "4.50")
+        self.assertEqual(old["summary"], "An old one.")
+        self.assertEqual(old["genres"], ["Fantasy"])
+
+    def test_unknown_author_is_404(self):
+        self.assertEqual(self.get("nobody").status_code, status.HTTP_404_NOT_FOUND)

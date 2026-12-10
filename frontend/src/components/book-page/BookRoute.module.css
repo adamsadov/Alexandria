@@ -88,114 +88,6 @@
   }
 }
 
-/* ------------------------------------------------------------ not found / error */
-
-.lost {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: calc(100vh - 72px);
-  display: grid;
-  align-items: center;
-  background: var(--ax-deep);
-  color: var(--ax-deep-ink);
-}
-
-.lostArt {
-  z-index: -1;
-  object-fit: cover;
-  object-position: 70% 50%;
-  mix-blend-mode: luminosity;
-  opacity: 0.35;
-}
-
-.lost::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(to right, var(--ax-deep) 15%, color-mix(in srgb, var(--ax-deep) 40%, transparent));
-}
-
-.lostText {
-  width: min(1240px, 100%);
-  margin: 0 auto;
-  padding: 64px var(--page-pad);
-  animation: rise 640ms var(--ease) both;
-}
-
-.kicker {
-  margin: 0 0 14px;
-  font-family: var(--ax-font-display);
-  font-style: italic;
-  font-size: 1.2rem;
-  color: var(--ax-gold);
-}
-
-.lost .lostTitle {
-  max-width: 16ch;
-  margin: 0;
-  font-family: var(--ax-font-display);
-  font-weight: 400;
-  font-size: clamp(2.4rem, 5.4vw, 4.4rem);
-  line-height: 1;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-  color: var(--ax-deep-ink);
-}
-
-.lostBody {
-  max-width: 46ch;
-  margin: 18px 0 0;
-  line-height: 1.6;
-  color: var(--ax-deep-muted);
-}
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  margin-top: 28px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--ax-gold);
-  color: var(--ax-deep);
-  font: inherit;
-  font-weight: 500;
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 160ms ease-out;
-}
-
-.button:active {
-  transform: scale(0.97);
-}
-
-.page .button svg {
-  width: 18px;
-  height: 18px;
-  color: inherit;
-  transition: transform 320ms var(--ease);
-}
-
-.button:hover svg {
-  transform: translateX(4px);
-}
-
-.button:focus-visible {
-  outline: 2px solid var(--ax-gold);
-  outline-offset: 3px;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
-
 @media (max-width: 760px) {
   .skHero {
     grid-template-columns: 1fr;
@@ -220,8 +112,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sk,
-  .skDark,
-  .lostText {
+  .skDark {
     animation: none;
   }
 }
