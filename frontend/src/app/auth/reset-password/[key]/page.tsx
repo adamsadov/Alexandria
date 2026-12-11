@@ -1,8 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { FormEvent, use, useState } from "react";
-import { AuthCard, authStyles as s, Field, FormErrors } from "@/components/auth/AuthCard";
+import {
+  AuthCard,
+  authStyles as s,
+  CardLink,
+  Field,
+  FormErrors,
+  SubmitButton,
+} from "@/components/auth/AuthCard";
 import { AuthError, useSession } from "@/lib/session";
 
 export default function ResetPasswordPage({
@@ -22,7 +28,7 @@ export default function ResetPasswordPage({
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (password !== confirm) {
-      setErrors([{ message: "Passwords don't match.", param: "confirm" }]);
+      setErrors([{ message: "The two passwords don't match.", param: "confirm" }]);
       return;
     }
     setSubmitting(true);
@@ -40,11 +46,8 @@ export default function ResetPasswordPage({
     return (
       <AuthCard
         title="Password updated"
-        footer={
-          <Link href="/auth/sign-in" className={s.link}>
-            Sign in with your new password
-          </Link>
-        }
+        stamp="RENEWED"
+        footer={<CardLink href="/auth/sign-in">Sign in with your new password</CardLink>}
       >
         <p className={s.notice}>Your password has been changed.</p>
       </AuthCard>
@@ -59,9 +62,9 @@ export default function ResetPasswordPage({
           onChange={setPassword} errors={errors} autoComplete="new-password" autoFocus />
         <Field label="Confirm new password" name="confirm" type="password" value={confirm}
           onChange={setConfirm} errors={errors} autoComplete="new-password" />
-        <button type="submit" className={s.button} disabled={submitting}>
-          {submitting ? "Saving…" : "Set new password"}
-        </button>
+        <SubmitButton busy={submitting} busyLabel="Saving">
+          Set new password
+        </SubmitButton>
       </form>
     </AuthCard>
   );
