@@ -62,17 +62,20 @@ export function BookPage({ book }: { book: BookPageData }) {
           </div>
 
           <div className={styles.onBand}>
+            {/* One span, so the flex gap only sits next to the rule, not between the words */}
             <p className={styles.kicker}>
-              {isEdition ? (
-                <>
-                  {format ? `${format} edition` : "An edition"} of{" "}
-                  <Link href={`/book/${book.bookId}`} className={styles.kickerLink}>
-                    {book.title}
-                  </Link>
-                </>
-              ) : (
-                ["From the stacks", book.genres[0]?.replace(/^./, (c) => c.toUpperCase())].filter(Boolean).join(" · ")
-              )}
+              <span>
+                {isEdition ? (
+                  <>
+                    {format ? `${format} edition` : "An edition"} of{" "}
+                    <Link href={`/book/${book.bookId}`} className={styles.kickerLink}>
+                      {book.title}
+                    </Link>
+                  </>
+                ) : (
+                  ["From the stacks", book.genres[0]?.replace(/^./, (c) => c.toUpperCase())].filter(Boolean).join(" · ")
+                )}
+              </span>
             </p>
             <h1 className={styles.title}>{book.title}</h1>
             {book.authors.length > 0 && <Authors authors={book.authors} />}
