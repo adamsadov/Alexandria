@@ -431,7 +431,7 @@ function ShelfRow({
           ) : (
             <div className={styles.empty}>
               <Cobweb />
-              <p className={styles.emptyText}>Kinda dusty in here</p>
+              <p className={styles.emptyText}>Kinda dusty in here...</p>
             </div>
           )}
         </div>
