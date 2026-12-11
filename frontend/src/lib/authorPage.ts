@@ -40,20 +40,9 @@ export async function fetchAuthorPage(id: string, signal?: AbortSignal): Promise
   return fromAuthorApi((await r.json()) as ApiAuthor);
 }
 
-/** Usable portrait URL (Open Library sends placeholder images for some authors) */
-export function portraitUrl(url: string | null | undefined): string | null {
-  if (!url || url.includes("placeholder.com")) return null;
-  return url;
-}
+import { authorPhoto } from "./portraits";
 
-/** "Ursula K. Le Guin" -> "UL" */
-export function initials(name: string): string {
-  const words = name.split(/\s+/).filter((w) => /^[\p{L}]/u.test(w));
-  if (!words.length) return "?";
-  const first = words[0][0];
-  const last = words.length > 1 ? words[words.length - 1][0] : "";
-  return (first + last).toUpperCase();
-}
+export { initials } from "./portraits";
 
 export function fromAuthorApi(api: ApiAuthor): AuthorPageData {
   const books = (api.books ?? []).map((b) => toBook(b, api.name));
@@ -79,7 +68,7 @@ export function fromAuthorApi(api: ApiAuthor): AuthorPageData {
     id: api.author_id,
     name: api.name,
     biography: (api.biography ?? "").trim(),
-    image: portraitUrl(api.author_image),
+    image: authorPhoto(api.author_image),
     books,
     years: dated.length ? [Math.min(...dated), Math.max(...dated)] : null,
     averageRating: rated.length ? rated.reduce((s, r) => s + r, 0) / rated.length : null,

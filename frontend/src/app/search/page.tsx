@@ -20,6 +20,7 @@ import { BookPeek } from "@/components/books/BookPeek";
 import { ShelfBook } from "@/components/books/ShelfBook";
 import { useBookPeek } from "@/components/books/useBookPeek";
 import { fromSearch, ShelfBookData } from "@/lib/books";
+import { authorPhoto, initials, isBlankPortrait } from "@/lib/portraits";
 import { AuthorResult, searchCatalog } from "@/lib/search";
 import { lineFor, voice } from "@/lib/voice";
 import { SearchSkeleton } from "./SearchSkeleton";
@@ -374,19 +375,21 @@ function Results({
   );
 }
 
-function initials(name: string) {
-  const parts = name.split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
-}
-
 function AuthorCard({ author }: { author: AuthorResult }) {
   const [failed, setFailed] = useState(false);
+  const photo = failed ? null : authorPhoto(author.author_image);
   return (
     <Link href={`/author/${author.author_id}`} className={styles.author}>
       <span className={styles.medallion} aria-hidden>
-        {author.author_image && !failed ? (
+        {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- portraits come from many hosts
-          <img src={author.author_image} alt="" loading="lazy" onError={() => setFailed(true)} />
+          <img
+            src={photo}
+            alt=""
+            loading="lazy"
+            onLoad={(e) => isBlankPortrait(e.currentTarget) && setFailed(true)}
+            onError={() => setFailed(true)}
+          />
         ) : (
           <span className={styles.initials}>{initials(author.name)}</span>
         )}

@@ -22,6 +22,7 @@ import { BookPeek } from "@/components/books/BookPeek";
 import { useBookPeek } from "@/components/books/useBookPeek";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { AuthorBook, AuthorNotFoundError, AuthorPageData, fetchAuthorPage, initials } from "@/lib/authorPage";
+import { isBlankPortrait } from "@/lib/portraits";
 import styles from "./AuthorPage.module.css";
 
 type State = { status: "loading" } | { status: "ready"; author: AuthorPageData } | { status: "missing" } | { status: "error" };
@@ -165,8 +166,7 @@ function Portrait({ name, image }: { name: string; image: string | null }) {
           alt={`Portrait of ${name}`}
           className={styles.portraitImage}
           onLoad={(e) => {
-            // Open Library returns a 1x1 image for missing portraits
-            if (e.currentTarget.naturalWidth < 10) setFailed(true);
+            if (isBlankPortrait(e.currentTarget)) setFailed(true);
             else setLoaded(true);
           }}
           onError={() => setFailed(true)}

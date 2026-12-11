@@ -92,8 +92,8 @@ class LibraryUpload:
                     author_image = get_wikipedia_image_for_author(author.name)
                 except Exception as e:
                     print(f"Note: Could not fetch Wikipedia image for {author.name}: {e}")
-                # If no Wikipedia image, use a default placeholder
-                author.author_image = author_image or "https://via.placeholder.com/150?text=Author"
+                # No photo: leave it empty, and the app draws the author's initials
+                author.author_image = author_image or None
                 author.save(update_fields=['author_image'])
                 print(f"Created new author: {author.name}")
             else:

@@ -28,6 +28,7 @@ import { BookPeek } from "@/components/books/BookPeek";
 import { useBookPeek } from "@/components/books/useBookPeek";
 import { LoopCarousel } from "@/components/discovery/LoopCarousel";
 import { BookPageData, editionAsShelfBook, formatLabel, languageName } from "@/lib/bookPage";
+import { authorPhoto, isBlankPortrait } from "@/lib/portraits";
 import { ShelfActions } from "./ShelfActions";
 import { useBookShelves } from "./useBookShelves";
 import { Reviews } from "./Reviews";
@@ -144,12 +145,17 @@ function Authors({ authors }: { authors: BookPageData["authors"] }) {
 
 function AuthorFace({ author }: { author: BookPageData["authors"][number] }) {
   const [failed, setFailed] = useState(false);
-  const usable = author.image && !failed && !author.image.includes("placeholder.com");
+  const photo = failed ? null : authorPhoto(author.image);
   return (
     <span className={styles.face} aria-hidden>
-      {usable ? (
+      {photo ? (
         // eslint-disable-next-line @next/next/no-img-element -- portraits come from many hosts
-        <img src={author.image!} alt="" onError={() => setFailed(true)} />
+        <img
+          src={photo}
+          alt=""
+          onLoad={(e) => isBlankPortrait(e.currentTarget) && setFailed(true)}
+          onError={() => setFailed(true)}
+        />
       ) : (
         author.name.charAt(0)
       )}
