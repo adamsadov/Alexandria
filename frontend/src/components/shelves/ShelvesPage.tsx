@@ -9,7 +9,7 @@
  *   ║  [cover×] [cover×] [cover×] …                  (scrolls sideways)     ║
  *   ║▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀║
  *   ║  [brass label: Rainy days · 3 books]                    [+ Add] [Edit]║
- *   ║╱cobweb   Nothing on this shelf yet                                    ║
+ *   ║╱cobweb   Kinda dusty in here                                    ║
  *   Kept by Alexandria   (Reading, Want to Read, Read, Favorites, Owned…: Add only)
  *
  * Covers stand face out (we only have fronts, not spines). A book lifts off the
@@ -431,7 +431,7 @@ function ShelfRow({
           ) : (
             <div className={styles.empty}>
               <Cobweb />
-              <p className={styles.emptyText}>Nothing on this shelf yet</p>
+              <p className={styles.emptyText}>Kinda dusty in here</p>
             </div>
           )}
         </div>
