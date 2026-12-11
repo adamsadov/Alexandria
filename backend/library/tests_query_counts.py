@@ -100,9 +100,12 @@ class ShelfQueryTests(FixedQueriesTestCase):
 
         def add():
             ShelfEdition.objects.create(shelf=shelf, edition=self.make_book().editions.get())
-        data = self.assertFixedQueries(4, f"/api/shelves/{shelf.id}/editions/", add)
+        # shelf, shelf editions, editions + books + covers, authors, genres
+        data = self.assertFixedQueries(5, f"/api/shelves/{shelf.id}/editions/", add)
         self.assertEqual(data[0]["cover_image"], "http://covers/1.jpg")
         self.assertEqual(data[0]["authors"][0]["name"], "Author 1")
+        self.assertEqual(data[0]["book_id"], "OL1W")  # for the hover card and links
+        self.assertEqual(data[0]["genres"], [])
 
     def test_featured_shelves(self):
         shelf = Shelf.objects.create(user=self.owner, name="Staff picks", shelf_type="Custom")
@@ -113,9 +116,11 @@ class ShelfQueryTests(FixedQueriesTestCase):
         def add():
             ShelfEdition.objects.create(shelf=shelf, edition=self.make_book().editions.get())
             ShelfEdition.objects.create(shelf=other, edition=self.make_book().editions.get())
-        data = self.assertFixedQueries(4, "/api/discovery/featured-shelves/", add)
+        # shelves, shelf editions, editions + books + covers, authors, genres
+        data = self.assertFixedQueries(5, "/api/discovery/featured-shelves/", add)
         self.assertEqual(len(data[0]["books"]), 5)
         self.assertEqual(data[0]["books"][0]["cover_image"], "http://covers/1.jpg")
+        self.assertEqual(data[0]["books"][0]["genres"], [])  # Discover's hover cards show genres
 
 
 class ClubQueryTests(FixedQueriesTestCase):

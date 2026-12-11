@@ -106,6 +106,8 @@ def edition_cover(edition):
 
 
 def shelf_editions_with_details(queryset=None):
-    """Shelf entries in the order they were added, each edition with its cover and authors."""
+    """Shelf entries in the order they were added, each edition with its cover,
+    authors and genres (the shelves page's hover cards show genres)."""
     queryset = ShelfEdition.objects.all() if queryset is None else queryset
-    return queryset.order_by("id").prefetch_related(Prefetch("edition", queryset=editions_with_details()))
+    editions = editions_with_details().prefetch_related("book__genres")
+    return queryset.order_by("id").prefetch_related(Prefetch("edition", queryset=editions))

@@ -98,17 +98,28 @@ class ShelfEditionSerializer(serializers.ModelSerializer):
     publication_year = serializers.IntegerField(source='edition.publication_year', read_only=True)
     cover_image = serializers.SerializerMethodField()
     authors = serializers.SerializerMethodField()
+    # The book behind the edition, for links and the hover card
+    book_id = serializers.CharField(source='edition.book.book_id', read_only=True)
+    year_published = serializers.IntegerField(source='edition.book.year_published', read_only=True, allow_null=True)
+    average_rating = serializers.DecimalField(source='edition.book.average_rating', max_digits=3,
+                                              decimal_places=2, read_only=True, allow_null=True)
+    summary = serializers.CharField(source='edition.book.summary', read_only=True, allow_null=True)
+    genres = serializers.SerializerMethodField()
     
     class Meta:
         model = ShelfEdition
         fields = [
-            'id', 'edition_id', 'edition_title', 'edition_format', 
-            'isbn', 'publication_year', 'cover_image', 'authors'
+            'id', 'edition_id', 'edition_title', 'edition_format',
+            'isbn', 'publication_year', 'cover_image', 'authors',
+            'book_id', 'year_published', 'average_rating', 'summary', 'genres',
         ]
     
     def get_cover_image(self, obj) -> str | None:
         """The edition's own cover: its primary image, else its first one."""
         return edition_cover(obj.edition)
+
+    def get_genres(self, obj) -> list[str]:
+        return [genre.name for genre in obj.edition.book.genres.all()]
 
     @extend_schema_field(ShelfAuthorSerializer(many=True))
     def get_authors(self, obj):
