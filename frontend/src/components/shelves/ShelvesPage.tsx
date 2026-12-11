@@ -42,6 +42,7 @@ import {
 import { AddBooksDialog } from "./AddBooksDialog";
 import { ShelfFormDialog } from "./ShelfFormDialog";
 import { ShelvesSkeleton } from "./ShelvesSkeleton";
+import { UndoToast, type Toast } from "./UndoToast";
 import styles from "./ShelvesPage.module.css";
 
 type Load =
@@ -109,9 +110,6 @@ type DialogState = { mode: "create" } | { mode: "edit"; shelf: ShelfWithBooks } 
 const LEAVE_MS = 420;
 /** How long a book takes to leave its shelf (matches .slot[data-leaving]) */
 const BOOK_LEAVE_MS = 320;
-const NOTICE_MS = 5000;
-
-type Notice = { id: number; text: string; undo?: () => void };
 
 /** Put a book on a shelf in the list; a status shelf takes it off the other status shelves, as the server does */
 function withAdded(list: ShelfWithBooks[], shelfId: number, item: ShelfItem, at = 0): ShelfWithBooks[] {
@@ -140,20 +138,15 @@ export function ShelvesPage({ initial }: { initial: ShelfWithBooks[] }) {
   const [fresh, setFresh] = useState<number | null>(null);
   const [adding, setAdding] = useState<Shelf | null>(null);
   const [leavingBooks, setLeavingBooks] = useState<string[]>([]);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<Toast | null>(null);
   const noticeId = useRef(0);
   const peek = useBookPeek();
 
-  const say = useCallback((text: string, undo?: () => void) => {
+  const say = useCallback((text: React.ReactNode, undo?: () => Promise<void>) => {
     noticeId.current += 1;
     setNotice({ id: noticeId.current, text, undo });
   }, []);
-
-  useEffect(() => {
-    if (!notice) return;
-    const t = window.setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => window.clearTimeout(t);
-  }, [notice]);
+  const clearNotice = useCallback(() => setNotice(null), []);
 
   const onAdded = useCallback((shelf: Shelf, item: ShelfItem) => {
     setShelves((list) => withAdded(list, shelf.id, item));
@@ -173,15 +166,20 @@ export function ShelvesPage({ initial }: { initial: ShelfWithBooks[] }) {
 
       removeFromShelf(shelf.id, book.editionId)
         .then(() =>
-          say(`Took ${book.title} off ${shelf.name}`, async () => {
-            setNotice(null);
-            try {
-              const item = await addToShelf(shelf.id, { edition_id: book.editionId });
-              setShelves((list) => withAdded(list, shelf.id, item, at));
-            } catch (err) {
-              say(err instanceof Error ? err.message : "Couldn't put it back.");
+          say(
+            <>
+              Took <em>{book.title}</em> off “{shelf.name}”
+            </>,
+            async () => {
+              try {
+                const item = await addToShelf(shelf.id, { edition_id: book.editionId });
+                setShelves((list) => withAdded(list, shelf.id, item, at));
+              } catch (err) {
+                say(err instanceof Error ? err.message : "Couldn't put it back.");
+                throw err;
+              }
             }
-          })
+          )
         )
         .catch((err) => {
           // Put it back where it was
@@ -326,19 +324,7 @@ export function ShelvesPage({ initial }: { initial: ShelfWithBooks[] }) {
         onDeleted={onDeleted}
       />
       <AddBooksDialog shelf={adding} onClose={() => setAdding(null)} onAdded={onAdded} />
-      {notice && (
-        <div key={notice.id} className={styles.notice} role="status">
-          <span>{notice.text}</span>
-          {notice.undo && (
-            <button type="button" className={styles.undo} onClick={notice.undo}>
-              Undo
-            </button>
-          )}
-          <button type="button" className={styles.noticeClose} onClick={() => setNotice(null)} aria-label="Dismiss">
-            <X aria-hidden />
-          </button>
-        </div>
-      )}
+      {notice && <UndoToast key={notice.id} toast={notice} onGone={clearNotice} />}
     </>
   );
 }

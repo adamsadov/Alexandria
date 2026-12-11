@@ -506,69 +506,7 @@
   animation: unshelve 320ms var(--ease) forwards;
 }
 
-/* Undo bar */
-.notice {
-  position: fixed;
-  left: 50%;
-  bottom: 24px;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  max-width: calc(100vw - 32px);
-  padding: 10px 10px 10px 18px;
-  border-radius: 999px;
-  background: var(--ax-deep);
-  color: var(--ax-deep-ink);
-  font-size: 0.95rem;
-  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
-  transform: translateX(-50%);
-  animation: notice-in 420ms var(--spring) both;
-}
 
-.notice > span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.undo {
-  flex: none;
-  padding: 6px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--ax-gold);
-  color: var(--ax-deep);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.undo:focus-visible,
-.noticeClose:focus-visible {
-  outline: 2px solid var(--ax-gold);
-  outline-offset: 2px;
-}
-
-.noticeClose {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-}
-
-.page ~ .notice .noticeClose svg,
-.notice .noticeClose svg {
-  width: 16px;
-  height: 16px;
-  color: var(--ax-deep-muted);
-}
 
 .edit {
   display: inline-flex;
@@ -755,13 +693,6 @@
   }
 }
 
-@keyframes notice-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 16px) scale(0.96);
-  }
-}
-
 /* ---------------------------------------------------------------- phones */
 
 @media (max-width: 720px) {
@@ -795,10 +726,6 @@
     display: none;
   }
 
-  .notice {
-    bottom: 16px;
-  }
-
   .edit {
     width: 36px;
     padding: 0;
@@ -814,8 +741,7 @@
   .slot,
   .shelf[data-fresh] .plate,
   .shelf[data-leaving],
-  .slot[data-leaving],
-  .notice {
+  .slot[data-leaving] {
     animation: none;
   }
 
