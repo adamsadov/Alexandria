@@ -1579,6 +1579,39 @@ class AddEditionToShelfTests(ShelfEditionBaseTest):
 #       Contains valid edition_id param (valid)
 #       Missing edition_id param        (invalid)
 
+    # Shelving a book straight from search: its default edition goes on
+    def test_add_book_uses_primary_edition(self):
+        self.client.force_authenticate(user=self.user)
+        url = reverse("shelf-add-edition", kwargs={"pk": self.empty_shelf.pk})
+        self.edition2.is_primary = True
+        self.edition2.save()
+        response = self.client.post(url, {'book': self.book.pk}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data['edition_id'], self.edition2.pk)
+
+    def test_add_book_prefers_an_edition_with_a_cover(self):
+        from library.models import CoverImage
+        self.client.force_authenticate(user=self.user)
+        url = reverse("shelf-add-edition", kwargs={"pk": self.empty_shelf.pk})
+        CoverImage.objects.create(edition=self.edition3, image_url="https://example.com/c.jpg")
+        response = self.client.post(url, {'book': self.book.pk}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data['edition_id'], self.edition3.pk)
+
+    def test_add_book_already_on_shelf(self):
+        self.client.force_authenticate(user=self.user)
+        url = reverse("shelf-add-edition", kwargs={"pk": self.empty_shelf.pk})
+        ShelfEdition.objects.create(shelf=self.empty_shelf, edition=self.edition3)
+        response = self.client.post(url, {'book': self.book.pk}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_add_needs_edition_or_book(self):
+        self.client.force_authenticate(user=self.user)
+        url = reverse("shelf-add-edition", kwargs={"pk": self.empty_shelf.pk})
+        response = self.client.post(url, {}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
 class RemoveEditionFromShelfTests(ShelfEditionBaseTest):
     """
     Test Module for removing editions from shelves based on listed equivalence classes

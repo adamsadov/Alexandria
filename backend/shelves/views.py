@@ -253,7 +253,7 @@ class ShelfViewSet(viewsets.ModelViewSet):
         
         Path: /api/shelves/{shelf_id}/add_edition/
         Method: POST
-        Data: {"edition_id": id}
+        Data: {"edition_id": id} or {"book": id} (the book's default edition)
         
         Returns the created ShelfEdition object or error if validation fails.
         """

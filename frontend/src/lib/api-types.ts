@@ -1168,7 +1168,7 @@ export interface paths {
          *
          *     Path: /api/shelves/{shelf_id}/add_edition/
          *     Method: POST
-         *     Data: {"edition_id": id}
+         *     Data: {"edition_id": id} or {"book": id} (the book's default edition)
          *
          *     Returns the created ShelfEdition object or error if validation fails.
          */
@@ -1267,7 +1267,8 @@ export interface components {
          *     It returns the ShelfEdition object representing the relationship.
          */
         AddEditionToShelfRequest: {
-            edition_id: number;
+            edition_id?: number;
+            book?: number;
         };
         Announcement: {
             readonly id: number;
@@ -1981,6 +1982,12 @@ export interface components {
             /** @description The edition's own cover: its primary image, else its first one. */
             readonly cover_image: string | null;
             readonly authors: components["schemas"]["ShelfAuthor"][];
+            readonly book_id: string;
+            readonly year_published: number | null;
+            /** Format: decimal */
+            readonly average_rating: string | null;
+            readonly summary: string | null;
+            readonly genres: string[];
         };
         /** @description One of your shelves, with the editions of a given book it holds. */
         ShelfMembership: {
@@ -4029,7 +4036,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["AddEditionToShelfRequest"];
                 "application/x-www-form-urlencoded": components["schemas"]["AddEditionToShelfRequest"];

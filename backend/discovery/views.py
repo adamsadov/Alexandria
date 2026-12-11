@@ -12,8 +12,8 @@ class FeaturedShelfViewSet(viewsets.ReadOnlyModelViewSet):
     """Shelves picked for the Discover page. Public: anyone can browse them."""
     queryset = (FeaturedShelf.objects.filter(is_active=True).select_related("shelf")
                 .prefetch_related(
+                    # with covers, authors and genres (see library.selectors)
                     Prefetch("shelf__shelf_books", queryset=shelf_editions_with_details()),
-                    "shelf__shelf_books__edition__book__genres",
                 ))
     serializer_class = FeaturedShelfSerializer
     permission_classes = [AllowAny]

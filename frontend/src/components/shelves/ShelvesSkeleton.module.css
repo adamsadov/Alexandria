@@ -1,0 +1,46 @@
+.bar {
+  display: block;
+  height: 14px;
+  max-width: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--ax-surface) 30%, var(--ax-paper-raised) 50%, var(--ax-surface) 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.onDark,
+.plate,
+.cover {
+  background: linear-gradient(90deg, rgba(242, 232, 213, 0.07) 30%, rgba(242, 232, 213, 0.16) 50%, rgba(242, 232, 213, 0.07) 70%);
+  background-size: 300% 100%;
+}
+
+.plate {
+  width: 150px;
+  height: 24px;
+  border-radius: 3px;
+}
+
+.cover {
+  flex: none;
+  width: var(--cover-w);
+  aspect-ratio: 2 / 3;
+  border-radius: 3px 6px 6px 3px;
+  animation: shimmer 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .cover {
+    animation: none;
+  }
+}

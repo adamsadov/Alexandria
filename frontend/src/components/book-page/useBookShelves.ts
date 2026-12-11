@@ -19,6 +19,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { addToShelf, isStatusType as isStatus, removeFromShelf, STATUS_TYPES, type ReadStatus } from "@/lib/shelves";
+
+export { STATUS_TYPES, type ReadStatus };
 
 export type ShelfType =
   | "Want to Read"
@@ -30,9 +33,6 @@ export type ShelfType =
   | "Lent Out"
   | "Custom";
 
-export const STATUS_TYPES = ["Want to Read", "Reading", "Read"] as const;
-export type ReadStatus = (typeof STATUS_TYPES)[number];
-
 export type BookShelf = {
   id: number;
   name: string;
@@ -42,8 +42,6 @@ export type BookShelf = {
 };
 
 export type ShelfNotice = { id: number; text: string; tone: "added" | "removed" | "error" };
-
-const isStatus = (type: string): type is ReadStatus => (STATUS_TYPES as readonly string[]).includes(type);
 
 export function useBookShelves(bookId: string, editionId: number) {
   const { isLoaded, isAuthenticated } = useSession();
@@ -121,18 +119,10 @@ export function useBookShelves(bookId: string, editionId: number) {
 
       try {
         if (removing) {
-          for (const id of shelf.edition_ids) {
-            const r = await apiFetch(`/api/shelves/${shelf.id}/remove_edition/?edition_id=${id}`, { method: "DELETE" });
-            if (!r.ok && r.status !== 404) throw new Error(String(r.status));
-          }
+          for (const id of shelf.edition_ids) await removeFromShelf(shelf.id, id);
           say(`Taken off ${shelf.name}`, "removed");
         } else {
-          const r = await apiFetch(`/api/shelves/${shelf.id}/add_edition/`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ edition_id: editionId }),
-          });
-          if (!r.ok) throw new Error(String(r.status));
+          await addToShelf(shelf.id, { edition_id: editionId });
           say(`Added to ${shelf.name}`, "added");
         }
       } catch {

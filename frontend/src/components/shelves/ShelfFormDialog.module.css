@@ -1,0 +1,669 @@
+/* New / edit shelf dialog. Same frame as the book page's ShelfDialog. */
+
+.dialog {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--ax-ink);
+  font-family: var(--ax-font-text);
+  overflow: visible;
+}
+
+.dialog::backdrop {
+  background: rgba(16, 28, 21, 0.5);
+  backdrop-filter: blur(3px);
+  animation: backdrop-in 260ms ease-out both;
+}
+
+.dialog[data-closing]::backdrop {
+  animation: backdrop-out 180ms ease-in both;
+}
+
+.panel {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border: 1px solid var(--ax-line);
+  border-radius: 18px;
+  background: var(--ax-paper-raised);
+  box-shadow: 0 30px 80px -30px rgba(16, 28, 21, 0.7);
+  animation: panel-in 440ms var(--ease) both;
+}
+
+.dialog[data-closing] .panel {
+  animation: panel-out 180ms ease-in both;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 18px 14px 24px;
+}
+
+.dialog .title {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: 1.8rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ax-ink);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ax-muted);
+  cursor: pointer;
+  transition: background-color 160ms ease-out, transform 300ms var(--spring);
+}
+
+.close:hover:not(:disabled) {
+  background: var(--ax-surface);
+  transform: rotate(90deg);
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.dialog .close svg {
+  width: 20px;
+  height: 20px;
+  color: var(--ax-muted);
+}
+
+/* ------------------------------------------------------------ form */
+
+.form {
+  display: grid;
+  gap: 18px;
+  padding: 4px 24px 24px;
+}
+
+.form > * {
+  animation: row-in 520ms var(--ease) both;
+}
+.form > *:nth-child(1) { animation-delay: 60ms; }
+.form > *:nth-child(2) { animation-delay: 110ms; }
+.form > *:nth-child(3) { animation-delay: 160ms; }
+.form > *:nth-child(4) { animation-delay: 210ms; }
+.form > *:nth-child(5) { animation-delay: 260ms; }
+
+.field {
+  display: grid;
+  gap: 7px;
+}
+
+.label {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ax-ink);
+}
+
+.optional {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--ax-muted);
+}
+
+.inputWrap {
+  position: relative;
+}
+
+.inputWrap::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ax-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 460ms var(--ease);
+  pointer-events: none;
+}
+
+.inputWrap:focus-within::after {
+  transform: scaleX(1);
+}
+
+.field[data-invalid] .inputWrap::after {
+  background: var(--ax-heart);
+  transform: scaleX(1);
+}
+
+/* .inputWrap in front: globals.css styles every input and textarea */
+.inputWrap .input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--ax-line);
+  border-radius: 9px 9px 3px 3px;
+  background: color-mix(in srgb, var(--ax-surface) 55%, transparent);
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: vertical;
+  caret-color: var(--ax-accent);
+  transition: background 240ms var(--ease);
+}
+
+.inputWrap .input::placeholder {
+  color: color-mix(in srgb, var(--ax-muted) 75%, transparent);
+}
+
+.inputWrap .input:hover {
+  background: color-mix(in srgb, var(--ax-surface) 80%, transparent);
+}
+
+.inputWrap .input:focus {
+  outline: none;
+  background: var(--ax-surface);
+}
+
+.fieldError {
+  font-size: 0.84rem;
+  color: var(--ax-heart);
+  animation: row-in 320ms var(--ease) both;
+}
+
+.alert {
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--ax-heart) 35%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ax-heart) 8%, transparent);
+  color: var(--ax-heart);
+  font-size: 0.92rem;
+}
+
+:global([data-theme="dark"]) .fieldError,
+:global([data-theme="dark"]) .alert {
+  color: #e59a88;
+}
+
+/* ------------------------------------------------------------ privacy switch */
+
+.privacy {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--ax-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ax-surface) 35%, transparent);
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 70px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--ax-line);
+  border-radius: 999px;
+  background: var(--ax-surface);
+  cursor: pointer;
+  transition: background 320ms var(--ease), border-color 320ms var(--ease);
+}
+
+.switch[data-on] {
+  border-color: var(--ax-accent);
+  background: var(--ax-accent);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 3px;
+}
+
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ax-paper-raised);
+  box-shadow: 0 1px 2px rgba(28, 42, 34, 0.2), 0 4px 10px -4px rgba(28, 42, 34, 0.35);
+  transition: transform 560ms var(--spring);
+}
+
+.switch[data-on] .knob {
+  transform: translateX(32px);
+  /* the clack as the shackle lands */
+  animation: clack 420ms var(--ease) 260ms both;
+}
+
+/* A ring of light off the lock when it shuts */
+.knob::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--ax-paper-raised);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.switch[data-on] .knob::after {
+  animation: ring 620ms var(--ease) 300ms both;
+}
+
+.switch:active .knob {
+  scale: 0.94;
+}
+
+.switch .lock {
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+  color: var(--ax-muted);
+  transition: color 320ms var(--ease);
+}
+
+.switch[data-on] .lock {
+  color: var(--ax-accent);
+}
+
+.shackle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform-box: view-box;
+  /* swings on its right leg */
+  transform-origin: 16.5px 11px;
+  /* open: lifted out of the body and turned aside */
+  transform: translateY(-3.4px) rotate(-22deg);
+  transition: transform 420ms var(--spring);
+}
+
+.switch[data-on] .shackle {
+  transform: none;
+  transition: transform 320ms cubic-bezier(0.5, 0, 0.75, 0); /* drops in, then the clack */
+  animation: snap 360ms var(--ease) 300ms both;
+}
+
+.body {
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 2;
+  transition: fill 260ms var(--ease) 200ms;
+}
+
+.switch[data-on] .body {
+  fill: currentColor;
+}
+
+.keyhole {
+  fill: currentColor;
+  transition: fill 260ms var(--ease) 200ms;
+}
+
+.switch[data-on] .keyhole {
+  fill: var(--ax-paper-raised);
+}
+
+.privacyText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* "Public shelf" / "Private shelf" trade places */
+.privacyLabel {
+  display: grid;
+  font-weight: 500;
+  color: var(--ax-ink);
+}
+
+.swap {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(8px);
+  filter: blur(3px);
+  transition: opacity 320ms var(--ease), transform 420ms var(--ease), filter 320ms var(--ease);
+}
+
+.swap[data-show] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.privacyHint {
+  font-size: 0.86rem;
+  color: var(--ax-muted);
+}
+
+/* ------------------------------------------------------------ actions */
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.primary,
+.secondary,
+.remove,
+.danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  border-radius: 11px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 220ms var(--ease), border-color 220ms var(--ease), transform 160ms var(--ease);
+}
+
+.primary:active:not(:disabled),
+.secondary:active:not(:disabled),
+.danger:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.primary {
+  gap: 12px;
+  padding: 0 10px 0 18px;
+  border: 0;
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+  box-shadow: 0 10px 22px -12px rgba(28, 42, 34, 0.6);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--ax-accent-hover);
+}
+
+.primaryIcon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ax-accent-ink) 14%, transparent);
+  transition: transform 360ms var(--ease);
+}
+
+.dialog .primaryIcon svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ax-accent-ink);
+}
+
+.primary:hover:not(:disabled) .primaryIcon {
+  transform: translateX(3px);
+}
+
+.primary[data-state="done"] .primaryIcon {
+  background: var(--ax-accent-ink);
+  animation: pop 420ms var(--ease) both;
+}
+
+.dialog .primary[data-state="done"] .primaryIcon svg {
+  color: var(--ax-accent);
+}
+
+.dots {
+  display: flex;
+  gap: 3px;
+}
+
+.dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ax-accent-ink);
+  animation: breathe 900ms ease-in-out infinite;
+}
+.dots i:nth-child(2) { animation-delay: 150ms; }
+.dots i:nth-child(3) { animation-delay: 300ms; }
+
+.secondary {
+  padding: 0 16px;
+  border: 1px solid var(--ax-line);
+  background: transparent;
+  color: var(--ax-ink);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--ax-surface);
+}
+
+/* Quiet until you mean it */
+.remove {
+  margin-right: auto;
+  padding: 0 12px 0 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ax-heart);
+}
+
+.remove:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ax-heart) 30%, transparent);
+  background: color-mix(in srgb, var(--ax-heart) 7%, transparent);
+}
+
+.danger {
+  padding: 0 16px 0 14px;
+  border: 0;
+  background: var(--ax-heart);
+  color: #fbf3ec;
+}
+
+.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ax-heart) 88%, black);
+}
+
+.dialog .remove svg,
+.dialog .danger svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+:global([data-theme="dark"]) .remove {
+  color: #e59a88;
+}
+
+.primary:disabled,
+.secondary:disabled,
+.remove:disabled,
+.danger:disabled {
+  cursor: default;
+}
+
+.secondary:disabled,
+.remove:disabled {
+  opacity: 0.55;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.remove:focus-visible,
+.danger:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.confirm {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--ax-heart) 30%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ax-heart) 6%, transparent);
+  animation: row-in 360ms var(--ease) both;
+}
+
+.confirmText {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--ax-ink);
+}
+
+.confirmText strong {
+  font-weight: 600;
+}
+
+.confirm .actions {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------ motion */
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes backdrop-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+    filter: blur(4px);
+  }
+}
+
+@keyframes panel-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes clack {
+  0% {
+    scale: 1;
+  }
+  35% {
+    scale: 0.86 0.92;
+  }
+  70% {
+    scale: 1.06;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes snap {
+  0% {
+    translate: 0 0;
+  }
+  40% {
+    translate: 0 0.9px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes ring {
+  from {
+    opacity: 0.8;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@media (max-width: 480px) {
+  .actions {
+    flex-wrap: wrap;
+  }
+
+  .primary {
+    flex: 1;
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog::backdrop,
+  .panel,
+  .form > *,
+  .fieldError,
+  .confirm,
+  .switch[data-on] .knob,
+  .switch[data-on] .knob::after,
+  .switch[data-on] .shackle,
+  .primary[data-state="done"] .primaryIcon,
+  .dots i {
+    animation: none;
+  }
+
+  .knob,
+  .shackle,
+  .swap,
+  .inputWrap::after {
+    transition: none;
+  }
+}

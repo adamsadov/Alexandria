@@ -1,0 +1,531 @@
+"use client";
+
+/**
+ * /shelves: the reader's library as bookcases.
+ *
+ *   ┌──────────── green band: "Your library", counts, New shelf ─────────────┐
+ *   Shelves you made  [+ New shelf]
+ *   ╔═══════════════════════════════════════════════════════════════════════╗
+ *   ║  [cover×] [cover×] [cover×] …                  (scrolls sideways)     ║
+ *   ║▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀║
+ *   ║  [brass label: Rainy days · 3 books]                    [+ Add] [Edit]║
+ *   ║╱cobweb   Kinda dusty in here                                    ║
+ *   Kept by Alexandria   (Reading, Want to Read, Read, Favorites, Owned…: Add only)
+ *
+ * Covers stand face out (we only have fronts, not spines). A book lifts off the
+ * shelf on hover, its neighbours make room, and after a moment the "about this
+ * book" card opens (useBookPeek). The × on a cover takes it off the shelf (with
+ * Undo); Add searches the catalogue (AddBooksDialog). An empty shelf has a
+ * cobweb in its corner.
+ */
+import Image from "next/image";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Lock, Pencil, Plus, X } from "lucide-react";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { LostInStacks } from "@/components/layout/LostInStacks";
+import { BookPeek } from "@/components/books/BookPeek";
+import { ShelfBook } from "@/components/books/ShelfBook";
+import { useBookPeek, type BookPeekControls } from "@/components/books/useBookPeek";
+import {
+  addToShelf,
+  fetchShelves,
+  isOwnShelf,
+  isStatusType,
+  KEPT_NOTES,
+  removeFromShelf,
+  SignedOutError,
+  sortShelves,
+  type Shelf,
+  type ShelfItem,
+  type ShelfWithBooks,
+} from "@/lib/shelves";
+import { AddBooksDialog } from "./AddBooksDialog";
+import { ShelfFormDialog } from "./ShelfFormDialog";
+import { ShelvesSkeleton } from "./ShelvesSkeleton";
+import styles from "./ShelvesPage.module.css";
+
+type Load =
+  | { state: "loading" }
+  | { state: "signed-out" }
+  | { state: "failed" }
+  | { state: "ready"; shelves: ShelfWithBooks[] };
+
+export function ShelvesRoute() {
+  const [load, setLoad] = useState<Load>({ state: "loading" });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoad({ state: "loading" });
+    fetchShelves(controller.signal)
+      .then((shelves) => setLoad({ state: "ready", shelves }))
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        setLoad({ state: error instanceof SignedOutError ? "signed-out" : "failed" });
+      });
+    return () => controller.abort();
+  }, [attempt]);
+
+  if (load.state === "loading") {
+    return (
+      <>
+        <SiteHeader />
+        <ShelvesSkeleton />
+      </>
+    );
+  }
+  if (load.state === "signed-out") {
+    return (
+      <>
+        <SiteHeader />
+        <LostInStacks
+          kicker="Members only"
+          title="Your shelves are behind the reading-room door"
+          body="Sign in to see the books you're reading, the ones you've finished and the shelves you've made."
+          action={{ label: "Sign in", href: "/auth/sign-in?next=/shelves" }}
+        />
+      </>
+    );
+  }
+  if (load.state === "failed") {
+    return (
+      <>
+        <SiteHeader />
+        <LostInStacks
+          kicker="The stacks are stuck"
+          title="We couldn't bring your shelves out"
+          body="Something went wrong on our side. Your books are safe; try again in a moment."
+          action={{ label: "Try again", onAction: () => setAttempt((n) => n + 1) }}
+        />
+      </>
+    );
+  }
+  return <ShelvesPage initial={load.shelves} />;
+}
+
+type DialogState = { mode: "create" } | { mode: "edit"; shelf: ShelfWithBooks } | null;
+
+/** How long a taken-down shelf takes to fold away (matches .shelf[data-leaving] in the CSS) */
+const LEAVE_MS = 420;
+/** How long a book takes to leave its shelf (matches .slot[data-leaving]) */
+const BOOK_LEAVE_MS = 320;
+const NOTICE_MS = 5000;
+
+type Notice = { id: number; text: string; undo?: () => void };
+
+/** Put a book on a shelf in the list; a status shelf takes it off the other status shelves, as the server does */
+function withAdded(list: ShelfWithBooks[], shelfId: number, item: ShelfItem, at = 0): ShelfWithBooks[] {
+  const target = list.find((s) => s.id === shelfId);
+  if (!target) return list;
+  const moves = isStatusType(target.shelf_type) && item.bookId;
+  return list.map((s) => {
+    if (s.id === shelfId) {
+      if (s.books.some((b) => b.editionId === item.editionId)) return s;
+      const books = [...s.books];
+      books.splice(Math.min(at, books.length), 0, item);
+      return { ...s, books };
+    }
+    if (moves && isStatusType(s.shelf_type)) return { ...s, books: s.books.filter((b) => b.bookId !== item.bookId) };
+    return s;
+  });
+}
+
+const withoutBook = (list: ShelfWithBooks[], shelfId: number, key: string) =>
+  list.map((s) => (s.id === shelfId ? { ...s, books: s.books.filter((b) => b.key !== key) } : s));
+
+export function ShelvesPage({ initial }: { initial: ShelfWithBooks[] }) {
+  const [shelves, setShelves] = useState(initial);
+  const [dialog, setDialog] = useState<DialogState>(null);
+  const [leaving, setLeaving] = useState<number | null>(null);
+  const [fresh, setFresh] = useState<number | null>(null);
+  const [adding, setAdding] = useState<Shelf | null>(null);
+  const [leavingBooks, setLeavingBooks] = useState<string[]>([]);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const noticeId = useRef(0);
+  const peek = useBookPeek();
+
+  const say = useCallback((text: string, undo?: () => void) => {
+    noticeId.current += 1;
+    setNotice({ id: noticeId.current, text, undo });
+  }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = window.setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => window.clearTimeout(t);
+  }, [notice]);
+
+  const onAdded = useCallback((shelf: Shelf, item: ShelfItem) => {
+    setShelves((list) => withAdded(list, shelf.id, item));
+  }, []);
+
+  /** Take a book off a shelf: it leaves at once, and Undo puts it back where it was */
+  const onRemove = useCallback(
+    (shelf: ShelfWithBooks, book: ShelfItem) => {
+      const at = shelf.books.findIndex((b) => b.key === book.key);
+      peek.hide();
+      setLeavingBooks((keys) => [...keys, book.key]);
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.setTimeout(() => {
+        setShelves((list) => withoutBook(list, shelf.id, book.key));
+        setLeavingBooks((keys) => keys.filter((k) => k !== book.key));
+      }, reduce ? 0 : BOOK_LEAVE_MS);
+
+      removeFromShelf(shelf.id, book.editionId)
+        .then(() =>
+          say(`Took ${book.title} off ${shelf.name}`, async () => {
+            setNotice(null);
+            try {
+              const item = await addToShelf(shelf.id, { edition_id: book.editionId });
+              setShelves((list) => withAdded(list, shelf.id, item, at));
+            } catch (err) {
+              say(err instanceof Error ? err.message : "Couldn't put it back.");
+            }
+          })
+        )
+        .catch((err) => {
+          // Put it back where it was
+          window.setTimeout(() => setShelves((list) => withAdded(list, shelf.id, book, at)), BOOK_LEAVE_MS + 20);
+          say(err instanceof Error ? err.message : "Couldn't take that book off.");
+        });
+    },
+    [peek, say]
+  );
+
+  const kept = useMemo(() => shelves.filter((s) => !isOwnShelf(s)), [shelves]);
+  const own = useMemo(() => shelves.filter(isOwnShelf), [shelves]);
+  const bookCount = useMemo(() => shelves.reduce((n, s) => n + s.books.length, 0), [shelves]);
+
+  const onSaved = useCallback((saved: Shelf) => {
+    setShelves((list) => {
+      const existing = list.find((s) => s.id === saved.id);
+      const next = existing
+        ? list.map((s) => (s.id === saved.id ? { ...s, ...saved } : s))
+        : [...list, { ...saved, books: [] }];
+      return sortShelves(next);
+    });
+    setFresh(saved.id);
+    setDialog(null);
+  }, []);
+
+  const onDeleted = useCallback((id: number) => {
+    setDialog(null);
+    setLeaving(id);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(() => {
+      setShelves((list) => list.filter((s) => s.id !== id));
+      setLeaving(null);
+    }, reduce ? 0 : LEAVE_MS);
+  }, []);
+
+  // A new or edited shelf: bring it into view and let its label glint
+  useEffect(() => {
+    if (fresh == null) return;
+    const el = document.getElementById(`shelf-${fresh}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const t = window.setTimeout(() => setFresh(null), 1600);
+    return () => window.clearTimeout(t);
+  }, [fresh]);
+
+  const openCreate = () => setDialog({ mode: "create" });
+
+  return (
+    <>
+      <SiteHeader />
+      <div className={styles.page} id="content">
+        <header className={styles.band}>
+          <Image src="/alexandria-library.jpg" alt="" aria-hidden fill priority sizes="100vw" className={styles.bandArt} />
+          <div className={styles.bandInner}>
+            <div>
+              <h1 className={styles.title}>Your library</h1>
+              <p className={styles.counts}>
+                {bookCount === 0
+                  ? "Not a book on the shelves yet"
+                  : `${bookCount} ${bookCount === 1 ? "book" : "books"} on ${shelves.length} ${shelves.length === 1 ? "shelf" : "shelves"}`}
+              </p>
+            </div>
+            <button type="button" className={styles.newButton} onClick={openCreate}>
+              <Plus aria-hidden />
+              <span>New shelf</span>
+            </button>
+          </div>
+        </header>
+
+        <div className={styles.rooms}>
+          <section className={styles.room} aria-labelledby="own-heading">
+            <div className={styles.roomHead}>
+              <div>
+                <h2 id="own-heading" className={styles.roomTitle}>
+                  Shelves you made
+                </h2>
+                <p className={styles.roomNote}>
+                  {own.length
+                    ? "Yours to name, describe, keep private or take down."
+                    : "Make one for a theme, a mood, a year of reading: anything you like."}
+                </p>
+              </div>
+            </div>
+            <Bookcase>
+              {own.length ? (
+                own.map((shelf, i) => (
+                  <ShelfRow
+                    key={shelf.id}
+                    shelf={shelf}
+                    index={i}
+                    peek={peek}
+                    onEdit={() => setDialog({ mode: "edit", shelf })}
+                    onAdd={() => setAdding(shelf)}
+                    onRemove={(book) => onRemove(shelf, book)}
+                    leavingBooks={leavingBooks}
+                    leaving={leaving === shelf.id}
+                    fresh={fresh === shelf.id}
+                  />
+                ))
+              ) : (
+                <EmptyCase onCreate={openCreate} />
+              )}
+            </Bookcase>
+          </section>
+
+          <section className={styles.room} aria-labelledby="kept-heading">
+            <div className={styles.roomHead}>
+              <div>
+                <h2 id="kept-heading" className={styles.roomTitle}>
+                  Kept by Alexandria
+                </h2>
+                <p className={styles.roomNote}>
+                  These fill themselves as you mark books as reading, read, owned or loved. You can add to them here
+                  too.
+                </p>
+              </div>
+            </div>
+            <Bookcase>
+              {kept.map((shelf, i) => (
+                <ShelfRow
+                  key={shelf.id}
+                  shelf={shelf}
+                  index={own.length + i}
+                  peek={peek}
+                  onAdd={() => setAdding(shelf)}
+                  onRemove={(book) => onRemove(shelf, book)}
+                  leavingBooks={leavingBooks}
+                />
+              ))}
+            </Bookcase>
+          </section>
+        </div>
+      </div>
+
+      <BookPeek target={peek.target} id={peek.id} />
+      <ShelfFormDialog
+        open={dialog != null}
+        shelf={dialog?.mode === "edit" ? dialog.shelf : null}
+        bookCount={dialog?.mode === "edit" ? dialog.shelf.books.length : 0}
+        onClose={() => setDialog(null)}
+        onSaved={onSaved}
+        onDeleted={onDeleted}
+      />
+      <AddBooksDialog shelf={adding} onClose={() => setAdding(null)} onAdded={onAdded} />
+      {notice && (
+        <div key={notice.id} className={styles.notice} role="status">
+          <span>{notice.text}</span>
+          {notice.undo && (
+            <button type="button" className={styles.undo} onClick={notice.undo}>
+              Undo
+            </button>
+          )}
+          <button type="button" className={styles.noticeClose} onClick={() => setNotice(null)} aria-label="Dismiss">
+            <X aria-hidden />
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Bookcase({ children }: { children: React.ReactNode }) {
+  return (
+    <div className={styles.case}>
+      <div className={styles.cornice} aria-hidden />
+      <div className={styles.shelves}>{children}</div>
+      <div className={styles.plinth} aria-hidden />
+    </div>
+  );
+}
+
+function ShelfRow({
+  shelf,
+  index,
+  peek,
+  onEdit,
+  onAdd,
+  onRemove,
+  leavingBooks,
+  leaving = false,
+  fresh = false,
+}: {
+  shelf: ShelfWithBooks;
+  index: number;
+  peek: BookPeekControls;
+  onEdit?: () => void;
+  onAdd: () => void;
+  onRemove: (book: ShelfItem) => void;
+  leavingBooks: string[];
+  leaving?: boolean;
+  fresh?: boolean;
+}) {
+  const labelId = useId();
+  const row = useRef<HTMLUListElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  const note = isOwnShelf(shelf) ? shelf.shelf_desc : KEPT_NOTES[shelf.shelf_type];
+  const count = shelf.books.length;
+
+  // Fade the far edge only when there are more books than fit
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const check = () => setOverflow(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    el.addEventListener("scroll", check, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", check);
+    };
+  }, [count]);
+
+  return (
+    <section
+      id={`shelf-${shelf.id}`}
+      className={styles.shelf}
+      aria-labelledby={labelId}
+      style={{ "--row": index } as React.CSSProperties}
+      data-leaving={leaving || undefined}
+      data-fresh={fresh || undefined}
+    >
+      <div className={styles.shelfInner}>
+        <div className={styles.nook} data-overflow={overflow || undefined}>
+          {count ? (
+            <ul className={styles.row} ref={row} aria-label={`Books on ${shelf.name}`}>
+              {shelf.books.map((book, i) => (
+                <li
+                  key={book.key}
+                  className={styles.slot}
+                  style={{ "--i": Math.min(i, 12) } as React.CSSProperties}
+                  data-leaving={leavingBooks.includes(book.key) || undefined}
+                >
+                  <ShelfBook book={book} peek={peek} caption={false} priority={index < 2 && i < 6} />
+                  <button
+                    type="button"
+                    className={styles.remove}
+                    onClick={() => onRemove(book)}
+                    aria-label={`Take ${book.title} off ${shelf.name}`}
+                    title="Take off this shelf"
+                  >
+                    <X aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className={styles.empty}>
+              <Cobweb />
+              <p className={styles.emptyText}>Kinda dusty in here...</p>
+            </div>
+          )}
+        </div>
+
+        <div className={styles.plank}>
+          <div className={styles.label}>
+            <span className={styles.plate}>
+              {shelf.is_private && <Lock className={styles.plateLock} aria-label="Private" />}
+              <span id={labelId} className={styles.plateName}>
+                {shelf.name}
+              </span>
+            </span>
+            <span className={styles.count}>
+              {count} {count === 1 ? "book" : "books"}
+            </span>
+            {note && <span className={styles.note}>{note}</span>}
+          </div>
+          <div className={styles.tools}>
+            <button type="button" className={styles.edit} onClick={onAdd} aria-label={`Add books to ${shelf.name}`}>
+              <Plus aria-hidden />
+              <span>Add</span>
+            </button>
+            {onEdit && (
+              <button type="button" className={styles.edit} onClick={onEdit} aria-label={`Edit ${shelf.name}`}>
+                <Pencil aria-hidden />
+                <span>Edit</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The case when you haven't made a shelf yet: one bare shelf, a cobweb, and a way to start */
+function EmptyCase({ onCreate }: { onCreate: () => void }) {
+  return (
+    <section className={styles.shelf} aria-label="No shelves yet">
+      <div className={styles.shelfInner}>
+        <div className={styles.nook}>
+          <div className={styles.empty}>
+            <Cobweb />
+            <div className={styles.emptyCall}>
+              <p className={styles.emptyText}>No shelves of your own yet</p>
+              <button type="button" className={styles.emptyButton} onClick={onCreate}>
+                <Plus aria-hidden />
+                <span>Make your first shelf</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className={styles.plank} />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * A single cobweb in the shelf's top-left corner. Threads run out from the
+ * corner; the first lies along the shelf above and the last down the side wall,
+ * so the web hangs from both. Rings sag between the threads.
+ */
+function Cobweb() {
+  const R = 76;
+  const angles = [0, 21, 44, 67, 90]; // degrees from the top edge, round to the side wall
+  const spokes = angles.map((a) => {
+    const rad = (a * Math.PI) / 180;
+    return { x: Math.cos(rad), y: Math.sin(rad) };
+  });
+  const rings = [0.3, 0.52, 0.74, 0.95];
+  return (
+    <svg className={styles.cobweb} viewBox="0 0 80 80" aria-hidden>
+      {spokes.map((s, i) => (
+        <line key={`s${i}`} pathLength={1} className={styles.thread} x1="0" y1="0" x2={s.x * R} y2={s.y * R} style={{ "--d": i } as React.CSSProperties} />
+      ))}
+      {rings.map((r, j) => {
+        // each ring sags a little toward the corner between two threads
+        const d = spokes
+          .map((s, i) => {
+            const x = s.x * R * r;
+            const y = s.y * R * r;
+            if (i === 0) return `M ${x.toFixed(1)} ${y.toFixed(1)}`;
+            const p = spokes[i - 1];
+            const mx = ((p.x + s.x) / 2) * R * r * 0.86;
+            const my = ((p.y + s.y) / 2) * R * r * 0.86;
+            return `Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+          })
+          .join(" ");
+        return <path key={`r${j}`} pathLength={1} className={styles.ring} d={d} style={{ "--d": j + 3 } as React.CSSProperties} />;
+      })}
+      {/* one loose strand hanging down, with a drop of dew */}
+      <path pathLength={1} className={styles.strand} d="M 38.6 33.6 q 2.5 12 -0.5 24" />
+      <circle className={styles.dew} cx="38.1" cy="57.6" r="1.5" />
+    </svg>
+  );
+}

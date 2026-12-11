@@ -16,13 +16,26 @@ Related books load the same way through a Prefetch:
 The helpers also work on a plain Book or Edition (one query each), so code
 that handles a single object doesn't need to care how it was loaded.
 """
-from django.db.models import OuterRef, Prefetch, Subquery
+from django.db.models import Exists, OuterRef, Prefetch, Subquery
 
 from .models import Book, CoverImage, Edition, ShelfEdition
 
 
 # ---------------------------------------------------------------------------
 # Books
+
+def default_edition(book_id):
+    """The edition that stands for a book when someone shelves the book itself
+    (not a particular edition): the one marked primary, else one with a cover,
+    else the oldest. None if the book has no editions."""
+    has_cover = CoverImage.objects.filter(edition=OuterRef("pk"))
+    return (
+        Edition.objects.filter(book_id=book_id)
+        .annotate(has_cover=Exists(has_cover))
+        .order_by("-is_primary", "-has_cover", "id")
+        .first()
+    )
+
 
 def _book_covers():
     # A book's cover: its primary edition's primary image, then any image of
@@ -106,6 +119,8 @@ def edition_cover(edition):
 
 
 def shelf_editions_with_details(queryset=None):
-    """Shelf entries in the order they were added, each edition with its cover and authors."""
+    """Shelf entries in the order they were added, each edition with its cover,
+    authors and genres (the shelves page's hover cards show genres)."""
     queryset = ShelfEdition.objects.all() if queryset is None else queryset
-    return queryset.order_by("id").prefetch_related(Prefetch("edition", queryset=editions_with_details()))
+    editions = editions_with_details().prefetch_related("book__genres")
+    return queryset.order_by("id").prefetch_related(Prefetch("edition", queryset=editions))
