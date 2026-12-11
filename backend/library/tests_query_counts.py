@@ -113,9 +113,11 @@ class ShelfQueryTests(FixedQueriesTestCase):
         def add():
             ShelfEdition.objects.create(shelf=shelf, edition=self.make_book().editions.get())
             ShelfEdition.objects.create(shelf=other, edition=self.make_book().editions.get())
-        data = self.assertFixedQueries(4, "/api/discovery/featured-shelves/", add)
+        # shelves, shelf editions, editions + books + covers, authors, genres
+        data = self.assertFixedQueries(5, "/api/discovery/featured-shelves/", add)
         self.assertEqual(len(data[0]["books"]), 5)
         self.assertEqual(data[0]["books"][0]["cover_image"], "http://covers/1.jpg")
+        self.assertEqual(data[0]["books"][0]["genres"], [])  # Discover's hover cards show genres
 
 
 class ClubQueryTests(FixedQueriesTestCase):
