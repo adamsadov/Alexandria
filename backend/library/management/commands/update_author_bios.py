@@ -2,6 +2,7 @@ from django.core.management.base import BaseCommand
 from django.db.models import Q, Value, CharField, F
 from django.db.models.functions import Length, Concat
 from library.models import Author
+from library.text import clean_ol_text
 from library.utils.wikipedia_utils import wikipedia_get
 import time
 import re
@@ -155,7 +156,7 @@ class Command(BaseCommand):
                             f"[DRY RUN] Would update biography for {author.name} ({len(new_bio)} chars): {preview}"
                         ))
                     else:
-                        author.biography = new_bio
+                        author.biography = clean_ol_text(new_bio)
                         author.save()
                         self.stdout.write(self.style.SUCCESS(
                             f"Updated biography for {author.name} ({len(new_bio)} chars): {preview}"

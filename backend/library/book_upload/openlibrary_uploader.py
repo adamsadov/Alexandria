@@ -13,6 +13,7 @@ from library.models import (
     Book, Author, BookAuthor, Genre, BookGenre,
     Edition, Publisher, CoverImage
 )
+from library.text import clean_ol_text
 from library.utils.authors import resolve_author
 from library.utils.genre_utils import extract_genres_from_subjects, get_primary_genre
 from library.utils.publication_year import parse_edition_year, parse_year, pick_first_year
@@ -74,11 +75,8 @@ class LibraryUpload:
         author_map = {}
         
         for author_data in self.authors_data:
-            bio = author_data.get('bio', '')
-            
-            # Handle different forms of biography field
-            if isinstance(bio, dict):
-                bio = bio.get('value', '')
+            # Open Library's Markdown/HTML as plain text (handles {"value": …} too)
+            bio = clean_ol_text(author_data.get('bio'))
             
             # Follows Open Library redirects and links known duplicate records
             # (another OL key for the same person) to the existing author.
@@ -120,9 +118,7 @@ class LibraryUpload:
         book_id = key  # Use the work ID as the unique hash
         
         # Get description
-        description = self.work_data.get('description', '')
-        if isinstance(description, dict):
-            description = description.get('value', '')
+        description = clean_ol_text(self.work_data.get('description'))
         
         # Original publication year: what the fetcher looked up on Open Library
         # (see library/utils/publication_year.py), else the same rule applied

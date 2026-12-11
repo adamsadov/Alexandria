@@ -2,14 +2,13 @@ from django.core.management.base import BaseCommand
 from django.db.models import Q
 from django.db.models.functions import Length
 from library.models import Book
+from library.text import clean_ol_text
 import requests
 from library.utils.publication_year import USER_AGENT
 
 # Wikipedia (and Google) reject requests without a User-Agent (HTTP 403).
 HEADERS = {"User-Agent": USER_AGENT}
 import time
-import re
-import html
 
 class Command(BaseCommand):
     help = 'Updates book summaries with content from Google Books API'
@@ -113,14 +112,8 @@ class Command(BaseCommand):
             
             # Clean up the description
             if best_description:
-                # Decode HTML entities
-                best_description = html.unescape(best_description)
-                
-                # Remove HTML tags
-                best_description = re.sub(r'<[^>]+>', '', best_description)
-                
-                # Remove excess whitespace
-                best_description = re.sub(r'\s+', ' ', best_description).strip()
+                # HTML entities and tags out, paragraphs kept (library/text.py)
+                best_description = clean_ol_text(best_description)
                 
             return best_description, best_source
             

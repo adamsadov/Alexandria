@@ -23,6 +23,7 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand
 
+from library.text import clean_ol_text
 from library.utils.authors import normalize_name, same_person
 from library.utils.genre_utils import extract_genres_from_subjects
 from library.utils.publication_year import (
@@ -102,12 +103,6 @@ FEATURED = [
 FEATURED_SUBJECT_SIZE = 10
 
 FORMAT_ORDER = ["Hardcover", "Paperback", "eBook", "Audiobook"]
-
-
-def text_of(value):
-    if isinstance(value, dict):
-        value = value.get("value", "")
-    return (value or "").strip() or None
 
 
 def kind_of(physical_format):
@@ -325,7 +320,7 @@ class Command(BaseCommand):
             return {
                 "work": key,
                 "title": work.get("title", "")[:255],
-                "summary": text_of(work.get("description")),
+                "summary": clean_ol_text(work.get("description")),
                 "year": year,
                 "rating": round(float(rating), 2) if rating else None,
                 "authors": list(dict.fromkeys(author_keys))[:MAX_AUTHORS_PER_BOOK],
@@ -351,7 +346,7 @@ class Command(BaseCommand):
             photos = [p for p in a.get("photos", []) if isinstance(p, int) and p > 0]
             return key, {
                 "name": (a.get("name") or a.get("personal_name") or "Unknown Author")[:250],
-                "bio": text_of(a.get("bio")),
+                "bio": clean_ol_text(a.get("bio")),
                 "image": f"https://covers.openlibrary.org/a/id/{photos[0]}-L.jpg" if photos else None,
             }
 
