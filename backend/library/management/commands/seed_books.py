@@ -19,6 +19,7 @@ from library.models import (
     Author, Book, BookAuthor, BookGenre, CoverImage, Edition, Genre,
     Publisher, Shelf, ShelfEdition, User,
 )
+from library.text import clean_ol_text
 from library.utils.authors import author_hash, find_author, remember_key
 from library.utils.publication_year import parse_edition_year
 
@@ -67,7 +68,7 @@ class Command(BaseCommand):
     def _authors(self, authors):
         out = {}
         for key, a in authors.items():
-            fields = {"name": a["name"], "biography": a.get("bio"), "author_image": a.get("image")}
+            fields = {"name": a["name"], "biography": clean_ol_text(a.get("bio")), "author_image": a.get("image")}
             # A key merged into another author (merge_authors) keeps pointing there.
             author = find_author(key)
             if author is None:
@@ -91,7 +92,7 @@ class Command(BaseCommand):
                 book_id=b["work"],  # Open Library work id, as in the uploader
                 defaults={
                     "title": b["title"],
-                    "summary": b.get("summary"),
+                    "summary": clean_ol_text(b.get("summary")),
                     "year_published": b.get("year"),
                     "original_language": "eng",
                     "average_rating": b.get("rating") or 0,
