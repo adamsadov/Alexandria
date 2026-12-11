@@ -136,7 +136,7 @@ class ResolveAuthorTests(TestCase):
 
 class MergeTests(TestCase):
     def setUp(self):
-        self.keeper = make_author("OL118077A", biography=None, author_image="https://via.placeholder.com/150")
+        self.keeper = make_author("OL118077A", biography=None, author_image=None)
         self.dupe = make_author("OL15318546A", biography="Eric Blair.", author_image="https://img/orwell.jpg")
         self.namesake = make_author("OL999A")
         self.animal_farm = make_book("OLW1", "Animal Farm", self.keeper)
@@ -185,3 +185,24 @@ class MergeTests(TestCase):
         orwell = Author.objects.get(author_id=author_hash("OL118077A"))
         self.assertEqual(self.books_of(orwell), {"Animal Farm", "Nineteen Eighty-Four", "Essays"})
         self.assertEqual(set(orwell.ol_keys.values_list("key", flat=True)), {"OL118077A", "OL15318546A"})
+
+
+class PlaceholderImageMigrationTests(TestCase):
+    """Migration 0005 empties the old via.placeholder.com portraits (#38)."""
+
+    def test_clears_placeholders_and_keeps_real_photos(self):
+        import importlib
+        from django.apps import apps as django_apps
+
+        migration = importlib.import_module("library.migrations.0005_clear_placeholder_author_images")
+        grey = make_author("OL1A", author_image="https://via.placeholder.com/150?text=Dan+Simmons")
+        real = make_author("OL2A", author_image="https://covers.openlibrary.org/a/id/1-L.jpg")
+        none = make_author("OL3A", author_image=None)
+
+        migration.clear_placeholders(django_apps, None)
+
+        for author in (grey, real, none):
+            author.refresh_from_db()
+        self.assertIsNone(grey.author_image)
+        self.assertEqual(real.author_image, "https://covers.openlibrary.org/a/id/1-L.jpg")
+        self.assertIsNone(none.author_image)

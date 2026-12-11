@@ -26,6 +26,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { BookOpen, Loader2, Search, User, X } from "lucide-react";
+import { authorPhoto, isBlankPortrait } from "@/lib/portraits";
 import { AuthorResult, BookResult, searchCatalog } from "@/lib/search";
 import styles from "./BookSearch.module.css";
 
@@ -371,13 +372,7 @@ export function BookSearch({
                   return (
                     <Row key={`a-${a.author_id}`} heading={heading}>
                       <li {...props}>
-                        <span className={styles.avatar}>
-                          {a.author_image ? (
-                            <img src={a.author_image} alt="" loading="lazy" />
-                          ) : (
-                            <User aria-hidden />
-                          )}
-                        </span>
+                        <AuthorAvatar url={a.author_image} />
                         <span className={styles.meta}>
                           <span className={styles.title}>{highlight(a.name, q)}</span>
                           <span className={styles.authors}>Author</span>
@@ -508,4 +503,26 @@ function highlight(text: string, q: string) {
 
 function cx(...names: (string | false | null | undefined)[]) {
   return names.filter(Boolean).join(" ");
+}
+
+/** The author's photo in a result row, or the person icon when there isn't a real one */
+function AuthorAvatar({ url }: { url: string | null }) {
+  const [failed, setFailed] = useState(false);
+  const photo = failed ? null : authorPhoto(url);
+  return (
+    <span className={styles.avatar}>
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- portraits come from many hosts
+        <img
+          src={photo}
+          alt=""
+          loading="lazy"
+          onLoad={(e) => isBlankPortrait(e.currentTarget) && setFailed(true)}
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <User aria-hidden />
+      )}
+    </span>
+  );
 }

@@ -84,7 +84,7 @@ class Command(BaseCommand):
                 models.Q(author_image__isnull=True) | 
                 models.Q(author_image__exact='') |
                 models.Q(author_image__contains='openlibrary.org') |
-                models.Q(author_image__contains='placeholder.com')  # import_book's fallback
+                models.Q(author_image__contains='placeholder.com')  # old fallback, see migration 0005
             )
             self.stdout.write(f"Found {authors.count()} authors needing image updates")
         
@@ -124,8 +124,9 @@ class Command(BaseCommand):
                                 shortener = pyshorteners.Shortener()
                                 short_url = shortener.tinyurl.short(new_image_url)
                                 author.author_image = short_url
-                            except:
-                                author.author_image = f"https://via.placeholder.com/150?text={author.name.replace(' ', '+')}"
+                            except Exception:
+                                # Keep what we had; the app draws initials when there's no photo
+                                continue
                         else:
                             author.author_image = new_image_url
                             
@@ -134,20 +135,15 @@ class Command(BaseCommand):
                             f"Updated image for {author.name}: {author.author_image}"
                         ))
                 else:
-                    # If no Wikipedia image found, use a placeholder
-                    if not author.author_image or 'openlibrary.org' in author.author_image:
-                        placeholder_url = f"https://via.placeholder.com/150?text={author.name.replace(' ', '+')}"
-                        
+                    # No Wikipedia image: keep what we have. An empty field is
+                    # fine, the app draws the author's initials instead.
+                    if author.author_image and 'placeholder.com' in author.author_image:
                         if dry_run:
-                            self.stdout.write(
-                                f"[DRY RUN] Would set placeholder for {author.name}: {placeholder_url}"
-                            )
+                            self.stdout.write(f"[DRY RUN] Would clear the placeholder image for {author.name}")
                         else:
-                            author.author_image = placeholder_url
-                            author.save()
-                            self.stdout.write(
-                                f"Set placeholder for {author.name}: {placeholder_url}"
-                            )
+                            author.author_image = None
+                            author.save(update_fields=['author_image'])
+                            self.stdout.write(f"Cleared the placeholder image for {author.name}")
                     else:
                         self.stdout.write(self.style.WARNING(
                             f"Could not find Wikipedia image for {author.name}, keeping existing image"
