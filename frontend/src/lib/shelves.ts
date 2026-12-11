@@ -131,12 +131,16 @@ export async function deleteShelf(id: number): Promise<void> {
  * default edition goes on). Throws the API's message, e.g. when the book is
  * already there.
  */
+/** The shelf was taken down or replaced since this page loaded */
+const GONE = "This shelf isn't there any more. Refresh the page to see your shelves as they are now.";
+
 export async function addToShelf(shelfId: number, what: { edition_id: number } | { book: number }): Promise<ShelfItem> {
   const response = await apiFetch(`/api/shelves/${shelfId}/add_edition/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(what),
   });
+  if (response.status === 404) throw new Error(GONE);
   if (!response.ok) throw new Error(await problem(response, "Couldn't add that book. Try again."));
   return fromEntry((await response.json()) as ShelfEntry);
 }

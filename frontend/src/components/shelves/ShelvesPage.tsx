@@ -264,10 +264,6 @@ export function ShelvesPage({ initial }: { initial: ShelfWithBooks[] }) {
                     : "Make one for a theme, a mood, a year of reading: anything you like."}
                 </p>
               </div>
-              <button type="button" className={styles.ghostButton} onClick={openCreate}>
-                <Plus aria-hidden />
-                <span>New shelf</span>
-              </button>
             </div>
             <Bookcase>
               {own.length ? (

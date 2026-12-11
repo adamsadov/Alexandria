@@ -154,46 +154,7 @@
   line-height: 1.5;
 }
 
-.ghostButton {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 16px 0 12px;
-  border: 1px solid var(--ax-line);
-  border-radius: 999px;
-  background: var(--ax-paper-raised);
-  color: var(--ax-accent);
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 200ms var(--ease), border-color 200ms var(--ease);
-}
-
-.page .ghostButton svg {
-  width: 16px;
-  height: 16px;
-  color: var(--ax-accent);
-  transition: transform 420ms var(--spring);
-}
-
-.ghostButton:hover {
-  border-color: var(--ax-accent);
-  background: var(--ax-accent-tint);
-}
-
-.ghostButton:hover svg {
-  transform: rotate(90deg);
-}
-
-.ghostButton:focus-visible {
-  outline: 2px solid var(--ax-accent);
-  outline-offset: 2px;
-}
-
-/* ---------------------------------------------------------------- the case */
+.page /* ---------------------------------------------------------------- the case */
 
 .case {
   position: relative;

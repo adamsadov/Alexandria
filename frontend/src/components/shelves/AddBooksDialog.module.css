@@ -94,6 +94,7 @@
 
 .item[data-state="failed"] .author {
   color: var(--ax-heart);
+  white-space: normal;
 }
 
 :global([data-theme="dark"]) .item[data-state="failed"] .author {
