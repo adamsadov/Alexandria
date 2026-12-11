@@ -8,14 +8,14 @@
  * It's a native <dialog>, so focus stays inside, Escape closes it and the page
  * behind can't be scrolled or clicked.
  */
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useState } from "react";
 import { Lock, Plus, X } from "lucide-react";
 import { BookCover } from "@/components/books/BookCover";
+import { useModalDialog } from "@/components/ui/useModalDialog";
 import { BookShelf, BookShelvesControls, STATUS_TYPES } from "./useBookShelves";
 import styles from "./ShelfDialog.module.css";
 
 const COLLECTION_TYPES = ["Owned", "Favorites", "Available", "Lent Out"];
-const CLOSE_MS = 180;
 
 function groups(shelves: BookShelf[]) {
   const status = STATUS_TYPES.map((t) => shelves.find((s) => s.shelf_type === t)).filter(Boolean) as BookShelf[];
@@ -41,48 +41,10 @@ export function ShelfDialog({
   bookTitle: string;
   cover: string | null;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [closing, setClosing] = useState(false);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      setClosing(false);
-      dialog.showModal();
-    }
-  }, [open]);
-
-  const close = () => {
-    const dialog = ref.current;
-    if (!dialog?.open || closing) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setClosing(true);
-    window.setTimeout(
-      () => {
-        dialog.close();
-        setClosing(false);
-      },
-      reduce ? 0 : CLOSE_MS
-    );
-  };
+  const { close, dialogProps } = useModalDialog({ open });
 
   return (
-    <dialog
-      ref={ref}
-      className={styles.dialog}
-      data-closing={closing || undefined}
-      aria-labelledby="shelf-dialog-title"
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-      onClose={onClose}
-      onClick={(e) => {
-        // a click on the backdrop (the dialog element itself, outside the panel)
-        if (e.target === e.currentTarget) close();
-      }}
-    >
+    <dialog {...dialogProps} className={styles.dialog} aria-labelledby="shelf-dialog-title" onClose={onClose}>
       <div className={styles.panel}>
         <header className={styles.head}>
           <span className={styles.thumb} aria-hidden>

@@ -16,13 +16,26 @@ Related books load the same way through a Prefetch:
 The helpers also work on a plain Book or Edition (one query each), so code
 that handles a single object doesn't need to care how it was loaded.
 """
-from django.db.models import OuterRef, Prefetch, Subquery
+from django.db.models import Exists, OuterRef, Prefetch, Subquery
 
 from .models import Book, CoverImage, Edition, ShelfEdition
 
 
 # ---------------------------------------------------------------------------
 # Books
+
+def default_edition(book_id):
+    """The edition that stands for a book when someone shelves the book itself
+    (not a particular edition): the one marked primary, else one with a cover,
+    else the oldest. None if the book has no editions."""
+    has_cover = CoverImage.objects.filter(edition=OuterRef("pk"))
+    return (
+        Edition.objects.filter(book_id=book_id)
+        .annotate(has_cover=Exists(has_cover))
+        .order_by("-is_primary", "-has_cover", "id")
+        .first()
+    )
+
 
 def _book_covers():
     # A book's cover: its primary edition's primary image, then any image of

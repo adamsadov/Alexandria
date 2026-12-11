@@ -1,7 +1,7 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from library.models import Shelf, ShelfEdition, Edition
-from library.selectors import edition_cover
+from library.selectors import default_edition, edition_cover
 
 class ShelfSerializer(serializers.ModelSerializer):
     """Serializer for shelf model"""
@@ -42,30 +42,40 @@ class AddEditionToShelfSerializer(serializers.Serializer):
     
     It returns the ShelfEdition object representing the relationship.
     """
-    edition_id = serializers.IntegerField(required=True)
-    
+    edition_id = serializers.IntegerField(required=False)
+    # Or a book (its database id, as search returns it): the book's default
+    # edition goes on the shelf, so a book can be shelved straight from search.
+    book = serializers.IntegerField(required=False)
+
     def validate_edition_id(self, value):
         """
         Validate that the edition exists.
         """
-        try:
-            Edition.objects.get(pk=value)
-            return value
-        except Edition.DoesNotExist:
+        if not Edition.objects.filter(pk=value).exists():
             raise serializers.ValidationError("Edition does not exist.")
-    
+        return value
+
     def validate(self, data):
         """
-        Validate that the edition is not already on this shelf.
+        Resolve a book to its edition, and refuse a book already on this shelf.
         """
         shelf = self.context.get('shelf')
-        edition_id = data.get('edition_id')
-        
-        if ShelfEdition.objects.filter(shelf=shelf, edition_id=edition_id).exists():
+        if data.get('edition_id') is None:
+            if data.get('book') is None:
+                raise serializers.ValidationError("Send an edition_id or a book.")
+            edition = default_edition(data['book'])
+            if edition is None:
+                raise serializers.ValidationError({"book": "That book has no editions to shelve."})
+            data['edition_id'] = edition.pk
+            # Any edition of the book counts as already on the shelf
+            if ShelfEdition.objects.filter(shelf=shelf, edition__book_id=data['book']).exists():
+                raise serializers.ValidationError("This book is already on this shelf.")
+
+        if ShelfEdition.objects.filter(shelf=shelf, edition_id=data['edition_id']).exists():
             raise serializers.ValidationError(
                 "This edition is already on this shelf."
             )
-        
+
         return data
     
     def create(self, validated_data):

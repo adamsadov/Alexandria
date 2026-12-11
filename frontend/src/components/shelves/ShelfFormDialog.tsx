@@ -9,11 +9,11 @@
  *                "Take down" asks once more before it removes the shelf.
  */
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
+import { useModalDialog } from "@/components/ui/useModalDialog";
 import { ArrowRight, Check, Trash2, X } from "lucide-react";
 import { createShelf, deleteShelf, updateShelf, type Shelf } from "@/lib/shelves";
 import styles from "./ShelfFormDialog.module.css";
 
-const CLOSE_MS = 180;
 const NAME_MAX = 250;
 
 type Phase = "idle" | "saving" | "saved" | "deleting";
@@ -34,9 +34,7 @@ export function ShelfFormDialog({
   onSaved: (shelf: Shelf) => void;
   onDeleted: (id: number) => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [closing, setClosing] = useState(false);
   // What the dialog shows stays put while it animates closed
   const [editing, setEditing] = useState<Shelf | null>(shelf);
   const [count, setCount] = useState(bookCount);
@@ -51,11 +49,13 @@ export function ShelfFormDialog({
   const [shake, setShake] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
 
-  // Open: fill the form from the shelf (or blank) and show the dialog
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
+  const busy = phase !== "idle";
+  // Open: fill the form from the shelf (or blank)
+  const { close, dialogProps } = useModalDialog({
+    open,
+    canClose: !busy,
+    focus: "input",
+    onOpen: () => {
       setEditing(shelf);
       setCount(bookCount);
       setName(shelf?.name ?? "");
@@ -65,13 +65,8 @@ export function ShelfFormDialog({
       setNameError(null);
       setPhase("idle");
       setConfirming(false);
-      setClosing(false);
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      animateClose();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when `open` flips
-  }, [open]);
+    },
+  });
 
   useEffect(() => {
     if (!shake || !panel.current) return;
@@ -87,22 +82,6 @@ export function ShelfFormDialog({
       { duration: 380, easing: "cubic-bezier(0.36, 0.07, 0.19, 0.97)" }
     );
   }, [shake]);
-
-  function animateClose() {
-    const dialog = ref.current;
-    if (!dialog?.open) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setClosing(true);
-    window.setTimeout(() => {
-      dialog.close();
-      setClosing(false);
-    }, reduce ? 0 : CLOSE_MS);
-  }
-
-  const busy = phase !== "idle";
-  const close = () => {
-    if (!busy) animateClose();
-  };
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -146,20 +125,7 @@ export function ShelfFormDialog({
     : { idle: "Make shelf", saving: "Making it", saved: "Made", deleting: "Make shelf" }[phase];
 
   return (
-    <dialog
-      ref={ref}
-      className={styles.dialog}
-      data-closing={closing || undefined}
-      aria-labelledby={titleId}
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-      onClose={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
-    >
+    <dialog {...dialogProps} className={styles.dialog} aria-labelledby={titleId} onClose={onClose}>
       <div className={styles.panel} ref={panel}>
         <header className={styles.head}>
           <h2 id={titleId} className={styles.title}>
@@ -189,7 +155,6 @@ export function ShelfFormDialog({
                 autoComplete="off"
                 aria-invalid={!!nameError}
                 aria-describedby={nameError ? `${titleId}-name-error` : undefined}
-                autoFocus
               />
             </div>
             {nameError && (
@@ -310,7 +275,7 @@ function PrivacySwitch({ value, onChange }: { value: boolean; onChange: (value: 
           </span>
         </span>
         <span id={`${id}-hint`} className={styles.privacyHint}>
-          {value ? "Only you can see it." : "Anyone can see it on your profile."}
+          {value ? "Only you can see it. What are you hiding?" : "Anyone can see it on your profile."}
         </span>
       </div>
     </div>

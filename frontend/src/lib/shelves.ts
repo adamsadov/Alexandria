@@ -1,6 +1,7 @@
 /**
- * The reader's own shelves (/shelves): load them with their books, and make,
- * change or remove the ones they made themselves.
+ * The reader's own shelves (/shelves): load them with their books, make,
+ * change or remove the ones they made themselves, and put books on any shelf
+ * or take them off (the book page's shelf buttons use the same two calls).
  *
  * Shelves come in two kinds. Alexandria keeps the reading-status and
  * collection shelves (Reading, Read, Owned…) for every reader; they can't be
@@ -13,7 +14,16 @@ import { joinAuthors, type ShelfBookData } from "./books";
 export type Shelf = components["schemas"]["Shelf"];
 type ShelfEntry = components["schemas"]["ShelfEdition"];
 
-export type ShelfWithBooks = Shelf & { books: ShelfBookData[] };
+/** A book on a shelf: what the cover needs, plus what adding and removing need */
+export type ShelfItem = ShelfBookData & { editionId: number; bookId: string | null };
+
+export type ShelfWithBooks = Shelf & { books: ShelfItem[] };
+
+/** Reading status: a book is on at most one of these (the server moves it) */
+export const STATUS_TYPES = ["Want to Read", "Reading", "Read"] as const;
+export type ReadStatus = (typeof STATUS_TYPES)[number];
+export const isStatusType = (type: string): type is ReadStatus =>
+  (STATUS_TYPES as readonly string[]).includes(type);
 
 /** The order Alexandria's own shelves stand in */
 const KEPT_ORDER = ["Reading", "Want to Read", "Read", "Favorites", "Owned", "Available", "Lent Out"];
@@ -33,7 +43,7 @@ export const isOwnShelf = (shelf: Shelf) => shelf.shelf_type === "Custom";
 
 export class SignedOutError extends Error {}
 
-function fromEntry(entry: ShelfEntry): ShelfBookData {
+function fromEntry(entry: ShelfEntry): ShelfItem {
   const href = entry.isbn ? `/edition/${entry.isbn}` : entry.book_id ? `/book/${entry.book_id}` : null;
   return {
     key: `shelf-entry-${entry.id}`,
@@ -45,10 +55,12 @@ function fromEntry(entry: ShelfEntry): ShelfBookData {
     rating: entry.average_rating,
     summary: entry.summary,
     genres: entry.genres ?? [],
+    editionId: entry.edition_id,
+    bookId: entry.book_id ?? null,
   };
 }
 
-async function fetchBooks(shelf: Shelf, signal?: AbortSignal): Promise<ShelfBookData[]> {
+async function fetchBooks(shelf: Shelf, signal?: AbortSignal): Promise<ShelfItem[]> {
   const response = await apiFetch(`/api/shelves/${shelf.id}/editions/`, { signal });
   if (!response.ok) throw new Error(`Shelf ${shelf.id} failed (${response.status})`);
   return ((await response.json()) as ShelfEntry[]).map(fromEntry);
@@ -112,4 +124,29 @@ export async function updateShelf(id: number, draft: ShelfDraft): Promise<Shelf>
 export async function deleteShelf(id: number): Promise<void> {
   const response = await apiFetch(`/api/shelves/${id}/`, { method: "DELETE" });
   if (!response.ok) throw new Error(await problem(response, "Couldn't take that shelf down. Try again."));
+}
+
+/**
+ * Put a book on a shelf: a particular edition, or a book from search (its
+ * default edition goes on). Throws the API's message, e.g. when the book is
+ * already there.
+ */
+export async function addToShelf(shelfId: number, what: { edition_id: number } | { book: number }): Promise<ShelfItem> {
+  const response = await apiFetch(`/api/shelves/${shelfId}/add_edition/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(what),
+  });
+  if (!response.ok) throw new Error(await problem(response, "Couldn't add that book. Try again."));
+  return fromEntry((await response.json()) as ShelfEntry);
+}
+
+/** Take an edition off a shelf. Already gone counts as done. */
+export async function removeFromShelf(shelfId: number, editionId: number): Promise<void> {
+  const response = await apiFetch(`/api/shelves/${shelfId}/remove_edition/?edition_id=${editionId}`, {
+    method: "DELETE",
+  });
+  if (!response.ok && response.status !== 404) {
+    throw new Error(await problem(response, "Couldn't take that book off. Try again."));
+  }
 }

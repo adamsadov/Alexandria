@@ -1168,7 +1168,7 @@ export interface paths {
          *
          *     Path: /api/shelves/{shelf_id}/add_edition/
          *     Method: POST
-         *     Data: {"edition_id": id}
+         *     Data: {"edition_id": id} or {"book": id} (the book's default edition)
          *
          *     Returns the created ShelfEdition object or error if validation fails.
          */
@@ -1267,7 +1267,8 @@ export interface components {
          *     It returns the ShelfEdition object representing the relationship.
          */
         AddEditionToShelfRequest: {
-            edition_id: number;
+            edition_id?: number;
+            book?: number;
         };
         Announcement: {
             readonly id: number;
@@ -4035,7 +4036,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["AddEditionToShelfRequest"];
                 "application/x-www-form-urlencoded": components["schemas"]["AddEditionToShelfRequest"];
