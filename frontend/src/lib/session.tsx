@@ -39,7 +39,7 @@ export interface AuthError {
 
 /** Outcome of a login/sign-up/verification call. */
 export type AuthResult =
-  | { ok: true }
+  | { ok: true; signedIn?: boolean }
   | { ok: false; pendingEmailVerification: true; errors?: undefined }
   | { ok: false; pendingEmailVerification?: false; errors: AuthError[] };
 
@@ -149,7 +149,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       isAuthenticated: !!user,
       login: (email, password) => run("/login", { email, password }),
       signup: (email, password) => run("/signup", { email, password }),
-      verifyEmail: (key) => run("/email/verify", { key }),
+      // The email is verified either way. allauth only signs the reader in when
+      // the link is opened in the browser session that signed up; otherwise it
+      // answers 401 with no errors, and they sign in themselves.
+      verifyEmail: async (key) => {
+        try {
+          const res = await call("/email/verify", "POST", { key });
+          apply(res);
+          if (res.status === 401 && !res.errors?.length) return { ok: true, signedIn: false };
+          const result = toResult(res);
+          return result.ok ? { ok: true, signedIn: true } : result;
+        } catch {
+          return { ok: false, errors: [{ message: "Could not reach the server." }] };
+        }
+      },
       requestPasswordReset: (email) => run("/password/request", { email }),
       // A successful reset ends the session (allauth answers 401), so treat
       // "no errors" as success here.
@@ -172,7 +185,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       refresh,
     }),
-    [user, isLoaded, run, refresh]
+    [user, isLoaded, run, refresh, apply]
   );
 
   return (

@@ -13,7 +13,7 @@ export default function VerifyEmailPage({
   const key = decodeURIComponent(use(params).key);
   const { verifyEmail } = useSession();
   const router = useRouter();
-  const [state, setState] = useState<"verifying" | "done" | "failed">("verifying");
+  const [state, setState] = useState<"verifying" | "done" | "verified" | "failed">("verifying");
   const [message, setMessage] = useState("");
   const started = useRef(false);
 
@@ -22,10 +22,13 @@ export default function VerifyEmailPage({
     if (started.current) return;
     started.current = true;
     verifyEmail(key).then((result) => {
-      if (result.ok) {
+      if (result.ok && result.signedIn) {
         setState("done");
         // New accounts go to their profile to pick a username.
         setTimeout(() => router.replace("/profile"), 1600);
+      } else if (result.ok) {
+        // Verified, but opened outside the browser that signed up
+        setState("verified");
       } else {
         setState("failed");
         setMessage(result.errors?.[0]?.message ?? "This link is invalid or has expired.");
@@ -44,6 +47,17 @@ export default function VerifyEmailPage({
     return (
       <AuthCard title="Email verified" stamp="VERIFIED">
         <p className={s.notice}>You&apos;re all set. Taking you to your profile…</p>
+      </AuthCard>
+    );
+  }
+  if (state === "verified") {
+    return (
+      <AuthCard
+        title="Email verified"
+        stamp="VERIFIED"
+        footer={<CardLink href="/auth/sign-in">Sign in to your new account</CardLink>}
+      >
+        <p className={s.notice}>Your reader&apos;s card is ready. Sign in to start using it.</p>
       </AuthCard>
     );
   }
