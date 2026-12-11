@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
-import { AuthCard, authStyles as s } from "@/components/auth/AuthCard";
+import { AuthCard, authStyles as s, CardLink } from "@/components/auth/AuthCard";
 import { useSession } from "@/lib/session";
 
 export default function VerifyEmailPage({
@@ -26,7 +25,7 @@ export default function VerifyEmailPage({
       if (result.ok) {
         setState("done");
         // New accounts go to their profile to pick a username.
-        setTimeout(() => router.replace("/profile"), 1200);
+        setTimeout(() => router.replace("/profile"), 1600);
       } else {
         setState("failed");
         setMessage(result.errors?.[0]?.message ?? "This link is invalid or has expired.");
@@ -35,11 +34,15 @@ export default function VerifyEmailPage({
   }, [key, verifyEmail, router]);
 
   if (state === "verifying") {
-    return <AuthCard title="Verifying your email…">{null}</AuthCard>;
+    return (
+      <AuthCard title="Verifying your email…">
+        <p className={s.notice}>Checking your link with the librarian.</p>
+      </AuthCard>
+    );
   }
   if (state === "done") {
     return (
-      <AuthCard title="Email verified">
+      <AuthCard title="Email verified" stamp="VERIFIED">
         <p className={s.notice}>You&apos;re all set. Taking you to your profile…</p>
       </AuthCard>
     );
@@ -47,11 +50,7 @@ export default function VerifyEmailPage({
   return (
     <AuthCard
       title="Couldn't verify email"
-      footer={
-        <Link href="/auth/sign-in" className={s.link}>
-          Go to sign in
-        </Link>
-      }
+      footer={<CardLink href="/auth/sign-in">Go to sign in</CardLink>}
     >
       <div className={s.alert} role="alert">
         {message}

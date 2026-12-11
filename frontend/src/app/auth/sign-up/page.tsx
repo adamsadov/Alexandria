@@ -1,57 +1,71 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
-import { AuthCard, authStyles as s, Field, FormErrors } from "@/components/auth/AuthCard";
+import {
+  AuthCard,
+  authStyles as s,
+  Field,
+  FormErrors,
+  STAMP_HOLD_MS,
+  SubmitButton,
+} from "@/components/auth/AuthCard";
+import { useAuthDraft } from "@/components/auth/AuthStage";
 import { AuthError, useSession } from "@/lib/session";
+
+type Phase = "idle" | "submitting" | "admitted";
 
 export default function SignUpPage() {
   const router = useRouter();
   const { signup, isAuthenticated, isLoaded } = useSession();
+  const { email, setEmail } = useAuthDraft();
 
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<AuthError[]>([]);
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [shake, setShake] = useState(0);
 
   useEffect(() => {
-    if (isLoaded && isAuthenticated) router.replace("/discovery");
-  }, [isLoaded, isAuthenticated, router]);
+    if (phase === "idle" && isLoaded && isAuthenticated) router.replace("/discovery");
+  }, [phase, isLoaded, isAuthenticated, router]);
+
+  function fail(list: AuthError[]) {
+    setErrors(list);
+    setShake((n) => n + 1);
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (password !== confirm) {
-      setErrors([{ message: "Passwords don't match.", param: "confirm" }]);
+      fail([{ message: "The two passwords don't match.", param: "confirm" }]);
       return;
     }
-    setSubmitting(true);
+    setPhase("submitting");
     setErrors([]);
     const result = await signup(email, password);
-    setSubmitting(false);
     if (result.ok) {
       // Email verification is turned off: the user is already signed in.
-      router.replace("/profile");
-    } else if (result.pendingEmailVerification) {
-      setSentTo(email);
-    } else {
-      setErrors(result.errors);
+      setPhase("admitted");
+      setTimeout(() => router.replace("/profile"), STAMP_HOLD_MS);
+      return;
     }
+    setPhase("idle");
+    if (result.pendingEmailVerification) setSentTo(email);
+    else fail(result.errors);
   }
 
   if (sentTo) {
     return (
-      <AuthCard title="Check your email">
+      <AuthCard title="Check your email" stamp="SENT">
         <p className={s.notice}>
-          We sent a verification link to <strong>{sentTo}</strong>. Open it to
-          finish creating your account.
+          We sent a verification link to <strong>{sentTo}</strong>. Open it to finish
+          making your reader&apos;s card.
         </p>
         {process.env.NODE_ENV !== "production" && (
-          <p className={s.footer}>
-            Local development: the email is printed in the Django server&apos;s
-            terminal.
+          <p className={s.hint}>
+            Local development: the email is printed in the Django server&apos;s terminal.
           </p>
         )}
       </AuthCard>
@@ -60,28 +74,22 @@ export default function SignUpPage() {
 
   return (
     <AuthCard
-      title="Create your account"
+      title="Join the library"
       subtitle="Track your reading, join book clubs, and share reviews."
-      footer={
-        <>
-          Already have an account?{" "}
-          <Link href="/auth/sign-in" className={s.link}>
-            Sign in
-          </Link>
-        </>
-      }
+      stamp={phase === "admitted" ? "ADMITTED" : undefined}
+      shake={shake}
     >
       <form className={s.form} onSubmit={onSubmit} noValidate>
         <FormErrors errors={errors} />
         <Field label="Email" name="email" type="email" value={email} onChange={setEmail}
-          errors={errors} autoComplete="email" autoFocus />
+          errors={errors} autoComplete="email" autoFocus={!email} />
         <Field label="Password" name="password" type="password" value={password}
-          onChange={setPassword} errors={errors} autoComplete="new-password" />
+          onChange={setPassword} errors={errors} autoComplete="new-password" autoFocus={!!email} />
         <Field label="Confirm password" name="confirm" type="password" value={confirm}
           onChange={setConfirm} errors={errors} autoComplete="new-password" />
-        <button type="submit" className={s.button} disabled={submitting}>
-          {submitting ? "Creating account…" : "Create account"}
-        </button>
+        <SubmitButton busy={phase === "submitting"} done={phase === "admitted"} busyLabel="Making your card">
+          {phase === "admitted" ? "Welcome to Alexandria" : "Create account"}
+        </SubmitButton>
       </form>
     </AuthCard>
   );

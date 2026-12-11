@@ -1,0 +1,236 @@
+/* The /auth frame: engraving panel on the left, the reader's card on the right. */
+
+.stage {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: calc(100vh - var(--nav-h, 72px));
+  min-height: calc(100dvh - var(--nav-h, 72px));
+  background: var(--ax-paper);
+}
+
+/* ---------- The panel ---------- */
+
+.panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  background: var(--ax-deep);
+  color: var(--ax-deep-ink);
+}
+
+.art {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 60% 40%;
+  mix-blend-mode: luminosity;
+  opacity: 0.42;
+  animation: settle 2400ms var(--ease) both;
+}
+
+/* Darken towards the words so they always read */
+.panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to top, var(--ax-deep) 8%, color-mix(in srgb, var(--ax-deep) 55%, transparent) 55%, color-mix(in srgb, var(--ax-deep) 20%, transparent)),
+    linear-gradient(to left, color-mix(in srgb, var(--ax-deep) 70%, transparent), transparent 40%);
+}
+
+.panelText {
+  width: 100%;
+  max-width: 560px;
+  padding: clamp(32px, 6vw, 72px);
+}
+
+.panelTitle {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 4.6vw, 4.2rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--ax-deep-ink);
+}
+
+/* Each word comes up out of the line, one after another */
+.word {
+  display: inline-block;
+  white-space: pre;
+  animation: wordUp 760ms var(--ease) both;
+  animation-delay: calc(var(--i) * 70ms + 80ms);
+}
+
+.panelBody {
+  max-width: 40ch;
+  margin: 20px 0 0;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--ax-deep-muted);
+  animation: fadeUp 700ms var(--ease) 360ms both;
+}
+
+/* ---------- The desk (form side) ---------- */
+
+.desk {
+  display: grid;
+  place-items: center;
+  padding: clamp(32px, 5vw, 64px) clamp(20px, 4vw, 48px);
+}
+
+.column {
+  width: 100%;
+  max-width: 440px;
+}
+
+/* Sign in / Create account: one pill that slides between the two */
+.switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 18px;
+  padding: 4px;
+  border: 1px solid var(--ax-line);
+  border-radius: 999px;
+  background: var(--ax-surface);
+}
+
+.pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: var(--ax-paper-raised);
+  box-shadow: 0 1px 2px rgba(28, 42, 34, 0.12), 0 4px 10px -4px rgba(28, 42, 34, 0.2);
+  transition: transform 520ms var(--ease);
+}
+
+.switch[data-mode="sign-up"] .pill {
+  transform: translateX(100%);
+}
+
+.tab {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--ax-muted);
+  text-decoration: none;
+  transition: color 300ms var(--ease);
+}
+
+.tab:hover {
+  color: var(--ax-ink);
+}
+
+.tab[aria-current="page"] {
+  color: var(--ax-ink);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+/* The page's card changes in place when the route does */
+.swap {
+  animation: swapIn 560ms var(--ease) both;
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes settle {
+  from {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+}
+
+@keyframes wordUp {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+    filter: blur(6px);
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes swapIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+}
+
+/* ---------- Tablets and phones: the panel becomes a band above the card ---------- */
+
+@media (max-width: 860px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .panel {
+    min-height: 240px;
+  }
+
+  .panelText {
+    padding: 32px 20px 72px;
+  }
+
+  .panelTitle {
+    font-size: clamp(2rem, 8vw, 2.8rem);
+  }
+
+  .panelBody {
+    margin-top: 12px;
+    font-size: 0.98rem;
+  }
+
+  .desk {
+    place-items: start center;
+    padding: 0 16px 48px;
+  }
+
+  /* The card overlaps the band */
+  .column {
+    margin-top: -48px;
+    position: relative;
+  }
+
+  .switch {
+    box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art,
+  .word,
+  .panelBody,
+  .swap {
+    animation: none;
+  }
+
+  .pill,
+  .tab {
+    transition: none;
+  }
+}
