@@ -20,7 +20,7 @@
  */
 import Image from "next/image";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Lock, Pencil, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock, Pencil, Plus, X } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
 import { BookPeek } from "@/components/books/BookPeek";
@@ -362,15 +362,20 @@ function ShelfRow({
 }) {
   const labelId = useId();
   const row = useRef<HTMLUListElement>(null);
-  const [overflow, setOverflow] = useState(false);
+  // Which ways there are more books than fit: shows that end's arrow and fades that edge
+  const [more, setMore] = useState({ back: false, forward: false });
   const note = isOwnShelf(shelf) ? shelf.shelf_desc : KEPT_NOTES[shelf.shelf_type];
   const count = shelf.books.length;
+  const firstKey = shelf.books[0]?.key;
 
-  // Fade the far edge only when there are more books than fit
   useEffect(() => {
     const el = row.current;
     if (!el) return;
-    const check = () => setOverflow(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+    const check = () => {
+      const back = el.scrollLeft > 4;
+      const forward = el.scrollWidth - el.clientWidth - el.scrollLeft > 4;
+      setMore((m) => (m.back === back && m.forward === forward ? m : { back, forward }));
+    };
     check();
     const observer = new ResizeObserver(check);
     observer.observe(el);
@@ -380,6 +385,23 @@ function ShelfRow({
       el.removeEventListener("scroll", check);
     };
   }, [count]);
+
+  // A book added at the front: bring the start of the shelf back into view
+  const lastFirst = useRef(firstKey);
+  useEffect(() => {
+    if (firstKey && lastFirst.current && firstKey !== lastFirst.current) {
+      row.current?.scrollTo({ left: 0, behavior: "smooth" });
+    }
+    lastFirst.current = firstKey;
+  }, [firstKey]);
+
+  /** Slide the shelf along by most of its width */
+  const slide = (direction: 1 | -1) => {
+    const el = row.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: reduce ? "auto" : "smooth" });
+  };
 
   return (
     <section
@@ -391,29 +413,33 @@ function ShelfRow({
       data-fresh={fresh || undefined}
     >
       <div className={styles.shelfInner}>
-        <div className={styles.nook} data-overflow={overflow || undefined}>
+        <div className={styles.nook} data-back={more.back || undefined} data-forward={more.forward || undefined}>
           {count ? (
-            <ul className={styles.row} ref={row} aria-label={`Books on ${shelf.name}`}>
-              {shelf.books.map((book, i) => (
-                <li
-                  key={book.key}
-                  className={styles.slot}
-                  style={{ "--i": Math.min(i, 12) } as React.CSSProperties}
-                  data-leaving={leavingBooks.includes(book.key) || undefined}
-                >
-                  <ShelfBook book={book} peek={peek} caption={false} priority={index < 2 && i < 6} />
-                  <button
-                    type="button"
-                    className={styles.remove}
-                    onClick={() => onRemove(book)}
-                    aria-label={`Take ${book.title} off ${shelf.name}`}
-                    title="Take off this shelf"
+            <>
+              <ShelfArrow direction={-1} visible={more.back} label={`Earlier books on ${shelf.name}`} onSlide={slide} />
+              <ShelfArrow direction={1} visible={more.forward} label={`More books on ${shelf.name}`} onSlide={slide} />
+              <ul className={styles.row} ref={row} aria-label={`Books on ${shelf.name}`}>
+                {shelf.books.map((book, i) => (
+                  <li
+                    key={book.key}
+                    className={styles.slot}
+                    style={{ "--i": Math.min(i, 12) } as React.CSSProperties}
+                    data-leaving={leavingBooks.includes(book.key) || undefined}
                   >
-                    <X aria-hidden />
-                  </button>
-                </li>
-              ))}
-            </ul>
+                    <ShelfBook book={book} peek={peek} caption={false} priority={index < 2 && i < 6} />
+                    <button
+                      type="button"
+                      className={styles.remove}
+                      onClick={() => onRemove(book)}
+                      aria-label={`Take ${book.title} off ${shelf.name}`}
+                      title="Take off this shelf"
+                    >
+                      <X aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
           ) : (
             <div className={styles.empty}>
               <Cobweb />
@@ -450,6 +476,33 @@ function ShelfRow({
         </div>
       </div>
     </section>
+  );
+}
+
+/** An arrow at one end of a shelf that slides it along; only there when there are more books that way */
+function ShelfArrow({
+  direction,
+  visible,
+  label,
+  onSlide,
+}: {
+  direction: 1 | -1;
+  visible: boolean;
+  label: string;
+  onSlide: (direction: 1 | -1) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`${styles.arrow} ${direction < 0 ? styles.arrowBack : styles.arrowForward}`}
+      data-visible={visible || undefined}
+      onClick={() => onSlide(direction)}
+      aria-label={label}
+      aria-hidden={!visible}
+      tabIndex={visible ? 0 : -1}
+    >
+      {direction < 0 ? <ChevronLeft aria-hidden /> : <ChevronRight aria-hidden />}
+    </button>
   );
 }
 
