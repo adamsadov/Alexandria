@@ -79,6 +79,14 @@ class BookClubSerializer(serializers.ModelSerializer):
         return super().update(instance, validated_data)
 
 
+class BookClubListSerializer(BookClubSerializer):
+    """A club in the clubs list: its basics plus the book it's reading (cover, authors)."""
+    book_details = ClubBookSerializer(source="book", read_only=True, allow_null=True)
+
+    class Meta(BookClubSerializer.Meta):
+        fields = BookClubSerializer.Meta.fields + ["book_details"]
+
+
 class ClubSummarySerializer(serializers.ModelSerializer):
     """A club in a list of clubs reading a book."""
     description = serializers.CharField(source="club_desc")
@@ -179,6 +187,8 @@ class BookClubDetailSerializer(serializers.ModelSerializer):
     reading_schedules = serializers.SerializerMethodField()
     is_user_member = serializers.SerializerMethodField()
     member_count = serializers.SerializerMethodField()
+    viewer_is_admin = serializers.SerializerMethodField()
+    viewer_page = serializers.SerializerMethodField()
 
     class Meta:
         model = BookClub
@@ -186,8 +196,28 @@ class BookClubDetailSerializer(serializers.ModelSerializer):
             "id", "name", "club_desc", "is_private", "book", "about_content",
             "members", "recent_posts", "book_details", "reading_history",
             "announcements", "reading_schedules", "is_user_member", "member_count",
-            "created_on", "club_image",
+            "created_on", "club_image", "viewer_is_admin", "viewer_page",
         ]
+
+    def _viewer_membership(self, obj):
+        request = self.context.get("request")
+        if not (request and request.user.is_authenticated):
+            return None
+        return obj.clubmember_set.filter(user=request.user).first()
+
+    def get_viewer_is_admin(self, obj) -> bool:
+        """Whether you run this club (can edit it, set the book and schedule)"""
+        if hasattr(obj, "viewer_is_admin"):
+            return obj.viewer_is_admin
+        member = self._viewer_membership(obj)
+        return bool(member and member.is_admin)
+
+    def get_viewer_page(self, obj) -> int | None:
+        """The page you're on in the club's book; null if you're not a member"""
+        if hasattr(obj, "viewer_page"):
+            return obj.viewer_page
+        member = self._viewer_membership(obj)
+        return member.current_page if member else None
 
     @extend_schema_field(ClubMemberSerializer(many=True))
     def get_members(self, obj):

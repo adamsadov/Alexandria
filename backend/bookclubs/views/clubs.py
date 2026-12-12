@@ -23,12 +23,13 @@ from ..queries import club_detail_queryset, club_list_queryset, history_queryset
 from ..serializers import (
     BookClubDetailSerializer, BookClubHistorySerializer, BookClubSerializer, ClubBookSerializer,
     ClubSummarySerializer,
+    BookClubListSerializer,
 )
 
 
 class BookClubListView(generics.ListAPIView):
     """Public clubs and the private clubs you belong to."""
-    serializer_class = BookClubSerializer
+    serializer_class = BookClubListSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):

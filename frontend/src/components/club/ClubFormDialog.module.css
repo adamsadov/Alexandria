@@ -1,0 +1,153 @@
+/* New club dialog: the shelf dialog's frame (ShelfFormDialog.module.css), a little wider, with a crest picker. */
+
+.dialog {
+  width: min(560px, calc(100vw - 24px));
+}
+
+.identity {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.identityFields {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.crestPick {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding-top: 26px;
+}
+
+/* The club's picture, worn as a crest: a rounded seal with a brass rim */
+.crest {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px dashed color-mix(in srgb, var(--ax-brass) 70%, transparent);
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--ax-accent) 8%, var(--ax-paper));
+  color: var(--ax-accent);
+  cursor: pointer;
+  transition: border-color 200ms ease, transform 260ms var(--spring), box-shadow 260ms var(--ease);
+}
+
+.crest:has(img) {
+  border-style: solid;
+  border-color: var(--ax-brass);
+}
+
+.crest:hover:not(:disabled) {
+  transform: translateY(-2px) rotate(-2deg);
+  box-shadow: 0 14px 26px -16px rgba(16, 28, 21, 0.55);
+}
+
+.crest:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 3px;
+}
+
+.crest img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: crest-in 420ms var(--ease) both;
+}
+
+.monogram {
+  display: grid;
+  place-items: center;
+  font-family: var(--ax-font-display);
+  font-size: 2.1rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--ax-accent);
+}
+
+.dialog .monogram svg {
+  width: 28px;
+  height: 28px;
+  color: var(--ax-accent);
+}
+
+.crestHint {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 4px 0 5px;
+  background: color-mix(in srgb, var(--ax-deep) 78%, transparent);
+  color: var(--ax-deep-ink);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  transform: translateY(100%);
+  transition: transform 220ms var(--ease);
+}
+
+.crest:hover .crestHint,
+.crest:focus-visible .crestHint {
+  transform: translateY(0);
+}
+
+.crestClear {
+  border: 0;
+  background: none;
+  padding: 2px 6px;
+  color: var(--ax-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.crestClear:hover {
+  color: var(--ax-ink);
+}
+
+.file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes crest-in {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+@media (max-width: 520px) {
+  .identity {
+    grid-template-columns: 1fr;
+  }
+
+  .crestPick {
+    justify-items: start;
+    padding-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crest,
+  .crest img,
+  .crestHint {
+    transition: none;
+    animation: none;
+  }
+}
