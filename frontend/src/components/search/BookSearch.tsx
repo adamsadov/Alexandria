@@ -25,8 +25,8 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, Loader2, Search, User, X } from "lucide-react";
-import { authorPhoto, isBlankPortrait } from "@/lib/portraits";
+import { BookOpen, Loader2, Search, X } from "lucide-react";
+import { authorPhoto, initials, isBlankPortrait } from "@/lib/portraits";
 import { AuthorResult, BookResult, searchCatalog } from "@/lib/search";
 import styles from "./BookSearch.module.css";
 
@@ -372,7 +372,7 @@ export function BookSearch({
                   return (
                     <Row key={`a-${a.author_id}`} heading={heading}>
                       <li {...props}>
-                        <AuthorAvatar url={a.author_image} />
+                        <AuthorAvatar url={a.author_image} name={a.name} />
                         <span className={styles.meta}>
                           <span className={styles.title}>{highlight(a.name, q)}</span>
                           <span className={styles.authors}>Author</span>
@@ -505,12 +505,12 @@ function cx(...names: (string | false | null | undefined)[]) {
   return names.filter(Boolean).join(" ");
 }
 
-/** The author's photo in a result row, or the person icon when there isn't a real one */
-function AuthorAvatar({ url }: { url: string | null }) {
+/** The author's photo in a result row, or their initials when there isn't a real one (as on the search page) */
+function AuthorAvatar({ url, name }: { url: string | null; name: string }) {
   const [failed, setFailed] = useState(false);
   const photo = failed ? null : authorPhoto(url);
   return (
-    <span className={styles.avatar}>
+    <span className={styles.avatar} data-initials={!photo || undefined}>
       {photo ? (
         // eslint-disable-next-line @next/next/no-img-element -- portraits come from many hosts
         <img
@@ -521,7 +521,9 @@ function AuthorAvatar({ url }: { url: string | null }) {
           onError={() => setFailed(true)}
         />
       ) : (
-        <User aria-hidden />
+        <span className={styles.initials} aria-hidden>
+          {initials(name)}
+        </span>
       )}
     </span>
   );

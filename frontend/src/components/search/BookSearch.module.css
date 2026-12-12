@@ -401,10 +401,18 @@
   color: var(--s-muted);
 }
 
-.root .avatar svg {
-  color: inherit;
-  width: 18px;
-  height: 18px;
+/* No photo: the author's initials in gold on green, like the search page's medallions */
+.avatar[data-initials] {
+  background: var(--ax-deep);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ax-brass) 70%, transparent);
+}
+
+.initials {
+  font-family: var(--ax-font-display);
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--ax-gold);
 }
 
 .meta {
