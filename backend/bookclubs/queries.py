@@ -2,7 +2,7 @@
 Querysets for the club endpoints, loaded so the query count stays fixed no
 matter how many clubs, members, posts or books there are.
 """
-from django.db.models import Count, Exists, OuterRef, Prefetch, Value
+from django.db.models import Count, Exists, IntegerField, OuterRef, Prefetch, Subquery, Value
 
 from library.models import (
     Announcement, BookClubHistory, ClubMember, Post, PostComment, ReadingSchedule,
@@ -25,14 +25,21 @@ def posts_queryset(posts=None):
 
 
 def club_list_queryset(clubs, user):
-    return with_counts(clubs, user).select_related("book")
+    # The book with its cover and authors, for BookClubListSerializer: one query for all clubs
+    return with_counts(clubs, user).prefetch_related(Prefetch("book", queryset=books_with_details()))
 
 
 def club_detail_queryset(clubs, user):
     # Only what the club page shows: sliced prefetches (one query each) rather
     # than every member and post of a big club. Sliced prefetches need to_attr;
     # BookClubDetailSerializer reads these attributes.
-    return with_counts(clubs, user).prefetch_related(
+    if user.is_authenticated:
+        mine = ClubMember.objects.filter(club=OuterRef("pk"), user=user)
+        viewer = {"viewer_is_admin": Exists(mine.filter(is_admin=True)),
+                  "viewer_page": Subquery(mine.values("current_page")[:1])}
+    else:
+        viewer = {"viewer_is_admin": Value(False), "viewer_page": Value(None, output_field=IntegerField())}
+    return with_counts(clubs, user).annotate(**viewer).prefetch_related(
         Prefetch("book", queryset=books_with_details()),
         Prefetch("clubmember_set", queryset=ClubMember.objects.select_related("user").order_by("id")[:5],
                  to_attr="first_members"),

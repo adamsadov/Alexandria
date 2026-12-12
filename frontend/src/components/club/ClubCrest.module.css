@@ -1,0 +1,28 @@
+.crest {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  overflow: hidden;
+  border: 1.5px solid var(--ax-brass);
+  border-radius: calc(var(--size) * 0.28);
+  background: var(--ax-deep);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ax-deep) 70%, transparent),
+    0 6px 14px -8px rgba(16, 28, 21, 0.6);
+}
+
+.crest img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.monogram {
+  font-family: var(--ax-font-display);
+  font-size: calc(var(--size) * 0.4);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  color: var(--ax-gold);
+}

@@ -242,7 +242,24 @@ export function ShelfFormDialog({
  * snaps the shackle shut (and the lock gives a little clack); sliding it back
  * lifts the shackle open again.
  */
-function PrivacySwitch({ value, onChange }: { value: boolean; onChange: (value: boolean) => void }) {
+const SHELF_PRIVACY = {
+  label: "Keep this shelf private",
+  public: "Public shelf",
+  private: "Private shelf",
+  publicHint: "Anyone can see it on your profile.",
+  privateHint: "Only you can see it. What are you hiding?",
+};
+
+export function PrivacySwitch({
+  value,
+  onChange,
+  copy = SHELF_PRIVACY,
+}: {
+  value: boolean;
+  onChange: (value: boolean) => void;
+  /** The switch's name, the two states and their hints */
+  copy?: typeof SHELF_PRIVACY;
+}) {
   const id = useId();
   return (
     <div className={styles.privacy}>
@@ -250,7 +267,7 @@ function PrivacySwitch({ value, onChange }: { value: boolean; onChange: (value: 
         type="button"
         role="switch"
         aria-checked={value}
-        aria-label="Keep this shelf private"
+        aria-label={copy.label}
         aria-describedby={`${id}-hint`}
         className={styles.switch}
         data-on={value || undefined}
@@ -268,14 +285,14 @@ function PrivacySwitch({ value, onChange }: { value: boolean; onChange: (value: 
         {/* The words swap with the switch; the switch has its own steady name */}
         <span className={styles.privacyLabel} aria-hidden>
           <span className={styles.swap} data-show={!value || undefined}>
-            Public shelf
+            {copy.public}
           </span>
           <span className={styles.swap} data-show={value || undefined}>
-            Private shelf
+            {copy.private}
           </span>
         </span>
         <span id={`${id}-hint`} className={styles.privacyHint}>
-          {value ? "Only you can see it. What are you hiding?" : "Anyone can see it on your profile."}
+          {value ? copy.privateHint : copy.publicHint}
         </span>
       </div>
     </div>

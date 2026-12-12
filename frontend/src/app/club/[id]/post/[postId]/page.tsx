@@ -8,12 +8,22 @@ import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/session";
 import { CommentsSection } from "@/components/club/comments/CommentSection";
 import { apiFetch } from "@/lib/api";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import bridge from "@/components/club/page/ClubPage.module.css";
 
-export default function PostDetailPage({
-  params,
-}: {
-  params: { clubId: string; postId: string };
-}) {
+export default function PostDetailPage({ params }: { params: Promise<{ id: string; postId: string }> }) {
+  return (
+    <>
+      <SiteHeader />
+      {/* The club page's palette for the post (still the old Tailwind markup inside) */}
+      <div className={`${bridge.page} ${bridge.panel}`} id="content" style={{ paddingTop: 0 }}>
+        <PostDetail params={params} />
+      </div>
+    </>
+  );
+}
+
+function PostDetail({ params }: { params: Promise<{ id: string; postId: string }> }) {
   const unwrappedParams = React.use(params);
   const clubId = unwrappedParams.id;
   const postId = unwrappedParams.postId;

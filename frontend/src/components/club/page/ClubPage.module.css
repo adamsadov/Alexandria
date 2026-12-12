@@ -1,0 +1,758 @@
+/* /club/[id]: green band with the club's crest, the book on a lectern card, then tabs. */
+
+.page {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --width: min(1180px, 100%);
+  --gutter: clamp(16px, 4vw, 48px);
+  min-height: calc(100vh - var(--nav-h, 72px));
+  background: var(--ax-paper);
+  color: var(--ax-ink);
+  font-family: var(--ax-font-text);
+}
+
+/* ---------------------------------------------------------------- band */
+
+.band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ax-deep);
+  color: var(--ax-deep-ink);
+}
+
+.bandArt {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 50% 40%;
+  mix-blend-mode: luminosity;
+  opacity: 0.32;
+  animation: settle 1600ms var(--ease) both;
+}
+
+/* A club's own picture: soft and washed out, so any photo sits quietly behind the name */
+.bandArt[data-own] {
+  filter: blur(18px) saturate(0.6);
+  transform: scale(1.15);
+  opacity: 0.42;
+  animation: none;
+}
+
+.band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to right, var(--ax-deep) 10%, color-mix(in srgb, var(--ax-deep) 45%, transparent) 75%),
+    linear-gradient(to top, var(--ax-deep) 8%, transparent 80%);
+}
+
+.bandInner {
+  width: var(--width);
+  margin: 0 auto;
+  padding: clamp(22px, 3vw, 32px) var(--gutter) clamp(88px, 10vw, 112px);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: -4px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 999px;
+  color: var(--ax-deep-muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: color 180ms ease, background 180ms ease;
+}
+
+.page .back svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+  transition: transform 260ms var(--ease);
+}
+
+.back:hover {
+  color: var(--ax-deep-ink);
+  background: rgba(242, 232, 213, 0.07);
+}
+
+.back:hover svg {
+  transform: translateX(-3px);
+}
+
+.back:focus-visible {
+  outline: 2px solid var(--ax-gold);
+  outline-offset: 2px;
+}
+
+.identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(18px, 2.4vw, 28px);
+  align-items: start;
+  margin-top: clamp(28px, 4vw, 44px);
+}
+
+.crest {
+  animation: stamp 700ms var(--spring) 80ms both;
+}
+
+.titles {
+  min-width: 0;
+}
+
+.band .title {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(2.3rem, 5vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--ax-deep-ink);
+  text-wrap: balance;
+  animation: rise 700ms var(--ease) 60ms both;
+}
+
+.desc {
+  margin: 12px 0 0;
+  max-width: 62ch;
+  color: color-mix(in srgb, var(--ax-deep-ink) 82%, transparent);
+  font-size: 1.05rem;
+  line-height: 1.55;
+  animation: rise 700ms var(--ease) 140ms both;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 16px 0 0;
+  color: var(--ax-deep-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  animation: rise 700ms var(--ease) 200ms both;
+}
+
+.meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.meta span + span::before {
+  content: "";
+  width: 3px;
+  height: 3px;
+  margin-right: 11px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ax-gold) 60%, transparent);
+}
+
+.page .meta svg {
+  width: 15px;
+  height: 15px;
+  color: var(--ax-gold);
+}
+
+/* ---------------------------------------------------------------- actions */
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: rise 700ms var(--ease) 240ms both;
+}
+
+.join,
+.ghost,
+.danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 200ms var(--ease), background 200ms ease, border-color 200ms ease, box-shadow 240ms var(--ease);
+}
+
+.join {
+  padding-left: 16px;
+  background: var(--ax-gold);
+  color: var(--ax-deep);
+  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.7);
+}
+
+.page .join svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ax-deep);
+  transition: transform 420ms var(--spring);
+}
+
+.join:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.join:hover:not(:disabled) svg {
+  transform: rotate(90deg);
+}
+
+.ghost {
+  border-color: rgba(242, 232, 213, 0.22);
+  background: rgba(242, 232, 213, 0.04);
+  color: var(--ax-deep-ink);
+}
+
+.page .ghost svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ax-deep-muted);
+}
+
+.ghost:hover:not(:disabled) {
+  border-color: rgba(242, 232, 213, 0.4);
+  background: rgba(242, 232, 213, 0.09);
+}
+
+.danger {
+  background: #b4483a;
+  color: #fff6ec;
+}
+
+.danger:hover:not(:disabled) {
+  background: #9d3c30;
+}
+
+.join:active:not(:disabled),
+.ghost:active:not(:disabled),
+.danger:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.join:disabled,
+.ghost:disabled,
+.danger:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.join:focus-visible,
+.ghost:focus-visible,
+.danger:focus-visible,
+.iconButton:focus-visible {
+  outline: 2px solid var(--ax-gold);
+  outline-offset: 3px;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  max-width: 360px;
+  animation: rise 320ms var(--ease) both;
+}
+
+.confirmText {
+  flex-basis: 100%;
+  color: var(--ax-deep-ink);
+  font-size: 0.92rem;
+  text-align: right;
+}
+
+.iconButton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(242, 232, 213, 0.22);
+  border-radius: 999px;
+  background: rgba(242, 232, 213, 0.04);
+  cursor: pointer;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+
+.iconButton:hover {
+  border-color: rgba(242, 232, 213, 0.4);
+  background: rgba(242, 232, 213, 0.09);
+}
+
+.page .iconButton svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ax-deep-ink);
+}
+
+.page .iconButton[data-done] svg {
+  color: var(--ax-gold);
+  animation: pop 420ms var(--spring) both;
+}
+
+.tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--ax-paper-raised);
+  color: var(--ax-ink);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -4px);
+  transition: opacity 160ms ease, transform 200ms var(--ease);
+}
+
+.iconButton:hover .tip,
+.iconButton:focus-visible .tip,
+.iconButton[data-done] .tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.alert {
+  margin: 20px 0 0;
+  padding: 10px 14px;
+  max-width: 62ch;
+  border: 1px solid rgba(236, 160, 140, 0.4);
+  border-radius: 10px;
+  background: rgba(180, 72, 58, 0.18);
+  color: var(--ax-deep-ink);
+  font-size: 0.92rem;
+}
+
+/* ---------------------------------------------------------------- lectern */
+
+.body {
+  width: var(--width);
+  margin: 0 auto;
+  padding: 0 var(--gutter) 112px;
+}
+
+/* The club's book, on a card that sits over the band's lower edge */
+.lectern {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(200px, 280px);
+  gap: clamp(18px, 2.4vw, 30px);
+  align-items: center;
+  margin-top: calc(clamp(56px, 7vw, 72px) * -1);
+  padding: clamp(18px, 2.2vw, 24px) clamp(20px, 2.6vw, 30px);
+  border: 1px solid var(--ax-line);
+  border-radius: 16px;
+  background: var(--ax-paper-raised);
+  box-shadow: 0 26px 50px -30px rgba(16, 28, 21, 0.55);
+  animation: rise 760ms var(--ease) 280ms both;
+}
+
+.lectern[data-empty] {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.lecternCover {
+  display: block;
+  width: clamp(76px, 7.5vw, 96px);
+  margin-top: calc(clamp(30px, 4vw, 44px) * -1);
+  border-radius: 4px;
+  transform-origin: 30% 100%;
+  transition: transform 420ms var(--spring);
+}
+
+.lecternCover:hover {
+  transform: rotate(-3deg) translateY(-4px);
+}
+
+.lecternCover:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 4px;
+}
+
+.noBook {
+  display: block;
+  width: 64px;
+  aspect-ratio: 2 / 3;
+  border: 1.5px dashed color-mix(in srgb, var(--ax-brass) 60%, transparent);
+  border-radius: 3px 6px 6px 3px;
+}
+
+.lecternText {
+  min-width: 0;
+}
+
+.page .lecternTitle {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(1.5rem, 2.4vw, 1.9rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--ax-ink);
+}
+
+.lecternTitle a {
+  color: inherit;
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 320ms var(--ease);
+}
+
+.lecternTitle a:hover {
+  background-size: 100% 1px;
+}
+
+.lecternBy {
+  margin: 4px 0 0;
+  color: var(--ax-muted);
+}
+
+.lecternNote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 10px 0 0;
+  color: var(--ax-ink);
+  font-size: 0.92rem;
+}
+
+.lectern[data-empty] .lecternNote {
+  color: var(--ax-muted);
+}
+
+.progress {
+  display: grid;
+  gap: 8px;
+}
+
+.track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ax-accent) 12%, var(--ax-surface));
+}
+
+.track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(to right, var(--ax-accent), color-mix(in srgb, var(--ax-accent) 70%, var(--ax-gold)));
+  transform-origin: left;
+  animation: fill 1100ms var(--ease) 500ms both;
+}
+
+.progressText {
+  margin: 0;
+  color: var(--ax-muted);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.progressText strong {
+  color: var(--ax-ink);
+  font-weight: 500;
+}
+
+/* ---------------------------------------------------------------- tabs */
+
+.tabs {
+  margin-top: clamp(36px, 4.5vw, 52px);
+}
+
+/* globals and the ui/tabs defaults paint a grey pill; this is a row of words over a rule */
+.page .tabList {
+  display: flex;
+  justify-content: flex-start;
+  gap: clamp(6px, 1.6vw, 22px);
+  width: 100%;
+  height: auto;
+  padding: 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--ax-line);
+  border-radius: 0;
+  background: none;
+  scrollbar-width: none;
+}
+
+.page .tabList::-webkit-scrollbar {
+  display: none;
+}
+
+.page .tab {
+  position: relative;
+  flex: none;
+  padding: 12px 4px 14px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ax-muted);
+  font-family: var(--ax-font-display);
+  font-size: 1.22rem;
+  font-weight: 400;
+  transition: color 180ms ease;
+}
+
+.page .tab::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ax-accent);
+  transform: scaleX(0);
+  transition: transform 320ms var(--ease);
+}
+
+.page .tab:hover {
+  color: var(--ax-ink);
+}
+
+.page .tab[data-state="active"] {
+  background: none;
+  box-shadow: none;
+  color: var(--ax-ink);
+}
+
+.page .tab[data-state="active"]::after {
+  transform: scaleX(1);
+}
+
+.page .tab:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: -2px;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.panel {
+  padding-top: clamp(24px, 3vw, 32px);
+}
+
+.content {
+  margin-top: 0;
+  animation: rise 420ms var(--ease) both;
+}
+
+.content:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/*
+ * The existing tab components (Tailwind, amber) dressed in the palette until
+ * their own rebuilds. Two classes beat globals.css's single-class mappings.
+ */
+.panel :global(.bg-white),
+.panel :global(.bg-amber-50),
+.panel :global(.bg-amber-50\/50) {
+  background-color: var(--ax-paper-raised);
+}
+
+.panel :global(.bg-amber-100),
+.panel :global(.bg-amber-200),
+.panel :global(.bg-gray-200) {
+  background-color: color-mix(in srgb, var(--ax-accent) 10%, var(--ax-surface));
+}
+
+.panel :global(.text-amber-900),
+.panel :global(.text-gray-900),
+.panel :global(.text-gray-800),
+.panel :global(.text-amber-800) {
+  color: var(--ax-ink);
+}
+
+.panel :global(.text-amber-700),
+.panel :global(.text-amber-600),
+.panel :global(.text-amber-400),
+.panel :global(.text-gray-600),
+.panel :global(.text-gray-500) {
+  color: var(--ax-muted);
+}
+
+.panel :global(.border-amber-100),
+.panel :global(.border-amber-200),
+.panel :global(.border-amber-300),
+.panel :global(.border-amber-400),
+.panel :global(.border) {
+  border-color: var(--ax-line);
+}
+
+.panel :global(.rounded-lg) {
+  border-radius: 14px;
+}
+
+.panel :global(.bg-amber-800),
+.panel :global(.bg-amber-700),
+.panel :global(.bg-amber-600) {
+  border-color: transparent;
+  background-color: var(--ax-accent);
+  color: var(--ax-accent-ink);
+}
+
+.panel :global(.hover\:bg-amber-700:hover),
+.panel :global(.hover\:bg-amber-800:hover),
+.panel :global(.hover\:bg-amber-900:hover) {
+  background-color: var(--ax-accent-hover);
+}
+
+.panel :global(.hover\:bg-amber-50:hover),
+.panel :global(.hover\:bg-amber-100:hover) {
+  background-color: color-mix(in srgb, var(--ax-accent) 8%, var(--ax-paper-raised));
+}
+
+.panel :global(.text-amber-50),
+.panel :global(.text-white) {
+  color: var(--ax-accent-ink);
+}
+
+.panel :global(.bg-amber-800) svg,
+.panel :global(.bg-amber-700) svg,
+.panel :global(.bg-amber-600) svg {
+  color: var(--ax-accent-ink);
+}
+
+.panel svg {
+  color: var(--ax-muted);
+}
+
+.panel :global(.font-serif),
+.panel h2,
+.panel h3 {
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--ax-ink);
+}
+
+.panel h2 {
+  font-size: 1.7rem;
+}
+
+.panel :global(.ring-amber-600),
+.panel :global(.focus\:ring-amber-600:focus) {
+  --tw-ring-color: var(--ax-accent);
+}
+
+.panel input,
+.panel textarea,
+.panel select {
+  border-color: var(--ax-line);
+  background-color: var(--ax-paper);
+  color: var(--ax-ink);
+}
+
+.panel input:focus,
+.panel textarea:focus,
+.panel select:focus {
+  border-color: var(--ax-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ax-accent) 22%, transparent);
+}
+
+.panel button {
+  border-radius: 999px;
+}
+
+.panel a {
+  text-underline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------- smaller screens */
+
+@media (max-width: 900px) {
+  .identity {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .actions {
+    grid-column: 1 / -1;
+  }
+
+  .confirm {
+    justify-content: flex-start;
+  }
+
+  .confirmText {
+    text-align: left;
+  }
+
+  .lectern {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .progress {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .identity {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crest {
+    --size: 64px !important;
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: scale(1.06);
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.25) rotate(-8deg);
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bandArt,
+  .crest,
+  .band .title,
+  .desc,
+  .meta,
+  .actions,
+  .confirm,
+  .lectern,
+  .track span,
+  .content {
+    animation: none;
+  }
+
+  .lecternCover,
+  .page .tab::after {
+    transition: none;
+  }
+}

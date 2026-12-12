@@ -585,3 +585,30 @@ class MemberProgressAPITest(APITestCase):
         data = {'reading_status': 'Reading', 'current_page': 10}
         response = self.client.post(url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+class ClubDetailViewerTests(APITestCase):
+    """The club page says whether you run the club and where you are in its book."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        users = get_user_model().objects
+        self.admin = users.create_user(username="runner", password="pw")
+        self.member = users.create_user(username="reader", password="pw")
+        self.outsider = users.create_user(username="visitor", password="pw")
+        self.club = BookClub.objects.create(name="Readers")
+        ClubMember.objects.create(club=self.club, user=self.admin, is_admin=True, current_page=40)
+        ClubMember.objects.create(club=self.club, user=self.member, current_page=12)
+
+    def viewer(self, user):
+        self.client.force_login(user)
+        data = self.client.get(f"/api/bookclubs/clubs/{self.club.id}/").json()
+        return data["viewer_is_admin"], data["viewer_page"]
+
+    def test_admin(self):
+        self.assertEqual(self.viewer(self.admin), (True, 40))
+
+    def test_member(self):
+        self.assertEqual(self.viewer(self.member), (False, 12))
+
+    def test_outsider(self):
+        self.assertEqual(self.viewer(self.outsider), (False, None))

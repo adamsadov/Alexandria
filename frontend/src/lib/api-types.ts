@@ -1358,6 +1358,10 @@ export interface components {
             /** Format: date-time */
             readonly created_on: string;
             club_image?: (string) | null;
+            /** @description Whether you run this club (can edit it, set the book and schedule) */
+            readonly viewer_is_admin: boolean;
+            /** @description The page you're on in the club's book; null if you're not a member */
+            readonly viewer_page: number | null;
         };
         BookClubHistory: {
             readonly id: number;
@@ -1380,6 +1384,21 @@ export interface components {
             /** Format: decimal */
             club_rating?: string | null;
             order?: number;
+        };
+        /** @description A club in the clubs list: its basics plus the book it's reading (cover, authors). */
+        BookClubList: {
+            readonly id: number;
+            name: string;
+            club_desc?: string | null;
+            is_private?: boolean;
+            book?: number | null;
+            readonly is_user_member: boolean;
+            readonly member_count: number;
+            readonly book_title: string | null;
+            /** @description Detailed description for the club's About page, perhaps to be in markdown. */
+            about_content?: string | null;
+            club_image?: (string) | null;
+            readonly book_details: components["schemas"]["ClubBook"] | null;
         };
         /** @description A club's basic information; also used to create and update clubs. */
         BookClubRequest: {
@@ -2402,7 +2421,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BookClub"][];
+                    "application/json": components["schemas"]["BookClubList"][];
                 };
             };
         };

@@ -1,0 +1,458 @@
+/* /club: green band, a search, then your clubs (wide) and the ones open to join. */
+
+.page {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  min-height: calc(100vh - var(--nav-h, 72px));
+  background: var(--ax-paper);
+  color: var(--ax-ink);
+  font-family: var(--ax-font-text);
+}
+
+/* ---------------------------------------------------------------- band */
+
+.band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ax-deep);
+  color: var(--ax-deep-ink);
+}
+
+.bandArt {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 50% 62%;
+  mix-blend-mode: luminosity;
+  opacity: 0.34;
+  animation: settle 1600ms var(--ease) both;
+}
+
+.band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to right, var(--ax-deep) 12%, color-mix(in srgb, var(--ax-deep) 50%, transparent) 70%),
+    linear-gradient(to top, var(--ax-deep), transparent 75%);
+}
+
+.bandInner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: clamp(56px, 8vw, 104px) clamp(20px, 4vw, 48px) clamp(32px, 4vw, 48px);
+}
+
+.band .title {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 5.6vw, 4.6rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: var(--ax-deep-ink);
+  animation: rise 700ms var(--ease) both;
+}
+
+.counts {
+  margin: 14px 0 0;
+  max-width: 52ch;
+  font-size: 1.02rem;
+  line-height: 1.5;
+  color: var(--ax-deep-muted);
+  font-variant-numeric: tabular-nums;
+  animation: rise 700ms var(--ease) 120ms both;
+}
+
+.newButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 22px 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ax-gold);
+  color: var(--ax-deep);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.7);
+  transition: transform 200ms var(--ease), box-shadow 240ms var(--ease);
+  animation: rise 700ms var(--ease) 200ms both;
+}
+
+.page .newButton svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ax-deep);
+  transition: transform 420ms var(--spring);
+}
+
+.newButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 30px -14px rgba(0, 0, 0, 0.75);
+}
+
+.newButton:hover svg {
+  transform: rotate(90deg);
+}
+
+.newButton:active {
+  transform: scale(0.97);
+}
+
+.newButton:focus-visible {
+  outline: 2px solid var(--ax-gold);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------- rooms */
+
+.rooms {
+  display: grid;
+  gap: clamp(44px, 5.5vw, 72px);
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: clamp(28px, 4vw, 44px) clamp(16px, 4vw, 48px) 112px;
+}
+
+.search {
+  max-width: 640px;
+  animation: rise 700ms var(--ease) 260ms both;
+}
+
+.roomHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ax-line);
+}
+
+.room .roomTitle {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(1.8rem, 3vw, 2.3rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ax-ink);
+}
+
+.roomNote {
+  margin: 0;
+  color: var(--ax-muted);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mine,
+.open {
+  display: grid;
+  gap: clamp(14px, 1.8vw, 22px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mine {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
+}
+
+.open {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+
+.mine > li,
+.open > li {
+  display: grid;
+  animation: rise 640ms var(--ease) both;
+  animation-delay: calc(min(var(--i), 8) * 60ms + 200ms);
+}
+
+/* ---------------------------------------------------------------- a club */
+
+.card {
+  --cover: 74px;
+  display: grid;
+  grid-template-columns: var(--cover) 1fr;
+  gap: 18px;
+  align-items: start;
+  padding: 18px 20px 18px 18px;
+  border: 1px solid var(--ax-line);
+  border-radius: 14px;
+  background: var(--ax-paper-raised);
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 1px 0 rgba(16, 28, 21, 0.04);
+  transition:
+    transform 260ms var(--ease),
+    box-shadow 300ms var(--ease),
+    border-color 200ms ease;
+}
+
+.card[data-wide] {
+  --cover: clamp(92px, 9vw, 112px);
+  gap: 22px;
+  padding: 22px 24px 22px 22px;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--ax-brass) 55%, var(--ax-line));
+  box-shadow: 0 22px 40px -26px rgba(16, 28, 21, 0.55);
+}
+
+.card:active {
+  transform: translateY(-1px) scale(0.995);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 3px;
+}
+
+/* The book stands at the left of the card and leans out on hover */
+.stand {
+  display: block;
+  width: var(--cover);
+  aspect-ratio: 2 / 3;
+  perspective: 600px;
+}
+
+.cover {
+  width: 100%;
+  height: 100%;
+  transform-origin: 20% 100%;
+  transition: transform 420ms var(--spring);
+}
+
+.card:hover .cover {
+  transform: rotate(-4deg) translateY(-4px);
+}
+
+/* No book yet: an empty book-shaped outline */
+.noBook {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1.5px dashed color-mix(in srgb, var(--ax-brass) 60%, transparent);
+  border-radius: 3px 6px 6px 3px;
+  background: color-mix(in srgb, var(--ax-accent) 5%, transparent);
+}
+
+.body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  align-content: start;
+}
+
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.name {
+  min-width: 0;
+  font-family: var(--ax-font-display);
+  font-size: 1.42rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--ax-ink);
+  text-wrap: balance;
+  transition: color 200ms ease;
+}
+
+.card[data-wide] .name {
+  font-size: clamp(1.5rem, 2.2vw, 1.75rem);
+}
+
+.card:hover .name {
+  color: var(--ax-accent);
+}
+
+.private {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ax-brass) 18%, transparent);
+}
+
+.page .private svg {
+  width: 13px;
+  height: 13px;
+  color: var(--ax-brass);
+}
+
+.reading {
+  color: var(--ax-ink);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.reading em {
+  font-family: var(--ax-font-display);
+  font-size: 1.08em;
+  font-style: italic;
+}
+
+.by {
+  color: var(--ax-muted);
+}
+
+.desc {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ax-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--ax-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.page .meta svg {
+  width: 15px;
+  height: 15px;
+  color: var(--ax-brass);
+}
+
+/* ---------------------------------------------------------------- empty and no-match */
+
+.emptyRoom {
+  display: grid;
+  gap: 6px;
+  padding: clamp(28px, 4vw, 40px);
+  border: 1.5px dashed color-mix(in srgb, var(--ax-brass) 50%, var(--ax-line));
+  border-radius: 14px;
+  text-align: center;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-size: 1.5rem;
+  font-style: italic;
+  color: var(--ax-ink);
+}
+
+.emptyBody,
+.quiet {
+  margin: 0 auto;
+  max-width: 52ch;
+  color: var(--ax-muted);
+  line-height: 1.55;
+}
+
+.quiet {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-size: 1.15rem;
+  font-style: italic;
+}
+
+.noMatch {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 36px 0;
+  font-family: var(--ax-font-display);
+  font-size: 1.5rem;
+  font-style: italic;
+  text-align: center;
+  color: var(--ax-ink);
+  animation: rise 500ms var(--ease) both;
+}
+
+.noMatch span {
+  font-family: var(--ax-font-text);
+  font-size: 0.98rem;
+  font-style: normal;
+  color: var(--ax-muted);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- phone */
+
+@media (max-width: 640px) {
+  .bandInner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .card,
+  .card[data-wide] {
+    --cover: 72px;
+    gap: 16px;
+    padding: 16px;
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: scale(1.06);
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bandArt,
+  .band .title,
+  .counts,
+  .newButton,
+  .search,
+  .mine > li,
+  .open > li,
+  .noMatch {
+    animation: none;
+  }
+
+  .card,
+  .cover {
+    transition: none;
+  }
+
+  .card:hover,
+  .card:hover .cover {
+    transform: none;
+  }
+}
