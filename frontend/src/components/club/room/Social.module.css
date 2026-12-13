@@ -1,0 +1,485 @@
+/* Avatars, likes, reactions, spoiler veils and the report button (see Social.tsx). */
+
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--ax-deep);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ax-brass) 70%, transparent);
+  color: var(--ax-gold);
+  font-family: var(--ax-font-display);
+  font-size: calc(var(--size) * 0.42);
+  line-height: 1;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------------------------------------------------------------- like */
+
+.like {
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px 0 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--ax-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.likeSm {
+  min-height: 30px;
+  padding: 0 10px 0 7px;
+  font-size: 0.84rem;
+}
+
+.like:hover {
+  background: color-mix(in srgb, var(--ax-heart) 9%, transparent);
+  color: var(--ax-heart);
+}
+
+.like[data-on] {
+  color: var(--ax-heart);
+}
+
+.like:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.heartWrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+
+.like .heart {
+  width: 18px;
+  height: 18px;
+  color: currentColor;
+  transition: transform 180ms ease;
+}
+
+.like:active .heart {
+  transform: scale(0.8);
+}
+
+.like[data-on] .heart {
+  fill: currentColor;
+  animation: heart-pop 520ms var(--spring) both;
+}
+
+.burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.burst i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 50%;
+  background: var(--ax-heart);
+  transform: rotate(var(--a)) translateY(0) scale(1);
+  animation: spark 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.burst i:nth-child(even) {
+  background: var(--ax-star);
+}
+
+.count {
+  display: inline-block;
+  min-width: 1ch;
+  overflow: hidden;
+  height: 1.3em;
+  line-height: 1.3em;
+}
+
+.countRoll {
+  display: block;
+  animation: roll-up 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.countRoll[data-dir="down"] {
+  animation-name: roll-down;
+}
+
+@keyframes heart-pop {
+  0% { transform: scale(0.6); }
+  45% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+@keyframes spark {
+  0% { transform: rotate(var(--a)) translateY(0) scale(1); opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(-15px) scale(0.2); opacity: 0; }
+}
+
+@keyframes roll-up {
+  from { transform: translateY(100%); opacity: 0; }
+}
+
+@keyframes roll-down {
+  from { transform: translateY(-100%); opacity: 0; }
+}
+
+/* ---------------------------------------------------------------- reactions */
+
+.reactions {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--ax-line);
+  border-radius: 999px;
+  background: var(--ax-paper-raised);
+  color: var(--ax-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, transform 200ms ease;
+}
+
+.chip:hover {
+  border-color: var(--ax-muted);
+  transform: translateY(-1px);
+}
+
+.chip[data-mine] {
+  border-color: color-mix(in srgb, var(--ax-accent) 55%, transparent);
+  background: var(--ax-accent-tint);
+  color: var(--ax-accent);
+}
+
+.chip[data-fresh] .chipEmoji {
+  animation: emoji-pop 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.chipEmoji {
+  display: inline-block;
+  font-size: 0.98rem;
+  line-height: 1;
+}
+
+.chip:focus-visible,
+.addReaction:focus-visible,
+.paletteItem:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.addReaction {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  border: 1px dashed color-mix(in srgb, var(--ax-muted) 50%, transparent);
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.addReaction:hover,
+.addReaction[aria-expanded="true"] {
+  border-style: solid;
+  border-color: var(--ax-muted);
+  background: var(--ax-surface);
+}
+
+.reactions .addReaction svg {
+  width: 15px;
+  height: 15px;
+  color: var(--ax-muted);
+}
+
+.palette {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 8px);
+  left: 0;
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--ax-line);
+  border-radius: 999px;
+  background: var(--ax-paper-raised);
+  box-shadow: 0 16px 36px -18px rgba(16, 28, 21, 0.55);
+  transform-origin: 20px 100%;
+  animation: palette-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.paletteItem {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font-size: 1.25rem;
+  cursor: pointer;
+  animation: emoji-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i) * 22ms) both;
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), background 140ms ease;
+}
+
+.paletteItem:hover {
+  background: var(--ax-surface);
+  transform: translateY(-3px) scale(1.22);
+}
+
+@keyframes emoji-pop {
+  0% { transform: scale(0.4); }
+  60% { transform: scale(1.4); }
+  100% { transform: scale(1); }
+}
+
+@keyframes emoji-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.5); }
+}
+
+@keyframes palette-in {
+  from { opacity: 0; transform: scale(0.85) translateY(6px); }
+}
+
+/* ---------------------------------------------------------------- spoilers */
+
+.veil {
+  position: relative;
+  min-height: 92px;
+  border-radius: 10px;
+}
+
+.veilCompact {
+  min-height: 72px;
+}
+
+.veiled {
+  filter: blur(6px);
+  opacity: 0.55;
+  user-select: none;
+  pointer-events: none;
+}
+
+.veilNote {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  padding: 10px 14px;
+  border: 1px dashed color-mix(in srgb, var(--ax-brass) 70%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ax-paper-raised) 55%, transparent);
+  text-align: center;
+}
+
+.veilNote svg {
+  width: 17px;
+  height: 17px;
+}
+
+.veil .veilNote svg {
+  color: var(--ax-muted);
+}
+
+.veilNote p {
+  margin: 0;
+  color: var(--ax-ink);
+  font-size: 0.88rem;
+}
+
+.veilNote strong {
+  font-weight: 500;
+}
+
+.veilShow,
+.veilYes,
+.veilNo {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--ax-muted);
+  border-radius: 999px;
+  background: var(--ax-paper-raised);
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.veilShow:hover,
+.veilNo:hover {
+  background: var(--ax-surface);
+}
+
+.veilYes {
+  border-color: transparent;
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+}
+
+.veilYes:hover {
+  background: var(--ax-accent-hover);
+}
+
+.veilAsk {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--ax-ink);
+  font-size: 0.86rem;
+  animation: emoji-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.veilShow:focus-visible,
+.veilYes:focus-visible,
+.veilNo:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- report */
+
+.report {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ax-muted);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+  opacity: 0.8;
+  transition: opacity 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.report:hover {
+  background: color-mix(in srgb, var(--ax-heart) 9%, transparent);
+  color: var(--ax-heart);
+  opacity: 1;
+}
+
+.report:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+.report svg {
+  width: 14px;
+  height: 14px;
+}
+
+.report.report svg {
+  color: currentColor;
+}
+
+.reasons {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reasons legend {
+  margin-bottom: 8px;
+}
+
+.reason {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ax-line);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.reason:hover {
+  border-color: var(--ax-muted);
+}
+
+.reason[data-on] {
+  border-color: var(--ax-accent);
+  background: var(--ax-accent-tint);
+}
+
+.reason input {
+  accent-color: var(--ax-accent);
+}
+
+.reportThanks {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0;
+  color: var(--ax-ink);
+  line-height: 1.5;
+}
+
+.reportThanks svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+}
+
+.reportThanks.reportThanks svg {
+  color: var(--ax-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .like[data-on] .heart,
+  .burst i,
+  .countRoll,
+  .chip[data-fresh] .chipEmoji,
+  .palette,
+  .paletteItem,
+  .veilAsk {
+    animation: none;
+  }
+}

@@ -24,6 +24,17 @@ export async function fetchClubs(signal?: AbortSignal): Promise<ClubSummary[]> {
   return Array.isArray(data) ? data : (data.results ?? []);
 }
 
+/**
+ * Clubs you can see (public ones, and private ones you're in) by name,
+ * description, or the book they're reading: title or author. Best match first.
+ */
+export async function searchClubs(q: string, signal?: AbortSignal): Promise<ClubSummary[]> {
+  const response = await apiFetch(`/api/bookclubs/clubs/search/?q=${encodeURIComponent(q)}`, { signal });
+  if (response.status === 401 || response.status === 403) throw new SignedOutError();
+  if (!response.ok) throw new Error(`Couldn't search the clubs (${response.status})`);
+  return response.json();
+}
+
 export async function fetchClub(id: string, signal?: AbortSignal): Promise<ClubDetail> {
   const response = await apiFetch(`/api/bookclubs/clubs/${id}/`, { signal, cache: "no-store" });
   if (response.status === 401) throw new SignedOutError();

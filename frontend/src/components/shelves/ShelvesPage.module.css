@@ -632,10 +632,6 @@
   background: color-mix(in srgb, var(--ax-gold) 12%, transparent);
 }
 
-.edit:hover svg {
-  transform: rotate(-14deg) translateY(-1px);
-}
-
 .edit:focus-visible {
   outline: 2px solid var(--ax-gold);
   outline-offset: 2px;

@@ -1,0 +1,309 @@
+/* About: the club's own page and a card of facts (About.tsx). */
+
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  gap: clamp(20px, 3vw, 36px);
+  align-items: start;
+}
+
+.page {
+  min-width: 0;
+}
+
+.pageHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.about .heading {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: 1.9rem;
+  letter-spacing: -0.02em;
+  color: var(--ax-ink);
+}
+
+.edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ax-muted);
+  border-radius: 999px;
+  background: none;
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.edit:hover {
+  background: var(--ax-surface);
+}
+
+.about .edit svg {
+  width: 14px;
+  height: 14px;
+  color: currentColor;
+}
+
+/* Rendered Markdown, set like a page of a book */
+.prose {
+  max-width: 68ch;
+  color: var(--ax-ink);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose h1,
+.prose h2,
+.prose h3 {
+  margin: 1.4em 0 0.4em;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--ax-ink);
+}
+
+.prose h1 {
+  font-size: 2rem;
+}
+
+.prose h2 {
+  font-size: 1.6rem;
+}
+
+.prose h3 {
+  font-size: 1.3rem;
+}
+
+.prose p,
+.prose ul,
+.prose ol,
+.prose blockquote {
+  margin: 0 0 1em;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.3em;
+}
+
+.prose ul {
+  list-style: disc;
+}
+
+.prose ol {
+  list-style: decimal;
+}
+
+.prose li::marker {
+  color: var(--ax-brass);
+}
+
+.prose blockquote {
+  padding: 4px 0 4px 18px;
+  border-left: 3px solid var(--ax-brass);
+  color: var(--ax-muted);
+  font-family: var(--ax-font-display);
+  font-size: 1.15em;
+  font-style: italic;
+}
+
+.prose a {
+  color: var(--ax-accent);
+  text-underline-offset: 3px;
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--ax-line);
+}
+
+.quiet {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--ax-muted);
+  line-height: 1.6;
+}
+
+.editor {
+  display: grid;
+  gap: 12px;
+}
+
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mode {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ax-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.mode[aria-selected="true"] {
+  background: var(--ax-accent-tint);
+  color: var(--ax-accent);
+  font-weight: 500;
+}
+
+.hint {
+  margin-left: auto;
+  color: var(--ax-muted);
+  font-size: 0.8rem;
+}
+
+.about .textarea {
+  width: 100%;
+  min-height: 300px;
+  padding: 16px 18px;
+  border: 1px solid var(--ax-muted);
+  border-radius: 14px;
+  background: var(--ax-paper-raised);
+  color: var(--ax-ink);
+  font: inherit;
+  font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.about .textarea:focus {
+  border-color: var(--ax-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ax-accent) 18%, transparent);
+}
+
+.preview {
+  min-height: 300px;
+  padding: 16px 18px;
+  border: 1px dashed var(--ax-line);
+  border-radius: 14px;
+}
+
+.error {
+  margin: 0;
+  color: var(--ax-heart);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.primary,
+.secondary {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--ax-accent-hover);
+}
+
+.secondary {
+  border-color: var(--ax-muted);
+  background: none;
+  color: var(--ax-ink);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.edit:focus-visible,
+.mode:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.facts {
+  position: sticky;
+  top: calc(var(--nav-h, 72px) + 76px);
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--ax-line);
+  border-radius: 18px;
+  background: var(--ax-paper-raised);
+}
+
+.facts dl {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+
+.facts dl div {
+  display: grid;
+  gap: 2px;
+}
+
+.facts dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ax-muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.facts dt svg {
+  width: 14px;
+  height: 14px;
+}
+
+.facts.facts dt svg {
+  color: var(--ax-brass);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--ax-ink);
+}
+
+.report {
+  justify-self: start;
+  margin-left: -8px;
+}
+
+@media (max-width: 860px) {
+  .about {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .facts {
+    position: static;
+  }
+}

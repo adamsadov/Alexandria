@@ -242,7 +242,7 @@ export function ShelvesPage({ initial }: { initial: ShelfWithBooks[] }) {
                   : `${bookCount} ${bookCount === 1 ? "book" : "books"} on ${shelves.length} ${shelves.length === 1 ? "shelf" : "shelves"}`}
               </p>
             </div>
-            <button type="button" className={styles.newButton} onClick={openCreate}>
+            <button data-action="add" type="button" className={styles.newButton} onClick={openCreate}>
               <Plus aria-hidden />
               <span>New shelf</span>
             </button>
@@ -462,12 +462,12 @@ function ShelfRow({
             {note && <span className={styles.note}>{note}</span>}
           </div>
           <div className={styles.tools}>
-            <button type="button" className={styles.edit} onClick={onAdd} aria-label={`Add books to ${shelf.name}`}>
+            <button data-action="add" type="button" className={styles.edit} onClick={onAdd} aria-label={`Add books to ${shelf.name}`}>
               <Plus aria-hidden />
               <span>Add</span>
             </button>
             {onEdit && (
-              <button type="button" className={styles.edit} onClick={onEdit} aria-label={`Edit ${shelf.name}`}>
+              <button data-action="edit" type="button" className={styles.edit} onClick={onEdit} aria-label={`Edit ${shelf.name}`}>
                 <Pencil aria-hidden />
                 <span>Edit</span>
               </button>
@@ -516,7 +516,7 @@ function EmptyCase({ onCreate }: { onCreate: () => void }) {
             <Cobweb />
             <div className={styles.emptyCall}>
               <p className={styles.emptyText}>No shelves of your own yet</p>
-              <button type="button" className={styles.emptyButton} onClick={onCreate}>
+              <button data-action="add" type="button" className={styles.emptyButton} onClick={onCreate}>
                 <Plus aria-hidden />
                 <span>Make your first shelf</span>
               </button>

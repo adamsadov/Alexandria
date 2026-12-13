@@ -1,0 +1,521 @@
+/*
+ * Announcements on a cork board (Announcements.tsx). The board, its frame and
+ * the paper are objects in the room: they keep their colours in both themes.
+ */
+
+.wrap {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --cork: #b98a57;
+  --cork-dark: #8f6538;
+  --wood: #5a3d22;
+  --wood-light: #84603a;
+  --paper: #fbf6ea;
+  --paper-ink: #2a2419;
+  --paper-muted: #6f634c;
+  display: grid;
+  gap: 22px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+
+.wrap .heading {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: 1.9rem;
+  letter-spacing: -0.02em;
+  color: var(--ax-ink);
+}
+
+.sub {
+  margin: 4px 0 0;
+  color: var(--ax-muted);
+}
+
+.error {
+  margin: 0;
+  color: var(--ax-ink);
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 180ms ease, transform 200ms var(--ease);
+}
+
+.primary {
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--ax-accent-hover);
+  transform: translateY(-1px);
+}
+
+.wrap .primary svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+.secondary {
+  border-color: color-mix(in srgb, var(--paper-muted) 60%, transparent);
+  background: none;
+  color: var(--paper-ink);
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.tool:focus-visible,
+.toolDanger:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- the board */
+
+.frame {
+  padding: 14px;
+  border-radius: 14px;
+  background:
+    repeating-linear-gradient(92deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 9px),
+    linear-gradient(160deg, var(--wood-light), var(--wood) 60%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+    0 24px 50px -30px rgba(16, 28, 21, 0.7);
+}
+
+/* Cork: speckles on a warm base, shaded at the edges where the frame sits */
+.cork {
+  position: relative;
+  min-height: 260px;
+  padding: clamp(26px, 3.4vw, 40px) clamp(18px, 3vw, 36px) clamp(18px, 2.6vw, 30px);
+  border-radius: 6px;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(80, 50, 20, 0.35) 0 1px, transparent 1.6px) 0 0 / 13px 13px,
+    radial-gradient(circle at 70% 60%, rgba(255, 230, 190, 0.28) 0 1px, transparent 1.5px) 0 0 / 9px 11px,
+    radial-gradient(circle at 40% 80%, rgba(60, 35, 10, 0.3) 0 1.2px, transparent 2px) 0 0 / 17px 15px,
+    radial-gradient(120% 120% at 50% 40%, var(--cork) 55%, var(--cork-dark));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), inset 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 3 260px;
+  column-gap: clamp(20px, 2.6vw, 34px);
+}
+
+.slot {
+  break-inside: avoid;
+  padding: 18px 0 clamp(20px, 2.4vw, 30px);
+}
+
+/* ---------------------------------------------------------------- a sheet */
+
+.note {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 26px 22px 18px;
+  background:
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.5), transparent 30%),
+    var(--paper);
+  color: var(--paper-ink);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.12),
+    0 14px 22px -14px rgba(40, 22, 6, 0.75);
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 50% 0;
+  transition: transform 420ms var(--spring), box-shadow 300ms var(--ease);
+  animation: pin-up 620ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* The bottom corner lifts off the cork a little */
+.note::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 26px;
+  height: 26px;
+  background: linear-gradient(135deg, transparent 50%, rgba(0, 0, 0, 0.06) 50%, rgba(255, 255, 255, 0.6));
+  pointer-events: none;
+}
+
+.note:hover {
+  transform: rotate(0deg) translateY(-2px);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.12),
+    0 22px 30px -16px rgba(40, 22, 6, 0.8);
+}
+
+.note[data-pinned] {
+  background:
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.45), transparent 30%),
+    #fdf0c8;
+}
+
+/* A push pin: a round head with a highlight and a shadow on the paper */
+.pin {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.85) 0 2px, var(--pin) 3.5px, var(--pin-dark) 100%);
+  box-shadow:
+    0 2px 0 var(--pin-dark),
+    3px 6px 6px rgba(30, 16, 4, 0.45);
+  animation: pin-press 520ms var(--spring) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 260ms);
+}
+
+.pin[data-color="red"] {
+  --pin: #c0412f;
+  --pin-dark: #7d2216;
+}
+
+.pin[data-color="green"] {
+  --pin: #3f7a5a;
+  --pin-dark: #1f4632;
+}
+
+.pin[data-color="blue"] {
+  --pin: #3f6a96;
+  --pin-dark: #1f3a5a;
+}
+
+.pin[data-color="cream"] {
+  --pin: #efe3c4;
+  --pin-dark: #a69064;
+}
+
+.pin[data-color="brass"] {
+  --pin: #e3c15a;
+  --pin-dark: #8a6a1f;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  top: -11px;
+}
+
+.pinnedTag {
+  justify-self: start;
+  margin-bottom: -2px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(138, 106, 31, 0.14);
+  color: #7a5c16;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.wrap .title {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 500;
+  font-size: 1.4rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--paper-ink);
+  text-wrap: balance;
+}
+
+.text {
+  color: var(--paper-ink);
+  font-size: 0.97rem;
+  line-height: 1.6;
+}
+
+.text p {
+  margin: 0 0 0.7em;
+}
+
+.text p:last-child {
+  margin-bottom: 0;
+}
+
+.text[data-clamped] {
+  max-height: 11.5em;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 65%, transparent);
+}
+
+.more {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #6b4a1e;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.sign {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 0;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(111, 99, 76, 0.35);
+  color: var(--paper-muted);
+  font-family: var(--ax-font-display);
+  font-style: italic;
+  font-size: 0.98rem;
+}
+
+.sign time {
+  font-family: var(--ax-font-text);
+  font-style: normal;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- owner tools */
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin: 0 -6px -6px;
+}
+
+.tool,
+.toolDanger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--paper-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.tool:hover:not(:disabled) {
+  background: rgba(111, 99, 76, 0.12);
+  color: var(--paper-ink);
+}
+
+.wrap .tool svg {
+  width: 14px;
+  height: 14px;
+  color: currentColor;
+}
+
+.tool.trash:hover:not(:disabled),
+.tool.trash:focus-visible {
+  background: rgba(168, 64, 47, 0.14);
+  color: #a8402f;
+}
+
+.toolDanger {
+  background: #a8402f;
+  color: #fff4ec;
+  border-radius: 999px;
+  padding: 0 12px;
+}
+
+.confirmText {
+  flex-basis: 100%;
+  padding: 0 6px;
+  color: var(--paper-ink);
+  font-size: 0.86rem;
+}
+
+.toolError {
+  flex-basis: 100%;
+  color: #a8402f;
+  font-size: 0.84rem;
+}
+
+/* ---------------------------------------------------------------- writing one */
+
+.formNote {
+  gap: 12px;
+}
+
+.formNote:hover {
+  transform: rotate(var(--tilt, 0deg));
+}
+
+.formTitle,
+.formText {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid rgba(111, 99, 76, 0.3);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--paper-ink);
+  font: inherit;
+}
+
+.formTitle {
+  font-family: var(--ax-font-display);
+  font-size: 1.3rem;
+}
+
+.formText {
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.formTitle:focus,
+.formText:focus {
+  border-color: var(--ax-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ax-accent) 18%, transparent);
+}
+
+.formTitle::placeholder,
+.formText::placeholder {
+  color: color-mix(in srgb, var(--paper-muted) 75%, transparent);
+}
+
+.pinToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--paper-ink);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.pinToggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ax-accent);
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---------------------------------------------------------------- empty */
+
+.empty {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 420px;
+  margin: 10px auto;
+  padding: 34px 26px 28px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  text-align: center;
+  box-shadow: 0 14px 22px -14px rgba(40, 22, 6, 0.75);
+  transform: rotate(-1deg);
+}
+
+.lonePin {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.85) 0 2px, #c0412f 3.5px, #7d2216 100%);
+  box-shadow: 3px 6px 6px rgba(30, 16, 4, 0.45);
+}
+
+.wrap .empty svg {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 4px;
+  color: #8a6a1f;
+}
+
+.empty p {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-size: 1.4rem;
+}
+
+.empty span {
+  color: var(--paper-muted);
+}
+
+/* ---------------------------------------------------------------- motion */
+
+/* A sheet drops onto the board, then its pin presses in */
+@keyframes pin-up {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) rotate(calc(var(--tilt, 0deg) * 3)) scale(1.03);
+  }
+}
+
+@keyframes pin-press {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(1.5);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.88);
+  }
+}
+
+@media (max-width: 560px) {
+  .frame {
+    padding: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note,
+  .pin {
+    animation: none;
+    transition: none;
+  }
+}

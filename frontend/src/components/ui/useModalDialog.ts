@@ -12,6 +12,8 @@
  *
  * `open` true shows it; `open` false (or close()) animates it shut, then the
  * dialog's own onClose fires, which is where the parent clears its state.
+ * After a save succeeds, call finish(): close() still sees the `canClose`
+ * of the last render (false while saving) and would refuse.
  */
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type SyntheticEvent } from "react";
 
@@ -69,6 +71,7 @@ export function useModalDialog({
     ref,
     closing,
     close,
+    finish: animateClose,
     dialogProps: {
       ref,
       "data-closing": closing || undefined,

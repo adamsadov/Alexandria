@@ -24,10 +24,10 @@ import form from "@/components/shelves/ShelfFormDialog.module.css";
 import styles from "./ClubFormDialog.module.css";
 
 const NAME_MAX = 100;
-const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-const IMAGE_MAX = 5 * 1024 * 1024;
+export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+export const IMAGE_MAX = 5 * 1024 * 1024;
 
-const CLUB_PRIVACY = {
+export const CLUB_PRIVACY = {
   label: "Make this club invite-only",
   public: "Open club",
   private: "Invite-only club",

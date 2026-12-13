@@ -7,7 +7,7 @@ from django.core.files.storage import FileSystemStorage
 from django.db import transaction
 from django.db.models import Max
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import extend_schema, inline_serializer
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import serializers
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import ValidationError
@@ -19,6 +19,7 @@ from library.models import Book, BookClub, BookClubHistory, ClubMember
 from library.selectors import books_with_details
 
 from ..permissions import IsClubAdmin, get_visible_club, is_admin, is_member, visible_clubs
+from ..search import DEFAULT_LIMIT, search_clubs
 from ..queries import club_detail_queryset, club_list_queryset, history_queryset, with_counts
 from ..serializers import (
     BookClubDetailSerializer, BookClubHistorySerializer, BookClubSerializer, ClubBookSerializer,
@@ -34,6 +35,34 @@ class BookClubListView(generics.ListAPIView):
 
     def get_queryset(self):
         return club_list_queryset(visible_clubs(self.request.user), self.request.user)
+
+
+class BookClubSearchView(generics.ListAPIView):
+    """
+    GET /clubs/search/?q=dune: clubs you can see (public ones, and private
+    ones you're in) by name, description, or the book they're reading (title
+    or author). Best match first; see bookclubs/search.py.
+    """
+    serializer_class = BookClubListSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None
+
+    @extend_schema(parameters=[OpenApiParameter("q", str, required=True),
+                               OpenApiParameter("limit", int, description="At most 50 (default 24)")])
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):
+        params = self.request.query_params
+        try:
+            limit = int(params.get("limit", DEFAULT_LIMIT))
+        except (TypeError, ValueError):
+            limit = DEFAULT_LIMIT
+        ids = search_clubs(self.request.user, params.get("q", ""), limit)
+        if not ids:
+            return BookClub.objects.none()
+        clubs = {c.id: c for c in club_list_queryset(BookClub.objects.filter(id__in=ids), self.request.user)}
+        return [clubs[i] for i in ids if i in clubs]
 
 
 class BookClubDetailView(generics.RetrieveAPIView):
@@ -102,24 +131,84 @@ class BookClubImageUpdateView(APIView):
         return Response({"message": "Club image updated successfully", "club_image_url": club.club_image})
 
 
-def record_finished_book(club, book):
+SCHEDULE_CHOICES = ("keep", "delete")
+
+
+def record_finished_book(club, book, *, start=None, early=False):
     """Add ``book`` to the club's reading history (once), ending today."""
     if book is None or BookClubHistory.objects.filter(club=club, book=book).exists():
         return
     last = BookClubHistory.objects.filter(club=club).aggregate(Max("order"))["order__max"] or 0
-    BookClubHistory.objects.create(club=club, book=book, end_date=date.today(), order=last + 1)
+    BookClubHistory.objects.create(
+        club=club, book=book, start_date=start, end_date=date.today(), order=last + 1, ended_early=early,
+    )
+
+
+def _owner_check(request, club):
+    if not is_member(club, request.user):
+        return Response({"error": "You are not a member of this club"}, status=status.HTTP_403_FORBIDDEN)
+    if not is_admin(club, request.user):
+        return Response({"error": "Only the club's owners can change its book"}, status=status.HTTP_403_FORBIDDEN)
+    return None
+
+
+def _schedule_choice(request):
+    choice = request.data.get("schedule", "keep")
+    if choice not in SCHEDULE_CHOICES:
+        raise ValidationError({"schedule": f"Use one of: {', '.join(SCHEDULE_CHOICES)}."})
+    return choice
+
+
+def set_down_book(club, *, next_book, schedule, early):
+    """
+    Move the club off its current book: record it in the history, put every
+    member back to page 0 ("Not Started"), and deal with the active schedule.
+
+    ``schedule`` is "delete" (remove it and its stops) or "keep": with a next
+    book the schedule's dates and stops carry over to it; without one (ended
+    early) it stays as a record, closed off today.
+    """
+    previous = club.book
+    active = club.reading_schedules.filter(is_active=True)
+    current = active.first()
+    if early is None:
+        # Swapping before the schedule's finish line counts as setting it down early
+        early = bool(current and current.end_date and current.end_date > date.today())
+    if previous and (next_book is None or previous.pk != next_book.pk):
+        record_finished_book(club, previous, start=current.start_date if current else None, early=early)
+
+    if schedule == "delete":
+        active.delete()
+    elif next_book is not None:
+        active.update(book=next_book)
+    else:
+        today = date.today()
+        for s in active:
+            s.is_active = False
+            if s.end_date and s.end_date > today:
+                s.end_date = max(today, s.start_date) if s.start_date else today
+            s.save(update_fields=["is_active", "end_date"])
+
+    club.book = next_book
+    club.save(update_fields=["book"])
+    ClubMember.objects.filter(club=club).update(current_page=0, reading_status="Not Started")
 
 
 class BookClubUpdateBookView(APIView):
     """
-    POST /clubs/<club_id>/update-book/ {"book_id": "OL123W"} (admins only).
+    POST /clubs/<club_id>/update-book/ {"book_id": "OL123W", "schedule": "keep"|"delete"} (owners only).
 
-    Sets the club's current book; the previous one moves to the reading history.
+    Sets the club's current book. The previous one moves to the reading
+    history, everyone's page goes back to 0, and the active schedule is either
+    deleted or carried over to the new book (the default).
     """
     permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(
-        request=inline_serializer("ClubBookUpdate", {"book_id": serializers.CharField(help_text="e.g. OL123W")}),
+        request=inline_serializer("ClubBookUpdate", {
+            "book_id": serializers.CharField(help_text="e.g. OL123W"),
+            "schedule": serializers.ChoiceField(choices=SCHEDULE_CHOICES, required=False, default="keep"),
+        }),
         responses=inline_serializer("ClubBookUpdated", {
             "success": serializers.BooleanField(),
             "message": serializers.CharField(),
@@ -130,10 +219,9 @@ class BookClubUpdateBookView(APIView):
     )
     def post(self, request, club_id):
         club = get_object_or_404(BookClub, id=club_id)
-        if not is_member(club, request.user):
-            return Response({"error": "You are not a member of this club"}, status=status.HTTP_403_FORBIDDEN)
-        if not is_admin(club, request.user):
-            return Response({"error": "Only club admins can update the book"}, status=status.HTTP_403_FORBIDDEN)
+        denied = _owner_check(request, club)
+        if denied:
+            return denied
 
         book_id = request.data.get("book_id")
         if not book_id:
@@ -142,13 +230,11 @@ class BookClubUpdateBookView(APIView):
         if book is None:
             return Response({"error": f"Book with ID {book_id} does not exist."},
                             status=status.HTTP_400_BAD_REQUEST)
+        choice = _schedule_choice(request)
 
         with transaction.atomic():
-            previous = club.book
-            club.book = book
-            club.save(update_fields=["book"])
-            if previous and previous.pk != book.pk:
-                record_finished_book(club, previous)
+            if club.book_id != book.pk:
+                set_down_book(club, next_book=book, schedule=choice, early=None)
 
         return Response({
             "success": True,
@@ -157,6 +243,35 @@ class BookClubUpdateBookView(APIView):
             "numeric_id": book.id,
             "book_details": ClubBookSerializer(book).data,
         })
+
+
+class BookClubEndBookView(APIView):
+    """
+    POST /clubs/<club_id>/end-book/ {"schedule": "keep"|"delete"} (owners only).
+
+    Ends the current book early: it goes on the finished shelf marked as ended
+    early, the club goes back to choosing, and everyone's page resets. A kept
+    schedule is closed off today and stays as a record.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(
+        request=inline_serializer("ClubBookEnd", {
+            "schedule": serializers.ChoiceField(choices=SCHEDULE_CHOICES, required=False, default="keep"),
+        }),
+        responses={204: None},
+    )
+    def post(self, request, club_id):
+        club = get_object_or_404(BookClub, id=club_id)
+        denied = _owner_check(request, club)
+        if denied:
+            return denied
+        if club.book_id is None:
+            return Response({"error": "The club isn't reading anything right now."}, status=status.HTTP_400_BAD_REQUEST)
+        choice = _schedule_choice(request)
+        with transaction.atomic():
+            set_down_book(club, next_book=None, schedule=choice, early=True)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class BookClubsReadingBookView(generics.ListAPIView):

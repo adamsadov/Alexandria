@@ -154,7 +154,7 @@ function NewShelf({ onCreate }: { onCreate: (name: string, isPrivate: boolean) =
 
   if (!open) {
     return (
-      <button type="button" className={styles.newButton} onClick={() => setOpen(true)}>
+      <button data-action="add" type="button" className={styles.newButton} onClick={() => setOpen(true)}>
         <Plus aria-hidden /> New shelf
       </button>
     );

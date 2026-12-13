@@ -320,10 +320,10 @@ function MyReview({ review, onEdit, onDeleted }: { review: Review; onEdit: () =>
           </>
         ) : (
           <>
-            <button type="button" className={styles.ghost} onClick={onEdit}>
+            <button data-action="edit" type="button" className={styles.ghost} onClick={onEdit}>
               <PenLine aria-hidden /> Edit
             </button>
-            <button type="button" className={styles.ghost} onClick={() => setConfirming(true)}>
+            <button data-action="delete" type="button" className={styles.ghost} onClick={() => setConfirming(true)}>
               <Trash2 aria-hidden /> Delete
             </button>
           </>

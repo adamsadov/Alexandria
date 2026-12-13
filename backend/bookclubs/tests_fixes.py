@@ -91,8 +91,10 @@ class ClubFixTests(TestCase):
                             {"content": "re", "parent": top.json()["id"]}, format="json")
         self.assertEqual(reply.status_code, 404)
 
-    def test_likes_count_up(self):
+    def test_likes_toggle(self):
         post = Post.objects.create(club=self.club, user=self.admin, title="a", content="a")
         client = self.as_user(self.member)
-        client.post(f"/api/bookclubs/posts/{post.id}/like/")
-        self.assertEqual(client.post(f"/api/bookclubs/posts/{post.id}/like/").json()["like_count"], 2)
+        first = client.post(f"/api/bookclubs/posts/{post.id}/like/").json()
+        self.assertEqual((first["like_count"], first["liked"]), (1, True))
+        again = client.post(f"/api/bookclubs/posts/{post.id}/like/").json()
+        self.assertEqual((again["like_count"], again["liked"]), (0, False))

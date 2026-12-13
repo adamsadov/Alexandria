@@ -1,14 +1,22 @@
-/* /club/[id]: green band with the club's crest, the book on a lectern card, then tabs. */
+/*
+ * /club/[id]: the deep green band with the club's picture filling its right
+ * side, the book on a lectern card, then a sticky tab bar and the tab.
+ */
 
 .page {
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --width: min(1180px, 100%);
   --gutter: clamp(16px, 4vw, 48px);
+  --leave: #b4483a;
   min-height: calc(100vh - var(--nav-h, 72px));
   background: var(--ax-paper);
   color: var(--ax-ink);
   font-family: var(--ax-font-text);
+}
+
+:global([data-theme="dark"]) .page {
+  --leave: #d46a58;
 }
 
 /* ---------------------------------------------------------------- band */
@@ -22,20 +30,54 @@
 }
 
 .bandArt {
-  z-index: -2;
+  z-index: -3;
   object-fit: cover;
-  object-position: 50% 40%;
+  object-position: 50% 30%;
   mix-blend-mode: luminosity;
-  opacity: 0.32;
-  animation: settle 1600ms var(--ease) both;
+  opacity: 0.22;
+  animation: settle 1800ms var(--ease) both;
 }
 
-/* A club's own picture: soft and washed out, so any photo sits quietly behind the name */
-.bandArt[data-own] {
-  filter: blur(18px) saturate(0.6);
-  transform: scale(1.15);
-  opacity: 0.42;
-  animation: none;
+/*
+ * The club's picture: the right of the band, full height, fading into the
+ * green on its left and bottom edges. It drifts slowly.
+ */
+.portrait {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: -2;
+  width: min(80%, 1240px);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 26%);
+  mask-image: linear-gradient(to right, transparent, #000 26%);
+  animation: portrait-in 1400ms var(--ease) 100ms both;
+}
+
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 35%;
+  transform: scale(1.06);
+  animation: drift 16s ease-in-out infinite alternate;
+}
+
+/* No picture: the club's initials, huge and faint, where the picture would be */
+.portrait[data-empty] {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 60% 40%, color-mix(in srgb, var(--ax-gold) 14%, transparent), transparent 60%);
+}
+
+.portraitMonogram {
+  font-family: var(--ax-font-display);
+  font-size: clamp(9rem, 22vw, 18rem);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--ax-gold) 22%, transparent);
+  transform: translateX(8%);
 }
 
 .band::after {
@@ -44,22 +86,22 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(to right, var(--ax-deep) 10%, color-mix(in srgb, var(--ax-deep) 45%, transparent) 75%),
-    linear-gradient(to top, var(--ax-deep) 8%, transparent 80%);
+    linear-gradient(to right, var(--ax-deep) 16%, color-mix(in srgb, var(--ax-deep) 25%, transparent) 42%, transparent 58%);
+  pointer-events: none;
 }
 
 .bandInner {
   width: var(--width);
   margin: 0 auto;
-  padding: clamp(22px, 3vw, 32px) var(--gutter) clamp(88px, 10vw, 112px);
+  padding: clamp(20px, 3vw, 30px) var(--gutter) clamp(96px, 11vw, 120px);
 }
 
 .back {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-left: -4px;
-  padding: 6px 10px 6px 6px;
+  margin-left: -6px;
+  padding: 6px 12px 6px 6px;
   border-radius: 999px;
   color: var(--ax-deep-muted);
   font-size: 0.9rem;
@@ -89,51 +131,57 @@
 }
 
 .identity {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: clamp(18px, 2.4vw, 28px);
-  align-items: start;
-  margin-top: clamp(28px, 4vw, 44px);
-}
-
-.crest {
-  animation: stamp 700ms var(--spring) 80ms both;
-}
-
-.titles {
   min-width: 0;
+  max-width: min(620px, 100%);
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.kicker {
+  margin: clamp(28px, 5vw, 64px) 0 12px;
+  color: var(--ax-gold);
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  animation: rise 700ms var(--ease) 40ms both;
 }
 
 .band .title {
   margin: 0;
   font-family: var(--ax-font-display);
   font-weight: 400;
-  font-size: clamp(2.3rem, 5vw, 4rem);
-  line-height: 1;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.6rem, 6.4vw, 5.2rem);
+  line-height: 0.95;
+  letter-spacing: -0.035em;
   color: var(--ax-deep-ink);
   text-wrap: balance;
-  animation: rise 700ms var(--ease) 60ms both;
+  animation: rise 800ms var(--ease) 80ms both;
 }
 
 .desc {
-  margin: 12px 0 0;
-  max-width: 62ch;
-  color: color-mix(in srgb, var(--ax-deep-ink) 82%, transparent);
-  font-size: 1.05rem;
-  line-height: 1.55;
-  animation: rise 700ms var(--ease) 140ms both;
+  margin: 16px 0 0;
+  max-width: 58ch;
+  color: color-mix(in srgb, var(--ax-deep-ink) 84%, transparent);
+  font-family: var(--ax-font-display);
+  font-size: clamp(1.15rem, 1.6vw, 1.35rem);
+  font-style: italic;
+  line-height: 1.45;
+  animation: rise 800ms var(--ease) 150ms both;
 }
 
 .meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
-  margin: 16px 0 0;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 18px 0 0;
   color: var(--ax-deep-muted);
   font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
-  animation: rise 700ms var(--ease) 200ms both;
+  animation: rise 800ms var(--ease) 210ms both;
 }
 
 .meta span {
@@ -142,33 +190,36 @@
   gap: 7px;
 }
 
-.meta span + span::before {
-  content: "";
-  width: 3px;
-  height: 3px;
-  margin-right: 11px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--ax-gold) 60%, transparent);
-}
-
 .page .meta svg {
   width: 15px;
   height: 15px;
   color: var(--ax-gold);
 }
 
+.meta .youOwn {
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--ax-gold) 45%, transparent);
+  border-radius: 999px;
+  color: var(--ax-gold);
+  font-size: 0.8rem;
+}
+
 /* ---------------------------------------------------------------- actions */
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  animation: rise 700ms var(--ease) 240ms both;
+  margin-top: 26px;
+  animation: rise 800ms var(--ease) 260ms both;
 }
 
 .join,
 .ghost,
-.danger {
+.danger,
+.leave {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -180,7 +231,8 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: transform 200ms var(--ease), background 200ms ease, border-color 200ms ease, box-shadow 240ms var(--ease);
+  transition: transform 200ms var(--ease), background 220ms ease, border-color 200ms ease, color 200ms ease,
+    box-shadow 240ms var(--ease);
 }
 
 .join {
@@ -206,7 +258,7 @@
 }
 
 .ghost {
-  border-color: rgba(242, 232, 213, 0.22);
+  border-color: rgba(242, 232, 213, 0.24);
   background: rgba(242, 232, 213, 0.04);
   color: var(--ax-deep-ink);
 }
@@ -218,17 +270,83 @@
 }
 
 .ghost:hover:not(:disabled) {
-  border-color: rgba(242, 232, 213, 0.4);
+  border-color: rgba(242, 232, 213, 0.45);
   background: rgba(242, 232, 213, 0.09);
 }
 
+/*
+ * Leave: red. On hover the red fills in from the left and the door swings
+ * open; the confirm that follows shakes in once.
+ */
+.leave {
+  overflow: hidden;
+  isolation: isolate;
+  padding-left: 14px;
+  border-color: color-mix(in srgb, var(--leave) 75%, transparent);
+  background: color-mix(in srgb, var(--leave) 14%, transparent);
+  color: #ffd9d0;
+}
+
+.leave::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--leave);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 360ms var(--ease);
+}
+
+.leave:hover::before,
+.leave:focus-visible::before {
+  transform: scaleX(1);
+}
+
+.leave:hover,
+.leave:focus-visible {
+  color: #fff6f2;
+}
+
+.door {
+  display: grid;
+  place-items: center;
+  perspective: 120px;
+}
+
+.page .leave svg {
+  width: 18px;
+  height: 18px;
+  color: currentColor;
+  transform-origin: 20% 50%;
+  transition: transform 420ms var(--spring);
+}
+
+.leave:hover svg,
+.leave:focus-visible svg {
+  transform: rotateY(-38deg) translateX(1px);
+}
+
+.leave:active {
+  transform: scale(0.97);
+}
+
 .danger {
-  background: #b4483a;
-  color: #fff6ec;
+  padding-left: 16px;
+  background: var(--leave);
+  color: #fff6f2;
+  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--leave) 80%, black);
+  animation: pulse 1.8s ease-in-out 400ms infinite;
+}
+
+.page .danger svg {
+  width: 17px;
+  height: 17px;
+  color: currentColor;
 }
 
 .danger:hover:not(:disabled) {
-  background: #9d3c30;
+  background: color-mix(in srgb, var(--leave) 85%, black);
 }
 
 .join:active:not(:disabled),
@@ -240,14 +358,16 @@
 .join:disabled,
 .ghost:disabled,
 .danger:disabled {
-  cursor: progress;
+  cursor: default;
   opacity: 0.75;
 }
 
 .join:focus-visible,
 .ghost:focus-visible,
 .danger:focus-visible,
-.iconButton:focus-visible {
+.leave:focus-visible,
+.iconButton:focus-visible,
+.reportClub:focus-visible {
   outline: 2px solid var(--ax-gold);
   outline-offset: 3px;
 }
@@ -256,17 +376,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: 10px;
-  max-width: 360px;
-  animation: rise 320ms var(--ease) both;
+  max-width: 460px;
+  padding: 12px 12px 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--leave) 55%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--leave) 12%, transparent);
+  animation: shake-in 520ms var(--ease) both;
 }
 
 .confirmText {
   flex-basis: 100%;
   color: var(--ax-deep-ink);
   font-size: 0.92rem;
-  text-align: right;
+  line-height: 1.45;
 }
 
 .iconButton {
@@ -302,6 +425,7 @@
   position: absolute;
   top: calc(100% + 8px);
   left: 50%;
+  z-index: 2;
   padding: 5px 10px;
   border-radius: 6px;
   background: var(--ax-paper-raised);
@@ -319,6 +443,17 @@
 .iconButton[data-done] .tip {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+.page .reportClub {
+  min-height: 46px;
+  padding: 0 14px;
+  color: var(--ax-deep-muted);
+}
+
+.page .reportClub:hover {
+  background: rgba(242, 232, 213, 0.08);
+  color: #ffc9bd;
 }
 
 .alert {
@@ -340,20 +475,19 @@
   padding: 0 var(--gutter) 112px;
 }
 
-/* The club's book, on a card that sits over the band's lower edge */
 .lectern {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(200px, 280px);
-  gap: clamp(18px, 2.4vw, 30px);
+  grid-template-columns: auto minmax(0, 1fr) minmax(260px, 340px);
+  gap: clamp(18px, 2.4vw, 32px);
   align-items: center;
-  margin-top: calc(clamp(56px, 7vw, 72px) * -1);
+  margin-top: calc(clamp(60px, 7.5vw, 78px) * -1);
   padding: clamp(18px, 2.2vw, 24px) clamp(20px, 2.6vw, 30px);
   border: 1px solid var(--ax-line);
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--ax-paper-raised);
-  box-shadow: 0 26px 50px -30px rgba(16, 28, 21, 0.55);
-  animation: rise 760ms var(--ease) 280ms both;
+  box-shadow: 0 30px 60px -34px rgba(16, 28, 21, 0.6);
+  animation: rise 760ms var(--ease) 300ms both;
 }
 
 .lectern[data-empty] {
@@ -362,15 +496,15 @@
 
 .lecternCover {
   display: block;
-  width: clamp(76px, 7.5vw, 96px);
-  margin-top: calc(clamp(30px, 4vw, 44px) * -1);
+  width: clamp(80px, 8vw, 104px);
+  margin-top: calc(clamp(34px, 4.4vw, 50px) * -1);
   border-radius: 4px;
   transform-origin: 30% 100%;
   transition: transform 420ms var(--spring);
 }
 
 .lecternCover:hover {
-  transform: rotate(-3deg) translateY(-4px);
+  transform: rotate(-3deg) translateY(-5px);
 }
 
 .lecternCover:focus-visible {
@@ -390,11 +524,20 @@
   min-width: 0;
 }
 
+.lecternKicker {
+  margin: 0 0 4px;
+  color: var(--ax-muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
 .page .lecternTitle {
   margin: 0;
   font-family: var(--ax-font-display);
   font-weight: 400;
-  font-size: clamp(1.5rem, 2.4vw, 1.9rem);
+  font-size: clamp(1.5rem, 2.4vw, 1.95rem);
   line-height: 1.1;
   letter-spacing: -0.01em;
   color: var(--ax-ink);
@@ -429,9 +572,193 @@
   color: var(--ax-muted);
 }
 
+.noteLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ax-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ax-accent) 35%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.noteLink:hover {
+  text-decoration-color: currentColor;
+}
+
+.noteLink:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+/* Your page: − [120] + of 412  [Save], then the bar */
 .progress {
   display: grid;
   gap: 8px;
+  padding-left: clamp(16px, 2vw, 26px);
+  border-left: 1px solid var(--ax-line);
+}
+
+.pageLabel {
+  color: var(--ax-muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pageControl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ax-line);
+  border-radius: 50%;
+  background: var(--ax-paper);
+  cursor: pointer;
+  transition: border-color 160ms ease, transform 160ms var(--spring);
+}
+
+.step:hover {
+  border-color: var(--ax-muted);
+}
+
+.step:active {
+  transform: scale(0.88);
+}
+
+.page .step svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ax-ink);
+}
+
+/*
+ * The page counter: a small dark plate with gold figures that roll like an
+ * odometer. The real input sits on top, invisible until you focus it to type.
+ */
+.pageField {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 56px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.28), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.28)),
+    var(--ax-deep);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.4);
+  cursor: text;
+}
+
+.pageReels {
+  font-family: var(--ax-font-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: var(--ax-gold);
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+.page .pageInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-family: var(--ax-font-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: center;
+  outline: none;
+}
+
+/* Typing: the plain number shows, the reels step aside */
+.pageField[data-typing] {
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.45),
+    0 0 0 3px color-mix(in srgb, var(--ax-gold) 45%, transparent);
+}
+
+.page .pageField[data-typing] .pageInput {
+  color: var(--ax-gold);
+  caret-color: var(--ax-gold);
+}
+
+.pageField[data-typing] .pageReels {
+  opacity: 0;
+}
+
+.pageTotal {
+  font-family: var(--ax-font-display);
+  font-size: 1.15rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ax-ink);
+}
+
+.pageOf {
+  color: var(--ax-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.savePage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 200ms ease, opacity 200ms ease, transform 200ms var(--spring);
+}
+
+.savePage:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.savePage[data-state="saved"] {
+  opacity: 1;
+  animation: pop 420ms var(--spring) both;
+}
+
+.page .savePage svg {
+  width: 15px;
+  height: 15px;
+  color: currentColor;
+}
+
+.savePage:focus-visible,
+.step:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
 }
 
 .track {
@@ -446,243 +773,129 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(to right, var(--ax-accent), color-mix(in srgb, var(--ax-accent) 70%, var(--ax-gold)));
-  transform-origin: left;
+  transition: width 700ms var(--ease);
   animation: fill 1100ms var(--ease) 500ms both;
+  transform-origin: left;
 }
 
 .progressText {
   margin: 0;
   color: var(--ax-muted);
-  font-size: 0.88rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.progressText strong {
-  color: var(--ax-ink);
-  font-weight: 500;
+  font-size: 0.84rem;
+  line-height: 1.4;
 }
 
 /* ---------------------------------------------------------------- tabs */
 
-.tabs {
-  margin-top: clamp(36px, 4.5vw, 52px);
+/* The tab bar sticks under the site header as you scroll a long tab */
+.tabBar {
+  position: sticky;
+  top: var(--nav-h, 72px);
+  z-index: 20;
+  margin: clamp(32px, 4vw, 48px) calc(var(--gutter) * -1) 0;
+  padding: 10px var(--gutter);
+  background: color-mix(in srgb, var(--ax-paper) 86%, transparent);
+  backdrop-filter: blur(10px);
+  scroll-margin-top: var(--nav-h, 72px);
 }
 
-/* globals and the ui/tabs defaults paint a grey pill; this is a row of words over a rule */
-.page .tabList {
+.tabList {
+  position: relative;
   display: flex;
-  justify-content: flex-start;
-  gap: clamp(6px, 1.6vw, 22px);
-  width: 100%;
-  height: auto;
-  padding: 0;
+  gap: 4px;
+  width: max-content;
+  max-width: 100%;
+  padding: 5px;
   overflow-x: auto;
-  border-bottom: 1px solid var(--ax-line);
-  border-radius: 0;
-  background: none;
+  border: 1px solid var(--ax-line);
+  border-radius: 999px;
+  background: var(--ax-paper-raised);
   scrollbar-width: none;
 }
 
-.page .tabList::-webkit-scrollbar {
+.tabList::-webkit-scrollbar {
   display: none;
 }
 
-.page .tab {
-  position: relative;
-  flex: none;
-  padding: 12px 4px 14px;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--ax-muted);
-  font-family: var(--ax-font-display);
-  font-size: 1.22rem;
-  font-weight: 400;
-  transition: color 180ms ease;
-}
-
-.page .tab::after {
-  content: "";
+/* The marker glides under the open tab */
+.marker {
   position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  border-radius: 2px;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  border-radius: 999px;
   background: var(--ax-accent);
-  transform: scaleX(0);
-  transition: transform 320ms var(--ease);
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--ax-accent) 80%, black);
+  transition: transform 460ms var(--spring), width 460ms var(--spring);
 }
 
-.page .tab:hover {
-  color: var(--ax-ink);
-}
-
-.page .tab[data-state="active"] {
+.tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: 999px;
   background: none;
-  box-shadow: none;
+  color: var(--ax-muted);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 260ms ease;
+}
+
+.page .tab svg {
+  width: 17px;
+  height: 17px;
+  color: currentColor;
+  transition: transform 380ms var(--spring);
+}
+
+.tab:hover {
   color: var(--ax-ink);
 }
 
-.page .tab[data-state="active"]::after {
-  transform: scaleX(1);
+.tab:hover svg {
+  transform: translateY(-1px) rotate(-6deg);
 }
 
-.page .tab:focus-visible {
+.tab[aria-selected="true"] {
+  color: var(--ax-accent-ink);
+}
+
+.tab[aria-selected="true"] svg {
+  transform: scale(1.08);
+}
+
+.tab:focus-visible {
   outline: 2px solid var(--ax-accent);
-  outline-offset: -2px;
-  border-radius: 6px;
-  box-shadow: none;
+  outline-offset: 2px;
 }
 
 .panel {
-  padding-top: clamp(24px, 3vw, 32px);
+  padding-top: clamp(22px, 3vw, 32px);
 }
 
+/* A new tab slides in from the side it's on */
 .content {
-  margin-top: 0;
-  animation: rise 420ms var(--ease) both;
+  animation: from-right 460ms var(--ease) both;
 }
 
-.content:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-
-/*
- * The existing tab components (Tailwind, amber) dressed in the palette until
- * their own rebuilds. Two classes beat globals.css's single-class mappings.
- */
-.panel :global(.bg-white),
-.panel :global(.bg-amber-50),
-.panel :global(.bg-amber-50\/50) {
-  background-color: var(--ax-paper-raised);
-}
-
-.panel :global(.bg-amber-100),
-.panel :global(.bg-amber-200),
-.panel :global(.bg-gray-200) {
-  background-color: color-mix(in srgb, var(--ax-accent) 10%, var(--ax-surface));
-}
-
-.panel :global(.text-amber-900),
-.panel :global(.text-gray-900),
-.panel :global(.text-gray-800),
-.panel :global(.text-amber-800) {
-  color: var(--ax-ink);
-}
-
-.panel :global(.text-amber-700),
-.panel :global(.text-amber-600),
-.panel :global(.text-amber-400),
-.panel :global(.text-gray-600),
-.panel :global(.text-gray-500) {
-  color: var(--ax-muted);
-}
-
-.panel :global(.border-amber-100),
-.panel :global(.border-amber-200),
-.panel :global(.border-amber-300),
-.panel :global(.border-amber-400),
-.panel :global(.border) {
-  border-color: var(--ax-line);
-}
-
-.panel :global(.rounded-lg) {
-  border-radius: 14px;
-}
-
-.panel :global(.bg-amber-800),
-.panel :global(.bg-amber-700),
-.panel :global(.bg-amber-600) {
-  border-color: transparent;
-  background-color: var(--ax-accent);
-  color: var(--ax-accent-ink);
-}
-
-.panel :global(.hover\:bg-amber-700:hover),
-.panel :global(.hover\:bg-amber-800:hover),
-.panel :global(.hover\:bg-amber-900:hover) {
-  background-color: var(--ax-accent-hover);
-}
-
-.panel :global(.hover\:bg-amber-50:hover),
-.panel :global(.hover\:bg-amber-100:hover) {
-  background-color: color-mix(in srgb, var(--ax-accent) 8%, var(--ax-paper-raised));
-}
-
-.panel :global(.text-amber-50),
-.panel :global(.text-white) {
-  color: var(--ax-accent-ink);
-}
-
-.panel :global(.bg-amber-800) svg,
-.panel :global(.bg-amber-700) svg,
-.panel :global(.bg-amber-600) svg {
-  color: var(--ax-accent-ink);
-}
-
-.panel svg {
-  color: var(--ax-muted);
-}
-
-.panel :global(.font-serif),
-.panel h2,
-.panel h3 {
-  font-family: var(--ax-font-display);
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  color: var(--ax-ink);
-}
-
-.panel h2 {
-  font-size: 1.7rem;
-}
-
-.panel :global(.ring-amber-600),
-.panel :global(.focus\:ring-amber-600:focus) {
-  --tw-ring-color: var(--ax-accent);
-}
-
-.panel input,
-.panel textarea,
-.panel select {
-  border-color: var(--ax-line);
-  background-color: var(--ax-paper);
-  color: var(--ax-ink);
-}
-
-.panel input:focus,
-.panel textarea:focus,
-.panel select:focus {
-  border-color: var(--ax-accent);
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ax-accent) 22%, transparent);
-}
-
-.panel button {
-  border-radius: 999px;
-}
-
-.panel a {
-  text-underline-offset: 3px;
+.content[data-dir="left"] {
+  animation-name: from-left;
 }
 
 /* ---------------------------------------------------------------- smaller screens */
 
 @media (max-width: 900px) {
-  .identity {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .actions {
-    grid-column: 1 / -1;
-  }
-
-  .confirm {
-    justify-content: flex-start;
-  }
-
-  .confirmText {
-    text-align: left;
+  .portrait {
+    width: 100%;
+    opacity: 0.65;
   }
 
   .lectern {
@@ -691,16 +904,19 @@
 
   .progress {
     grid-column: 1 / -1;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--ax-line);
+    border-left: 0;
   }
 }
 
-@media (max-width: 560px) {
-  .identity {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 600px) {
+  .kicker {
+    margin-top: 18px;
   }
 
-  .crest {
-    --size: 64px !important;
+  .tab {
+    padding: 0 14px 0 12px;
   }
 }
 
@@ -718,16 +934,25 @@
   }
 }
 
-@keyframes stamp {
+@keyframes portrait-in {
   from {
     opacity: 0;
-    transform: scale(1.25) rotate(-8deg);
+    transform: scale(1.04);
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: scale(1.14) translate(-2%, -1%);
   }
 }
 
 @keyframes pop {
-  from {
-    transform: scale(0.4);
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.12);
   }
 }
 
@@ -737,22 +962,69 @@
   }
 }
 
+@keyframes pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--leave) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--leave) 0%, transparent);
+  }
+}
+
+@keyframes shake-in {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  25% {
+    opacity: 1;
+    transform: translateX(-6px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes from-right {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+}
+
+@keyframes from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-26px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bandArt,
-  .crest,
+  .kicker,
   .band .title,
   .desc,
   .meta,
   .actions,
+  .portrait,
+  .portrait img,
   .confirm,
+  .danger,
   .lectern,
   .track span,
-  .content {
+  .content,
+  .savePage[data-state="saved"] {
     animation: none;
   }
 
   .lecternCover,
-  .page .tab::after {
+  .marker,
+  .leave::before,
+  .leave svg {
     transition: none;
   }
 }
