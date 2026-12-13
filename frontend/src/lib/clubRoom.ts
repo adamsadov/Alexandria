@@ -122,19 +122,19 @@ export function report(kind: "club" | "post" | "comment", target: number, reason
 /* ------------------------------------------------------------------ announcements */
 
 export async function fetchAnnouncements(clubId: number, signal?: AbortSignal) {
-  return list(await getJson<Announcement[]>(`${B}/clubs/${clubId}/announcements/`, "Couldn't load the notices.", signal));
+  return list(await getJson<Announcement[]>(`${B}/clubs/${clubId}/announcements/`, "Couldn't load the announcements.", signal));
 }
 
 export function createAnnouncement(clubId: number, draft: { title: string; content: string; is_pinned: boolean }) {
-  return send<Announcement>(`${B}/clubs/${clubId}/announcements/create/`, "POST", draft, "Couldn't post the notice.");
+  return send<Announcement>(`${B}/clubs/${clubId}/announcements/create/`, "POST", draft, "Couldn't post the announcement.");
 }
 
 export function updateAnnouncement(id: number, draft: Partial<{ title: string; content: string; is_pinned: boolean }>) {
-  return send<Announcement>(`${B}/announcements/${id}/update/`, "PATCH", draft, "Couldn't change the notice.");
+  return send<Announcement>(`${B}/announcements/${id}/update/`, "PATCH", draft, "Couldn't change the announcement.");
 }
 
 export function deleteAnnouncement(id: number) {
-  return send<unknown>(`${B}/announcements/${id}/delete/`, "DELETE", undefined, "Couldn't take the notice down.");
+  return send<unknown>(`${B}/announcements/${id}/delete/`, "DELETE", undefined, "Couldn't take the announcement down.");
 }
 
 /* ------------------------------------------------------------------ members and progress */
@@ -171,8 +171,17 @@ export async function fetchHistory(clubId: number, signal?: AbortSignal) {
   return list(await getJson<HistoryEntry[]>(`${B}/clubs/${clubId}/history/`, "Couldn't load the club's books.", signal));
 }
 
-export function setClubBook(clubId: number, bookId: string) {
-  return send<unknown>(`${B}/clubs/${clubId}/update-book/`, "POST", { book_id: bookId }, "Couldn't change the book.");
+/** What happens to the active schedule when the club moves off its book */
+export type ScheduleChoice = "keep" | "delete";
+
+/** Start a new book: everyone's page resets; the schedule carries over ("keep") or goes */
+export function setClubBook(clubId: number, bookId: string, schedule: ScheduleChoice = "keep") {
+  return send<unknown>(`${B}/clubs/${clubId}/update-book/`, "POST", { book_id: bookId, schedule }, "Couldn't change the book.");
+}
+
+/** End the current book early: it goes on the shelf, pages reset; a kept schedule closes today */
+export function endClubBook(clubId: number, schedule: ScheduleChoice = "keep") {
+  return send<unknown>(`${B}/clubs/${clubId}/end-book/`, "POST", { schedule }, "Couldn't end the book.");
 }
 
 /* ------------------------------------------------------------------ schedule */

@@ -1,9 +1,11 @@
 """Club search, owner tools, spoilers, threads, reactions and reports (the club tabs rebuild)."""
+from datetime import date, timedelta
+
 from django.test import TestCase
 from rest_framework.test import APIClient
 
 from library.models import (
-    Author, Book, BookClub, ClubMember, Post, PostComment, ReadingSchedule, Report, ScheduleMilestone, User,
+    Author, Book, BookClub, BookClubHistory, ClubMember, Post, PostComment, ReadingSchedule, Report, ScheduleMilestone, User,
 )
 
 
@@ -75,6 +77,56 @@ class ClubSocialTests(TestCase):
         self.as_user(self.owner).post(f"/api/bookclubs/clubs/{self.club.id}/leave/")
         self.member_row.refresh_from_db()
         self.assertTrue(self.member_row.is_admin)
+
+    # --- changing or ending the book ---------------------------------------
+
+    def _live_schedule(self):
+        today = date.today()
+        schedule = ReadingSchedule.objects.create(club=self.club, book=self.dune, start_date=today - timedelta(days=5),
+                                                  end_date=today + timedelta(days=20), is_active=True)
+        ScheduleMilestone.objects.create(schedule=schedule, title="Part one", target_date=today)
+        return schedule
+
+    def test_changing_book_resets_pages_and_keeps_schedule_for_new_book(self):
+        schedule = self._live_schedule()
+        hobbit = Book.objects.create(book_id="OL2W", title="The Hobbit")
+        r = self.as_user(self.owner).post(f"/api/bookclubs/clubs/{self.club.id}/update-book/", {"book_id": "OL2W"})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.member_row.refresh_from_db()
+        self.assertEqual((self.member_row.current_page, self.member_row.reading_status), (0, "Not Started"))
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.book, hobbit)
+        self.assertTrue(schedule.is_active)
+        entry = BookClubHistory.objects.get(club=self.club, book=self.dune)
+        self.assertTrue(entry.ended_early)  # swapped before the finish line
+        self.assertEqual(entry.start_date, schedule.start_date)
+
+    def test_changing_book_can_delete_the_schedule(self):
+        schedule = self._live_schedule()
+        Book.objects.create(book_id="OL2W", title="The Hobbit")
+        r = self.as_user(self.owner).post(f"/api/bookclubs/clubs/{self.club.id}/update-book/",
+                                          {"book_id": "OL2W", "schedule": "delete"})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertFalse(ReadingSchedule.objects.filter(pk=schedule.pk).exists())
+        bad = self.as_user(self.owner).post(f"/api/bookclubs/clubs/{self.club.id}/update-book/",
+                                            {"book_id": "OL1W", "schedule": "shred"})
+        self.assertEqual(bad.status_code, 400)
+
+    def test_end_book_early(self):
+        schedule = self._live_schedule()
+        url = f"/api/bookclubs/clubs/{self.club.id}/end-book/"
+        self.assertEqual(self.as_user(self.member).post(url).status_code, 403)
+        r = self.as_user(self.owner).post(url, {"schedule": "keep"})
+        self.assertEqual(r.status_code, 204, r.content)
+        self.club.refresh_from_db()
+        self.assertIsNone(self.club.book)
+        schedule.refresh_from_db()
+        self.assertFalse(schedule.is_active)
+        self.assertEqual(schedule.end_date, date.today())
+        self.assertTrue(BookClubHistory.objects.get(club=self.club, book=self.dune).ended_early)
+        self.member_row.refresh_from_db()
+        self.assertEqual(self.member_row.current_page, 0)
+        self.assertEqual(self.as_user(self.owner).post(url).status_code, 400)  # nothing left to end
 
     # --- schedule editing ---------------------------------------------------
 

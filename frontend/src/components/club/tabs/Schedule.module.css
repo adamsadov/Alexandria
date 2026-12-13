@@ -154,8 +154,9 @@
   border-radius: 999px;
 }
 
+/* The button's hit area (its ::after) covers the whole day, under the stop chips */
 .dayButton {
-  position: relative;
+  position: static;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -170,8 +171,11 @@
 .dayButton::after {
   content: "";
   position: absolute;
-  inset: -6px;
-  border-radius: 8px;
+  inset: 0;
+}
+
+.day:has(.dayButton:hover) {
+  background: color-mix(in srgb, var(--ax-accent) 5%, transparent);
 }
 
 .dayButton:focus-visible {
@@ -224,7 +228,7 @@
   color: var(--ax-accent);
 }
 
-.dayButton:hover .addHint,
+.day:hover .addHint,
 .dayButton:focus-visible .addHint {
   opacity: 1;
   transform: scale(1);
@@ -581,13 +585,25 @@
   color: currentColor;
 }
 
+/* "Remove the schedule?": a red box that takes the whole row */
 .confirm {
-  display: inline-flex;
+  display: flex;
+  flex-basis: 100%;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, #a8402f 45%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, #a8402f 10%, transparent);
   color: var(--ax-ink);
   font-size: 0.86rem;
+  line-height: 1.4;
+  animation: pop 320ms var(--ease) both;
+}
+
+.confirm > span {
+  flex-basis: 100%;
 }
 
 .dangerSmall {
@@ -604,26 +620,45 @@
 
 .dateForm {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
+/* One row each: "Start  [ 10 Dec 2026  📅 ]" */
 .dateForm label {
   display: grid;
-  gap: 4px;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
   color: var(--ax-muted);
   font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .dateForm input {
-  height: 40px;
-  padding: 0 10px;
-  border: 1px solid var(--ax-muted);
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--ax-line);
   border-radius: 10px;
   background: var(--ax-paper);
   color: var(--ax-ink);
+  color-scheme: light;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:global([data-theme="dark"]) .dateForm input {
+  color-scheme: dark;
+}
+
+.dateForm input::-webkit-calendar-picker-indicator {
+  opacity: 0.6;
+  cursor: pointer;
 }
 
 .dateForm input:focus {
@@ -634,7 +669,7 @@
 
 .dateActions {
   display: flex;
-  grid-column: 1 / -1;
+  margin-top: 2px;
   justify-content: flex-end;
   gap: 8px;
 }
@@ -786,5 +821,20 @@
   .plan,
   .timeTrack span {
     animation: none;
+  }
+}
+
+/* A dialog's main button with no arrow: even padding, text centred */
+.schedule .even,
+.even {
+  justify-content: center;
+  min-width: 96px;
+  padding: 0 22px;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
   }
 }

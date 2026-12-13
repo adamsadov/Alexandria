@@ -170,7 +170,7 @@ class BookClubHistorySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BookClubHistory
-        fields = ["id", "book", "book_details", "start_date", "end_date", "club_rating", "order"]
+        fields = ["id", "book", "book_details", "start_date", "end_date", "club_rating", "order", "ended_early"]
 
 
 class AnnouncementSerializer(serializers.ModelSerializer):

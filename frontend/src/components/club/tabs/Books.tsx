@@ -14,10 +14,13 @@
  *   [cover] [cover] [cover] [cover]
  *    Dec 26  Nov 26  …
  *
- * Owners change the book from here; the one it replaces moves to the shelf.
+ * Owners change the book from here, or end it early. Either way the old book
+ * moves to the shelf, everyone's page goes back to 0, and if there's a live
+ * schedule the owner says whether it's deleted or kept (for the new book, or
+ * as a record when ending early).
  */
 import { useEffect, useState } from "react";
-import { ArrowRightLeft, BookOpen, Sparkles } from "lucide-react";
+import { ArrowRightLeft, BookOpen, Flag, Sparkles } from "lucide-react";
 import { BookCover } from "@/components/books/BookCover";
 import { BookPeek } from "@/components/books/BookPeek";
 import { ShelfBook } from "@/components/books/ShelfBook";
@@ -26,7 +29,7 @@ import { BookSearch } from "@/components/search/BookSearch";
 import { fromClubBook, joinAuthors } from "@/lib/books";
 import type { BookResult } from "@/lib/search";
 import type { ClubDetail } from "@/lib/clubs";
-import { fetchHistory, setClubBook, type HistoryEntry } from "@/lib/clubRoom";
+import { dayLabel, endClubBook, fetchHistory, setClubBook, type HistoryEntry, type ScheduleChoice } from "@/lib/clubRoom";
 import { BooksSkeleton } from "./TabSkeletons";
 import styles from "./Books.module.css";
 
@@ -39,8 +42,9 @@ function finishedLabel(date: string | null | undefined) {
 export function BooksTab({ club, isOwner, onChanged }: { club: ClubDetail; isOwner: boolean; onChanged: () => Promise<void> }) {
   const [history, setHistory] = useState<HistoryEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [changing, setChanging] = useState(false);
+  const [mode, setMode] = useState<"idle" | "change" | "end">("idle");
   const [pick, setPick] = useState<BookResult | null>(null);
+  const [choice, setChoice] = useState<ScheduleChoice | null>(null);
   const [busy, setBusy] = useState(false);
   const peek = useBookPeek();
   const book = club.book_details;
@@ -53,21 +57,54 @@ export function BooksTab({ club, isOwner, onChanged }: { club: ClubDetail; isOwn
     return () => controller.abort();
   }, [club.id, club.book]);
 
-  async function confirmChange() {
-    if (!pick) return;
+  const schedule = club.reading_schedules;
+  // With a live schedule the owner has to say what happens to it
+  const needsChoice = !!schedule && !!book;
+
+  function reset(next: typeof mode = "idle") {
+    setMode(next);
+    setPick(null);
+    setChoice(null);
+    setError(null);
+  }
+
+  async function run(action: () => Promise<unknown>) {
     setBusy(true);
     setError(null);
     try {
-      await setClubBook(club.id, pick.book_id);
+      await action();
       await onChanged();
-      setChanging(false);
-      setPick(null);
+      reset();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't change the book.");
+      setError(err instanceof Error ? err.message : "That didn't work.");
     } finally {
       setBusy(false);
     }
   }
+
+  const scheduleChoice = (ending: boolean) =>
+    needsChoice && schedule ? (
+      <fieldset className={styles.choice}>
+        <legend>
+          The schedule ({dayLabel(schedule.start_date)} – {dayLabel(schedule.end_date)}
+          {schedule.milestones?.length ? `, ${schedule.milestones.length} stops` : ""})
+        </legend>
+        <label>
+          <input type="radio" name="schedule-choice" checked={choice === "keep"} onChange={() => setChoice("keep")} />
+          <span>
+            {ending ? "Keep it as a record" : "Keep its dates and stops"}
+            <small>{ending ? "It's closed off today." : `They carry over to ${pick ? pick.title : "the new book"}.`}</small>
+          </span>
+        </label>
+        <label>
+          <input type="radio" name="schedule-choice" checked={choice === "delete"} onChange={() => setChoice("delete")} />
+          <span>
+            Delete it
+            <small>The dates and every stop go.</small>
+          </span>
+        </label>
+      </fieldset>
+    ) : null;
 
   if (!history && !error) return <BooksSkeleton />;
   const authors = book?.authors?.length ? joinAuthors(book.authors) : null;
@@ -116,7 +153,7 @@ export function BooksTab({ club, isOwner, onChanged }: { club: ClubDetail; isOwn
 
         {isOwner && (
           <div className={styles.change}>
-            {changing ? (
+            {mode === "change" ? (
               <div className={styles.changeForm}>
                 <BookSearch
                   mode="pick"
@@ -131,36 +168,69 @@ export function BooksTab({ club, isOwner, onChanged }: { club: ClubDetail; isOwn
                 />
                 {pick && book && (
                   <p className={styles.changeNote}>
-                    <em>{book.title}</em> moves to the finished shelf, and everyone starts <em>{pick.title}</em>.
+                    <em>{book.title}</em> moves to the finished shelf. Everyone&apos;s page goes back to 0 and the club
+                    starts <em>{pick.title}</em>.
                   </p>
                 )}
+                {pick && scheduleChoice(false)}
                 {error && (
                   <p className={styles.error} role="alert">
                     {error}
                   </p>
                 )}
                 <div className={styles.changeActions}>
-                  <button
-                    type="button"
-                    className={styles.secondary}
-                    onClick={() => {
-                      setChanging(false);
-                      setPick(null);
-                    }}
-                    disabled={busy}
-                  >
+                  <button type="button" className={styles.secondary} onClick={() => reset()} disabled={busy}>
                     Cancel
                   </button>
-                  <button type="button" className={styles.primary} onClick={confirmChange} disabled={!pick || busy}>
+                  <button
+                    type="button"
+                    className={styles.primary}
+                    onClick={() => pick && run(() => setClubBook(club.id, pick.book_id, choice ?? "keep"))}
+                    disabled={!pick || busy || (needsChoice && !choice)}
+                  >
                     {busy ? "Changing" : book ? "Start this book" : "Choose this book"}
                   </button>
                 </div>
               </div>
+            ) : mode === "end" && book ? (
+              <div className={styles.endBox} role="alert">
+                <p className={styles.endText}>
+                  End <em>{book.title}</em> early? It goes on the finished shelf marked as ended early, everyone&apos;s
+                  page goes back to 0, and the club goes back to choosing its next book.
+                </p>
+                {scheduleChoice(true)}
+                {error && (
+                  <p className={styles.error} role="alert">
+                    {error}
+                  </p>
+                )}
+                <div className={styles.changeActions}>
+                  <button type="button" className={styles.secondary} onClick={() => reset()} disabled={busy}>
+                    Keep reading
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.danger}
+                    onClick={() => run(() => endClubBook(club.id, choice ?? "keep"))}
+                    disabled={busy || (needsChoice && !choice)}
+                  >
+                    {busy ? "Ending it" : "End it early"}
+                  </button>
+                </div>
+              </div>
             ) : (
-              <button type="button" className={styles.changeButton} onClick={() => setChanging(true)}>
-                <ArrowRightLeft aria-hidden />
-                {book ? "Change the book" : "Choose a book"}
-              </button>
+              <div className={styles.ownerTools}>
+                <button type="button" className={styles.changeButton} onClick={() => reset("change")}>
+                  <ArrowRightLeft aria-hidden />
+                  {book ? "Change the book" : "Choose a book"}
+                </button>
+                {book && (
+                  <button type="button" className={styles.endButton} onClick={() => reset("end")}>
+                    <Flag aria-hidden />
+                    End this book early
+                  </button>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -183,7 +253,7 @@ export function BooksTab({ club, isOwner, onChanged }: { club: ClubDetail; isOwn
                   <ShelfBook book={data} peek={peek} />
                   {(when || entry.club_rating) && (
                     <p className={styles.when}>
-                      {when && <span>Finished {when}</span>}
+                      {when && <span>{entry.ended_early ? "Ended early" : "Finished"} {when}</span>}
                       {entry.club_rating && Number(entry.club_rating) > 0 && (
                         <span className={styles.rating}>★ {Number(entry.club_rating).toFixed(1)}</span>
                       )}

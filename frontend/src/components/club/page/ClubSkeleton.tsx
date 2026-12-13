@@ -1,4 +1,4 @@
-/** A club's page while it loads: the band and its arched window, the lectern card and the tab bar, shimmering in place */
+/** A club's page while it loads: the band, the lectern card and the tab bar, shimmering in place */
 import Image from "next/image";
 import page from "./ClubPage.module.css";
 import bones from "@/components/shelves/ShelvesSkeleton.module.css";
@@ -19,7 +19,6 @@ export function ClubSkeleton() {
             <span className={dark} style={{ width: 260, marginTop: 18 }} />
             <span className={dark} style={{ width: 300, height: 46, marginTop: 26, borderRadius: 999 }} />
           </div>
-          <span className={dark} style={{ aspectRatio: "4 / 5", height: "auto", borderRadius: "999px 999px 18px 18px" }} />
         </div>
       </header>
       <div className={page.body}>

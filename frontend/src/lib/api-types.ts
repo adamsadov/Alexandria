@@ -277,6 +277,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookclubs/clubs/{club_id}/end-book/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description POST /clubs/<club_id>/end-book/ {"schedule": "keep"|"delete"} (owners only).
+         *
+         *     Ends the current book early: it goes on the finished shelf marked as ended
+         *     early, the club goes back to choosing, and everyone's page resets. A kept
+         *     schedule is closed off today and stays as a record.
+         */
+        post: operations["bookclubs_clubs_end_book_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bookclubs/clubs/{club_id}/history/": {
         parameters: {
             query?: never;
@@ -548,9 +571,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description POST /clubs/<club_id>/update-book/ {"book_id": "OL123W"} (admins only).
+         * @description POST /clubs/<club_id>/update-book/ {"book_id": "OL123W", "schedule": "keep"|"delete"} (owners only).
          *
-         *     Sets the club's current book; the previous one moves to the reading history.
+         *     Sets the club's current book. The previous one moves to the reading
+         *     history, everyone's page goes back to 0, and the active schedule is either
+         *     deleted or carried over to the new book (the default).
          */
         post: operations["bookclubs_clubs_update_book_create"];
         delete?: never;
@@ -1527,6 +1552,7 @@ export interface components {
             /** Format: decimal */
             club_rating?: string | null;
             order?: number;
+            ended_early?: boolean;
         };
         BookClubHistoryRequest: {
             book: number;
@@ -1537,6 +1563,7 @@ export interface components {
             /** Format: decimal */
             club_rating?: string | null;
             order?: number;
+            ended_early?: boolean;
         };
         /** @description A club in the clubs list: its basics plus the book it's reading (cover, authors). */
         BookClubList: {
@@ -1641,6 +1668,10 @@ export interface components {
             readonly cover_url: string | null;
             readonly page_count: number | null;
         };
+        ClubBookEndRequest: {
+            /** @default keep */
+            schedule: components["schemas"]["ScheduleEnum"];
+        };
         ClubBookProgress: {
             reading: boolean;
             /** @description Only when not reading */
@@ -1667,6 +1698,8 @@ export interface components {
         ClubBookUpdateRequest: {
             /** @description e.g. OL123W */
             book_id: string;
+            /** @default keep */
+            schedule: components["schemas"]["ScheduleEnum"];
         };
         ClubBookUpdated: {
             success: boolean;
@@ -2058,7 +2091,7 @@ export interface components {
         };
         /**
          * @description A comment and a preview of its replies (oldest first). The view builds
-         *     the thread (queries.build_threads) and hangs what this reads on each
+         *     the thread (queries.comment_page, reply_page) and hangs what this reads on each
          *     comment: ``thread_children`` (the replies shown), ``thread_reply_count``
          *     (all its direct replies), ``thread_liked`` and ``thread_reactions``.
          *     ``more_replies`` is how many direct replies weren't sent: fetch them from
@@ -2085,7 +2118,7 @@ export interface components {
         };
         /**
          * @description A comment and a preview of its replies (oldest first). The view builds
-         *     the thread (queries.build_threads) and hangs what this reads on each
+         *     the thread (queries.comment_page, reply_page) and hangs what this reads on each
          *     comment: ``thread_children`` (the replies shown), ``thread_reply_count``
          *     (all its direct replies), ``thread_liked`` and ``thread_reactions``.
          *     ``more_replies`` is how many direct replies weren't sent: fetch them from
@@ -2231,6 +2264,12 @@ export interface components {
             /** Format: decimal */
             rating: string;
         };
+        /**
+         * @description * `keep` - keep
+         *     * `delete` - delete
+         * @enum {string}
+         */
+        ScheduleEnum: "keep" | "delete";
         ScheduleMilestone: {
             readonly id: number;
             title: string;
@@ -2752,6 +2791,32 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Announcement"];
                 };
+            };
+        };
+    };
+    bookclubs_clubs_end_book_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ClubBookEndRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClubBookEndRequest"];
+                "multipart/form-data": components["schemas"]["ClubBookEndRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

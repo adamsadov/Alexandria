@@ -84,7 +84,7 @@ export function ScheduleTab({
     fetchSchedules(club.id, controller.signal)
       .then((list) => {
         setSchedules(list);
-        const active = list.find((s) => s.is_active) ?? list[0];
+        const active = list.find((s) => s.is_active);
         // Open on the window's first month unless today is inside it
         if (active && !(active.start_date <= today && today <= active.end_date)) {
           const start = parseDay(active.start_date);
@@ -95,7 +95,8 @@ export function ScheduleTab({
     return () => controller.abort();
   }, [club.id, today]);
 
-  const schedule = schedules?.find((s) => s.is_active) ?? schedules?.[0] ?? null;
+  // Only the live schedule: ones for books the club set down stay as records
+  const schedule = schedules?.find((s) => s.is_active) ?? null;
   const milestones = useMemo(
     () => [...(schedule?.milestones ?? [])].sort((a, b) => a.target_date.localeCompare(b.target_date)),
     [schedule]
@@ -497,10 +498,10 @@ function Plan({
             Change dates
           </button>
           {confirmRemove ? (
-            <span className={styles.confirm}>
-              Remove the schedule and its stops?
+            <span className={styles.confirm} role="alert">
+              <span>Remove the schedule and all its stops? This can&apos;t be undone.</span>
               <button type="button" className={styles.dangerSmall} onClick={remove} disabled={busy}>
-                Remove
+                {busy ? "Removing" : "Remove it"}
               </button>
               <button type="button" className={styles.textButton} onClick={() => setConfirmRemove(false)}>
                 Keep
@@ -544,7 +545,7 @@ function StopDialog({
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const { close, dialogProps } = useModalDialog({
+  const { close, finish, dialogProps } = useModalDialog({
     open: !!editing,
     canClose: !busy,
     focus: isOwner ? "input" : undefined,
@@ -585,7 +586,7 @@ function StopDialog({
         ? await updateMilestone(clubId, schedule.id, milestone.id, body)
         : await createMilestone(clubId, schedule.id, body);
       onSaved(saved, !milestone);
-      close();
+      finish();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save that stop.");
       setBusy(false);
@@ -598,7 +599,7 @@ function StopDialog({
     try {
       await deleteMilestone(clubId, schedule.id, milestone.id);
       onDeleted(milestone.id);
-      close();
+      finish();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't remove it.");
       setBusy(false);
@@ -721,8 +722,8 @@ function StopDialog({
               <button type="button" className={form.secondary} onClick={close} disabled={busy}>
                 Cancel
               </button>
-              <button type="submit" className={form.primary} disabled={busy}>
-                <span>{busy ? "Saving" : milestone ? "Save" : "Add the stop"}</span>
+              <button type="submit" className={`${form.primary} ${styles.even}`} disabled={busy}>
+                {busy ? "Saving" : milestone ? "Save" : "Add"}
               </button>
             </div>
           </form>

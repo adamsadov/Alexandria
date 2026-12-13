@@ -841,6 +841,8 @@ class BookClubHistory(models.Model):
     order = models.PositiveIntegerField(
         default=1
     )
+    # Set down before the club finished it (ended early, or swapped mid-schedule)
+    ended_early = models.BooleanField(default=False)
 
     class Meta:
         verbose_name = "Book Club History"

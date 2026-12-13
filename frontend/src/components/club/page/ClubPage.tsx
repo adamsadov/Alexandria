@@ -3,19 +3,19 @@
 /**
  * /club/[id]: one club's reading room.
  *
- *   ┌──────── deep green band, the library engraving behind ────────────────────┐
- *   ← Book clubs                                                ╭───────────╮
- *   READING ROOM · SINCE MARCH 2025                             │  the club's│
- *   The Night Owls                                              │  picture,  │
- *   Slow reads, long talks…                                     │  in an     │
- *   12 members · Invite-only · 3 books finished                 │  arched    │
- *   [Join the club] / [Leave]  [Run the club]  [⧉] [⚑]          │  window    │
- *   └──────────────────────────────────────────────────────────── ╰───────────╯ ┘
+ *   ┌──────── deep green band ──────────────┬─────────────────────────────────┐
+ *   ← Book clubs                              ░░ the club's picture fills the  │
+ *   READING ROOM · SINCE MARCH 2025           ░░ right of the band, full       │
+ *   The Night Owls                            ░░ height, fading into the green │
+ *   Slow reads, long talks…                   ░░ on its left and bottom, and   │
+ *   12 members · Invite-only · 3 books        ░░ drifting slowly               │
+ *   [Join the club] / [Leave]  [Run the club]  [⧉] [⚑]                         │
+ *   └───────────────────────────────────────────────────────────────────────────┘
  *     ┌ Now reading ──────────────────────────────────────────────────────┐
  *     │ [cover] Dune · Frank Herbert      I'm on page [ 120 ] of 412 [Save]│
  *     │         Reading 1 Dec – 31 Jan    ▓▓▓▓▓░░░░ 29%                    │
  *     └───────────────────────────────────────────────────────────────────┘
- *   ( Notices  Discussions  Schedule  Books  Members  About )   sticky, with a
+ *   ( Announcements  Discussions  Schedule  Books  Members  About )   sticky, with a
  *                                                               sliding marker
  * The open tab is in the URL (?tab=schedule), so it can be linked to and Back
  * works. Your page drives the spoiler veils in Discussions, so saving it
@@ -59,12 +59,13 @@ import {
 import { dayLabel, updateProgress } from "@/lib/clubRoom";
 import { ReportButton } from "../room/Social";
 import { ClubSettingsDialog } from "../ClubSettingsDialog";
-import { NoticesTab } from "../tabs/Notices";
+import { AnnouncementsTab } from "../tabs/Announcements";
 import { DiscussionsTab } from "../tabs/Discussions";
 import { ScheduleTab } from "../tabs/Schedule";
 import { BooksTab } from "../tabs/Books";
 import { MembersTab } from "../tabs/Members";
 import { AboutTab } from "../tabs/About";
+import { Odometer } from "../room/Odometer";
 import { ClubSkeleton } from "./ClubSkeleton";
 import styles from "./ClubPage.module.css";
 
@@ -76,7 +77,7 @@ type Load =
   | { state: "ready"; club: ClubDetail };
 
 const TABS = [
-  { value: "notices", label: "Notices", icon: ScrollText },
+  { value: "announcements", label: "Announcements", icon: ScrollText },
   { value: "discussions", label: "Discussions", icon: MessagesSquare },
   { value: "schedule", label: "Schedule", icon: CalendarDays },
   { value: "books", label: "Books", icon: BookMarked },
@@ -165,9 +166,8 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
   const { user } = useSession();
   const [tab, setTab] = useState<Tab>(() => {
     const asked = params.get("tab");
-    if (asked === "announcements") return "notices";
     if (params.get("post")) return "discussions";
-    return isTab(asked) ? asked : "notices";
+    return isTab(asked) ? asked : "announcements";
   });
   const [direction, setDirection] = useState<"left" | "right">("right");
   const [busy, setBusy] = useState<"join" | "leave" | null>(null);
@@ -189,7 +189,7 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
   useEffect(() => {
     const onPop = () => {
       const asked = new URLSearchParams(window.location.search).get("tab");
-      setTab(isTab(asked) ? asked : "notices");
+      setTab(isTab(asked) ? asked : "announcements");
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -268,6 +268,15 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
       <div className={styles.page} id="content">
         <header className={styles.band}>
           <Image src="/landing/library-engraving.jpg" alt="" aria-hidden fill priority sizes="100vw" className={styles.bandArt} />
+          {/* The club's picture fills the right of the band and fades into the green */}
+          <div className={styles.portrait} data-empty={!picture || undefined} aria-hidden>
+            {picture ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={picture} alt="" />
+            ) : (
+              <span className={styles.portraitMonogram}>{monogram(club.name)}</span>
+            )}
+          </div>
           <div className={styles.bandInner}>
             <div className={styles.identity}>
               <Link href="/club" className={styles.back}>
@@ -358,17 +367,6 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
               )}
             </div>
 
-            {/* The club's picture, framed in an arched window */}
-            <figure className={styles.window} data-empty={!picture || undefined}>
-              {picture ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={picture} alt="" />
-              ) : (
-                <span className={styles.windowMonogram} aria-hidden>
-                  {monogram(club.name)}
-                </span>
-              )}
-            </figure>
           </div>
         </header>
 
@@ -379,7 +377,7 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
 
           <div className={styles.panel} id="club-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
             <div key={tab} className={styles.content} data-dir={direction}>
-              {tab === "notices" && <NoticesTab clubId={club.id} isOwner={isOwner} />}
+              {tab === "announcements" && <AnnouncementsTab clubId={club.id} isOwner={isOwner} />}
               {tab === "discussions" && <DiscussionsTab key={club.viewer_page ?? 0} club={club} />}
               {tab === "schedule" && <ScheduleTab club={club} isOwner={isOwner} onChanged={() => void onRefresh()} />}
               {tab === "books" && <BooksTab club={club} isOwner={isOwner} onChanged={onRefresh} />}
@@ -494,6 +492,7 @@ function NowReading({
   const saved = club.viewer_page ?? 0;
   const [page, setPage] = useState(String(saved));
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [typing, setTyping] = useState(false);
 
   useEffect(() => setPage(String(club.viewer_page ?? 0)), [club.viewer_page]);
 
@@ -575,23 +574,29 @@ function NowReading({
             <button type="button" className={styles.step} onClick={() => nudge(-10)} aria-label="Back 10 pages">
               <Minus aria-hidden />
             </button>
-            <input
-              id="my-page"
-              className={styles.pageInput}
-              inputMode="numeric"
-              value={page}
-              onChange={(e) => {
-                setPage(e.target.value.replace(/\D/g, "").slice(0, 5));
-                if (state !== "saving") setState("idle");
-              }}
-              aria-describedby="my-page-of"
-            />
+            {/* The counter rolls its digits; focus it to type a page */}
+            <span className={styles.pageField} data-typing={typing || undefined}>
+              <input
+                id="my-page"
+                className={styles.pageInput}
+                inputMode="numeric"
+                value={page}
+                onFocus={() => setTyping(true)}
+                onBlur={() => setTyping(false)}
+                onChange={(e) => {
+                  setPage(e.target.value.replace(/\D/g, "").slice(0, 5));
+                  if (state !== "saving") setState("idle");
+                }}
+                aria-describedby="my-page-of"
+              />
+              <Odometer value={value} className={styles.pageReels} />
+            </span>
             <button type="button" className={styles.step} onClick={() => nudge(10)} aria-label="Forward 10 pages">
               <Plus aria-hidden />
             </button>
             {total && (
               <span className={styles.pageOf} id="my-page-of">
-                of {total}
+                of <span className={styles.pageTotal}>{total}</span>
               </span>
             )}
             <button

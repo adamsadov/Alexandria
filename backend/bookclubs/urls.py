@@ -65,6 +65,7 @@ urlpatterns = [
 
     # Update club book - Now using class-based view
     path('clubs/<int:club_id>/update-book/', views.BookClubUpdateBookView.as_view(), name='update-club-book'),
+    path('clubs/<int:club_id>/end-book/', views.BookClubEndBookView.as_view(), name='end-club-book'),
 
     path('books/<str:book_id>/book-clubs/', views.BookClubsReadingBookView.as_view(), name='books-reading-book'),
 

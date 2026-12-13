@@ -7,7 +7,7 @@
  *   [picture]  Name ______________
  *              Description ________
  *   [open / invite-only switch]
- *   Where the rest lives: book → Books, dates → Schedule, notices,
+ *   Where the rest lives: book → Books, dates → Schedule, announcements,
  *   members, the About page → their tabs.
  *   [Close the club]                         [Cancel] [Save changes]
  *
@@ -199,7 +199,7 @@ export function ClubSettingsDialog({
             Everything else is changed where it lives:{" "}
             <button type="button" onClick={() => jump("books")}>the book</button>,{" "}
             <button type="button" onClick={() => jump("schedule")}>the schedule</button>,{" "}
-            <button type="button" onClick={() => jump("notices")}>notices</button>,{" "}
+            <button type="button" onClick={() => jump("announcements")}>announcements</button>,{" "}
             <button type="button" onClick={() => jump("members")}>members</button> and{" "}
             <button type="button" onClick={() => jump("about")}>the About page</button>.
           </p>
@@ -213,7 +213,7 @@ export function ClubSettingsDialog({
           {confirmClose ? (
             <div className={form.confirm} role="group" aria-label="Close the club?">
               <p className={form.confirmText}>
-                Close <strong>{club.name}</strong> for good? Its discussions, notices and schedule go with it. This
+                Close <strong>{club.name}</strong> for good? Its discussions, announcements and schedule go with it. This
                 can&apos;t be undone.
               </p>
               <div className={form.actions}>

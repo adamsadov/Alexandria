@@ -5,7 +5,7 @@ from .announcements import (
 from .clubs import (
     BookClubCreateView, BookClubDeleteView, BookClubDetailView, BookClubHistoryCreateView,
     BookClubHistoryView, BookClubImageUpdateView, BookClubListView, BookClubsReadingBookView,
-    BookClubSearchView, BookClubUpdateBookView, BookClubUpdateView,
+    BookClubEndBookView, BookClubSearchView, BookClubUpdateBookView, BookClubUpdateView,
 )
 from .members import (
     ClubMemberView, JoinClubView, LeaveClubView, ManageMemberView, MemberProgressView, UpdateMemberProgressView,

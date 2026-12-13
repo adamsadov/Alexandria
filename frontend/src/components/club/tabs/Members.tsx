@@ -50,6 +50,14 @@ export function MembersTab({
     (a, b) => Number(!!b.is_admin) - Number(!!a.is_admin) || (b.current_page ?? 0) - (a.current_page ?? 0)
   );
   const owners = members.filter((m) => m.is_admin).length;
+  // Readers on the same page share one marker: the first one's face, "+N"
+  const groups: Member[][] = [];
+  for (const m of [...members].sort((a, b) => (a.current_page ?? 0) - (b.current_page ?? 0))) {
+    const last = groups[groups.length - 1];
+    if (last && (last[0].current_page ?? 0) === (m.current_page ?? 0)) last.push(m);
+    else groups.push([m]);
+  }
+  for (const g of groups) g.sort((a, b) => Number(b.user === viewerId) - Number(a.user === viewerId));
   const pct = (m: Member) => (total ? Math.min(100, Math.round(((m.current_page ?? 0) / total) * 100)) : 0);
 
   return (
@@ -64,20 +72,35 @@ export function MembersTab({
               <em>{club.book_details.title}</em> · {total} pages
             </p>
           </div>
-          <div className={styles.track} role="img" aria-label={sorted.map((m) => `${m.username} on page ${m.current_page ?? 0}`).join(", ")}>
+          <div className={styles.track}>
             <span className={styles.trackLine} aria-hidden />
-            {sorted.map((m, i) => (
-              <span
-                key={m.id}
-                className={styles.marker}
-                data-you={m.user === viewerId || undefined}
-                data-lane={i % 2}
-                style={{ "--at": `${pct(m)}%`, "--i": i } as React.CSSProperties}
-                title={`${m.username}: page ${m.current_page ?? 0}`}
-              >
-                <ReaderAvatar name={m.username} src={m.profile_pic} size={30} />
-              </span>
-            ))}
+            {groups.map((group, i) => {
+              const [first, ...rest] = group;
+              const page = first.current_page ?? 0;
+              const you = group.some((m) => m.user === viewerId);
+              const label = `${first.username}${rest.length ? ` and ${rest.length} more` : ""}, page ${page}`;
+              return (
+                <span
+                  key={first.id}
+                  className={styles.marker}
+                  data-you={you || undefined}
+                  data-lane={i % 2}
+                  style={{ "--at": `${pct(first)}%`, "--i": i } as React.CSSProperties}
+                  tabIndex={0}
+                  aria-label={label}
+                >
+                  <span className={styles.face}>
+                    <ReaderAvatar name={first.username} src={first.profile_pic} size={30} />
+                    {rest.length > 0 && <span className={styles.more}>+{rest.length}</span>}
+                  </span>
+                  <span className={styles.tag} role="tooltip">
+                    <strong>{first.username}</strong>
+                    {rest.length > 0 && <span> and {rest.length} more</span>}
+                    <em>p. {page}</em>
+                  </span>
+                </span>
+              );
+            })}
             <span className={styles.trackStart}>p. 1</span>
             <span className={styles.trackEnd}>p. {total}</span>
           </div>

@@ -73,23 +73,30 @@ export function ThreadSkeleton({ repliesOnly = false }: { repliesOnly?: boolean 
   );
 }
 
-export function NoticesSkeleton() {
+export function AnnouncementsSkeleton() {
   return (
-    <Wrap label="Loading the notices">
-      {bar({ width: 160, height: 32 })}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 30 }}>
-        {[0, 1].map((i) => (
-          <div key={i} style={{ display: "grid", gap: 0 }}>
-            {bar({ height: 14, borderRadius: 7, margin: "0 -10px" })}
-            <div style={{ ...card, borderRadius: 0, gap: 12, padding: 26 }}>
+    <Wrap label="Loading the announcements">
+      {bar({ width: 220, height: 32 })}
+      <div style={{ padding: 14, borderRadius: 14, background: "color-mix(in srgb, #84603a 35%, var(--ax-surface))" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+            gap: 30,
+            padding: 34,
+            borderRadius: 6,
+            background: "color-mix(in srgb, #b98a57 30%, var(--ax-surface))",
+          }}
+        >
+          {[0, 1, 2].map((i) => (
+            <div key={i} style={{ ...card, borderRadius: 2, gap: 12, padding: 24, transform: `rotate(${i - 1}deg)` }}>
               {bar({ width: "60%", height: 24 })}
               {bar({ width: "95%" })}
-              {bar({ width: "90%" })}
-              {bar({ width: "70%" })}
+              {bar({ width: "80%" })}
+              {bar({ width: "40%", marginTop: 8 })}
             </div>
-            {bar({ height: 14, borderRadius: 7, margin: "0 -10px" })}
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </Wrap>
   );
