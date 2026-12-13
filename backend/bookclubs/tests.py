@@ -52,6 +52,19 @@ class BookClubListAPITest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), 1)  # User2 can only see public club
     
+    def test_list_marks_owned_clubs(self):
+        """is_user_owner is true only for clubs the viewer runs, not every club they're in"""
+        ClubMember.objects.create(club=self.public_club, user=self.user2)
+        self.client.force_authenticate(user=self.user2)
+        data = self.client.get(reverse('bookclubs:club-list')).data
+        club = next(c for c in data if c["id"] == self.public_club.id)
+        self.assertTrue(club["is_user_member"])
+        self.assertFalse(club["is_user_owner"])
+        self.assertEqual(club["owner"]["username"], "user1")
+        self.client.force_authenticate(user=self.user1)
+        data = self.client.get(reverse('bookclubs:club-list')).data
+        self.assertTrue(all(c["is_user_owner"] for c in data))
+
     def test_list_clubs_unauthenticated(self):
         """Test that unauthenticated users can't list clubs"""
         url = reverse('bookclubs:club-list')

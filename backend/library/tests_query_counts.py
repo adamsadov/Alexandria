@@ -144,6 +144,7 @@ class ClubQueryTests(FixedQueriesTestCase):
         self.assertEqual(len(data), 6)
         self.assertIn("cover_url", data[0]["book_details"])
         self.assertEqual(data[-1]["owner"]["username"], self.owner.username)
+        self.assertFalse(data[-1]["is_user_owner"])
 
     def test_club_detail(self):
         def activity():

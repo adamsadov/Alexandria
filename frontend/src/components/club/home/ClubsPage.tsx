@@ -141,7 +141,7 @@ function ClubsPage({ clubs }: { clubs: ClubSummary[] }) {
                   : "Read one book together, on one schedule, and talk it over."}
               </p>
             </div>
-            <button type="button" className={styles.newButton} onClick={() => setCreating(true)}>
+            <button data-action="add" type="button" className={styles.newButton} onClick={() => setCreating(true)}>
               <Plus aria-hidden />
               <span>Start a club</span>
             </button>
@@ -287,7 +287,7 @@ function ClubCard({ club, wide = false }: { club: ClubSummary; wide?: boolean })
             Invite-only
           </span>
         )}
-        {club.is_user_member && wide && <span className={styles.yours}>Your club</span>}
+        {club.is_user_owner && wide && <span className={styles.yours}>Your club</span>}
       </span>
       <span className={styles.body}>
         {book && (

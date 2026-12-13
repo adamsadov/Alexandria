@@ -331,7 +331,7 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
                     </button>
                   )
                 ) : (
-                  <button type="button" className={styles.join} onClick={join} disabled={!!busy || !!club.is_private}>
+                  <button data-action="add" type="button" className={styles.join} onClick={join} disabled={!!busy || !!club.is_private}>
                     <Plus aria-hidden />
                     <span>
                       {club.is_private ? "Invite-only" : busy === "join" ? "Pulling up a chair" : "Join the club"}

@@ -139,7 +139,7 @@ function DiscussionList({ club, viewer, onOpen }: { club: ClubDetail; viewer: Vi
           </p>
         </div>
         {viewer.member && !composing && (
-          <button type="button" className={styles.primary} onClick={() => setComposing(true)}>
+          <button data-action="edit" type="button" className={styles.primary} onClick={() => setComposing(true)}>
             <PenLine aria-hidden />
             <span>Start a discussion</span>
           </button>

@@ -220,7 +220,7 @@ export function ClubSettingsDialog({
                 <button type="button" className={form.secondary} onClick={() => setConfirmClose(false)} disabled={busy}>
                   Keep it open
                 </button>
-                <button type="button" className={form.danger} onClick={closeClub} disabled={busy}>
+                <button data-action="delete" type="button" className={form.danger} onClick={closeClub} disabled={busy}>
                   <Trash2 aria-hidden />
                   <span>{phase === "closing" ? "Closing" : "Close the club"}</span>
                 </button>
@@ -228,7 +228,7 @@ export function ClubSettingsDialog({
             </div>
           ) : (
             <div className={form.actions}>
-              <button type="button" className={form.remove} onClick={() => setConfirmClose(true)} disabled={busy}>
+              <button data-action="delete" type="button" className={form.remove} onClick={() => setConfirmClose(true)} disabled={busy}>
                 <Trash2 aria-hidden />
                 <span>Close the club</span>
               </button>

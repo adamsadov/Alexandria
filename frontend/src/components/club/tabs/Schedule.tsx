@@ -18,7 +18,7 @@
  * set or move the window from the plan card.
  */
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
-import { CalendarPlus, Check, ChevronLeft, ChevronRight, Flag, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Flag, Pencil, Plus, Trash2, X } from "lucide-react";
 import { BookCover } from "@/components/books/BookCover";
 import { useModalDialog } from "@/components/ui/useModalDialog";
 import { joinAuthors } from "@/lib/books";
@@ -455,8 +455,8 @@ function Plan({
       <div className={styles.stopsHead}>
         <h4>Stops on the way</h4>
         {isOwner && (
-          <button type="button" className={styles.textButton} data-motion="add" onClick={onAddStop}>
-            <CalendarPlus aria-hidden />
+          <button data-action="add" type="button" className={styles.textButton} data-motion="add" onClick={onAddStop}>
+            <Plus aria-hidden />
             Add a stop
           </button>
         )}
@@ -493,7 +493,7 @@ function Plan({
 
       {isOwner && !editingDates && (
         <div className={styles.planTools}>
-          <button type="button" className={styles.textButton} data-motion="edit" onClick={() => setEditingDates(true)}>
+          <button data-action="edit" type="button" className={styles.textButton} data-motion="edit" onClick={() => setEditingDates(true)}>
             <Pencil aria-hidden />
             Change dates
           </button>
@@ -508,7 +508,7 @@ function Plan({
               </button>
             </span>
           ) : (
-            <button type="button" className={styles.textButton} data-motion="remove" onClick={() => setConfirmRemove(true)}>
+            <button data-action="delete" type="button" className={styles.textButton} data-motion="remove" onClick={() => setConfirmRemove(true)}>
               <Trash2 aria-hidden />
               Remove schedule
             </button>

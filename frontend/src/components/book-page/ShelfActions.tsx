@@ -103,7 +103,7 @@ export function ShelfActions({
           )}
         </button>
 
-        <button
+        <button data-action="add"
           type="button"
           className={styles.add}
           onClick={() => {

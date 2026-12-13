@@ -33,8 +33,13 @@ def posts_queryset(posts=None, user=None):
 
 def club_list_queryset(clubs, user):
     # The book with its cover and authors, and the club's first owner, for
-    # BookClubListSerializer: one query each for all clubs
-    return with_counts(clubs, user).prefetch_related(
+    # BookClubListSerializer: one query each for all clubs. viewer_is_owner
+    # marks the clubs the viewer runs.
+    if user.is_authenticated:
+        owner = Exists(ClubMember.objects.filter(club=OuterRef("pk"), user=user, is_admin=True))
+    else:
+        owner = Value(False)
+    return with_counts(clubs, user).annotate(viewer_is_owner=owner).prefetch_related(
         Prefetch("book", queryset=books_with_details()),
         Prefetch("clubmember_set", queryset=ClubMember.objects.filter(is_admin=True).select_related("user")
                  .order_by("id")[:1], to_attr="first_owners"),

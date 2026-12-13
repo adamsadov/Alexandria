@@ -77,7 +77,9 @@
   translate: -50% 0;
   outline: none;
   cursor: default;
-  animation: run 1100ms var(--ease) calc(300ms + var(--i) * 70ms) both;
+  /* backwards, not both: once it has run, a new page slides the marker over */
+  animation: run 1100ms var(--ease) calc(300ms + var(--i) * 70ms) backwards;
+  transition: left 900ms var(--ease);
 }
 
 .marker:hover,
@@ -347,6 +349,7 @@
   border-radius: inherit;
   background: var(--ax-accent);
   transform-origin: left;
+  transition: width 900ms var(--ease);
   animation: fill 900ms var(--ease) calc(200ms + var(--i) * 40ms) both;
 }
 
@@ -358,8 +361,19 @@
 }
 
 .page strong {
+  display: inline-flex;
+  vertical-align: -1px;
   color: var(--ax-ink);
   font-weight: 500;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .manage {
@@ -546,5 +560,6 @@
   .bar span,
   .menu {
     animation: none;
+    transition: none;
   }
 }

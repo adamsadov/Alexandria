@@ -10,12 +10,16 @@
  *   (B) Ben    You           ▓▓▓░░░░░░░  page 80
  *
  * Owners can make someone else an owner, step them back down, or remove them.
+ * Saving your page (in the Now reading card) moves you live: your marker
+ * slides along the track, your bar grows, your page rolls, and the list
+ * re-sorts with the rows gliding to their new places.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Crown, MoreHorizontal, UserMinus, UserCheck, UserX } from "lucide-react";
 import type { ClubDetail } from "@/lib/clubs";
 import { plural } from "@/lib/clubs";
 import { dayLabel, fetchMembers, removeMember, setOwner, type Member } from "@/lib/clubRoom";
+import { Odometer } from "../room/Odometer";
 import { ReaderAvatar } from "../room/Social";
 import { MembersSkeleton } from "./TabSkeletons";
 import styles from "./Members.module.css";
@@ -42,6 +46,37 @@ export function MembersTab({
       .catch((err) => !controller.signal.aborted && setError(err.message));
     return () => controller.abort();
   }, [club.id]);
+
+  // Your page saved elsewhere on the page: move you without refetching everyone
+  const viewerPage = club.viewer_page;
+  useEffect(() => {
+    if (viewerPage == null || viewerId == null) return;
+    setMembers((list) =>
+      list?.map((m) => (m.user === viewerId && m.current_page !== viewerPage ? { ...m, current_page: viewerPage } : m)) ?? list
+    );
+  }, [viewerPage, viewerId]);
+
+  // Rows that change place glide there (FLIP): measure before and after each render
+  const listRef = useRef<HTMLOListElement>(null);
+  const lastTops = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tops = new Map<string, number>();
+    for (const row of Array.from(list.children) as HTMLElement[]) {
+      const id = row.dataset.id ?? "";
+      tops.set(id, row.offsetTop);
+      const before = lastTops.current.get(id);
+      if (!still && before !== undefined && before !== row.offsetTop) {
+        row.animate([{ transform: `translateY(${before - row.offsetTop}px)` }, { transform: "none" }], {
+          duration: 520,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        });
+      }
+    }
+    lastTops.current = tops;
+  });
 
   if (error && !members) return <p className={styles.error}>{error}</p>;
   if (!members) return <MembersSkeleton />;
@@ -81,7 +116,7 @@ export function MembersTab({
               const label = `${first.username}${rest.length ? ` and ${rest.length} more` : ""}, page ${page}`;
               return (
                 <span
-                  key={first.id}
+                  key={you ? "you" : first.id}
                   className={styles.marker}
                   data-you={you || undefined}
                   data-lane={i % 2}
@@ -114,7 +149,7 @@ export function MembersTab({
           </h2>
           <p className={styles.sub}>{plural(owners, "owner")} running the club</p>
         </div>
-        <ol className={styles.list}>
+        <ol className={styles.list} ref={listRef}>
           {sorted.map((m, i) => (
             <MemberRow
               key={m.id}
@@ -196,7 +231,7 @@ function MemberRow({
   const page = member.current_page ?? 0;
 
   return (
-    <li className={styles.row} data-you={isYou || undefined} style={{ "--i": Math.min(index, 12) } as React.CSSProperties}>
+    <li className={styles.row} data-id={member.id} data-you={isYou || undefined} style={{ "--i": Math.min(index, 12) } as React.CSSProperties}>
       <ReaderAvatar name={member.username} src={member.profile_pic} size={44} />
       <div className={styles.who}>
         <p className={styles.name}>
@@ -220,7 +255,12 @@ function MemberRow({
             <p className={styles.page}>
               {page ? (
                 <>
-                  Page <strong>{page}</strong> <span>· {percent}%</span>
+                  Page{" "}
+                  <strong>
+                    <Odometer value={page} />
+                    <span className={styles.srOnly}>{page}</span>
+                  </strong>{" "}
+                  <span>· {percent}%</span>
                 </>
               ) : (
                 "Not started"

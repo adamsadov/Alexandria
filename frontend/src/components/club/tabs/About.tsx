@@ -45,7 +45,7 @@ export function AboutTab({ club, isOwner, onChanged }: { club: ClubDetail; isOwn
         <div className={styles.pageHead}>
           <h2 className={styles.heading}>About {club.name}</h2>
           {isOwner && !editing && (
-            <button
+            <button data-action="edit"
               type="button"
               className={styles.edit}
               onClick={() => {

@@ -62,7 +62,7 @@ export function AnnouncementsTab({ clubId, isOwner }: { clubId: number; isOwner:
           </p>
         </div>
         {isOwner && !composing && (
-          <button type="button" className={styles.primary} onClick={() => setComposing(true)}>
+          <button data-action="add" type="button" className={styles.primary} onClick={() => setComposing(true)}>
             <Plus aria-hidden />
             <span>Post an announcement</span>
           </button>
@@ -207,11 +207,11 @@ function Note({
                 {item.is_pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
                 {item.is_pinned ? "Unpin" : "Pin to top"}
               </button>
-              <button type="button" className={styles.tool} onClick={onEdit}>
+              <button data-action="edit" type="button" className={styles.tool} onClick={onEdit}>
                 <Pencil aria-hidden />
                 Edit
               </button>
-              <button type="button" className={`${styles.tool} ${styles.trash}`} onClick={() => setConfirming(true)} aria-label="Take down">
+              <button data-action="delete" type="button" className={`${styles.tool} ${styles.trash}`} onClick={() => setConfirming(true)} aria-label="Take down">
                 <Trash2 aria-hidden />
               </button>
             </>

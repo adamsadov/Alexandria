@@ -355,16 +355,6 @@
   color: #a8402f;
 }
 
-.wrap .tool.trash:hover:not(:disabled) svg {
-  animation: trash-shake 380ms ease;
-}
-
-@keyframes trash-shake {
-  25% { transform: rotate(-12deg); }
-  60% { transform: rotate(9deg); }
-  100% { transform: rotate(0); }
-}
-
 .toolDanger {
   background: #a8402f;
   color: #fff4ec;

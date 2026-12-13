@@ -91,9 +91,18 @@ class BookClubListSerializer(BookClubSerializer):
     """A club in the clubs list: its basics, the book it's reading (cover, authors) and its owner."""
     book_details = ClubBookSerializer(source="book", read_only=True, allow_null=True)
     owner = serializers.SerializerMethodField()
+    is_user_owner = serializers.SerializerMethodField(help_text="The viewer owns (runs) this club")
 
     class Meta(BookClubSerializer.Meta):
-        fields = BookClubSerializer.Meta.fields + ["book_details", "owner"]
+        fields = BookClubSerializer.Meta.fields + ["book_details", "owner", "is_user_owner"]
+
+    def get_is_user_owner(self, obj) -> bool:
+        if hasattr(obj, "viewer_is_owner"):
+            return obj.viewer_is_owner
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            return obj.clubmember_set.filter(user=request.user, is_admin=True).exists()
+        return False
 
     @extend_schema_field(ClubOwnerSerializer(allow_null=True))
     def get_owner(self, obj):

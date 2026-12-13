@@ -48,12 +48,10 @@
   right: 0;
   bottom: 0;
   z-index: -2;
-  width: min(72%, 1100px);
+  width: min(80%, 1240px);
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 30%), linear-gradient(to top, transparent, #000 20%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent, #000 30%), linear-gradient(to top, transparent, #000 20%);
-  mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 26%);
+  mask-image: linear-gradient(to right, transparent, #000 26%);
   animation: portrait-in 1400ms var(--ease) 100ms both;
 }
 
@@ -88,8 +86,7 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(to right, var(--ax-deep) 18%, color-mix(in srgb, var(--ax-deep) 28%, transparent) 48%, transparent 66%),
-    linear-gradient(to top, var(--ax-deep) 2%, transparent 34%);
+    linear-gradient(to right, var(--ax-deep) 16%, color-mix(in srgb, var(--ax-deep) 25%, transparent) 42%, transparent 58%);
   pointer-events: none;
 }
 

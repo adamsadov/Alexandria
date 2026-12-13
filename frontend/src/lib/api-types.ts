@@ -1580,6 +1580,8 @@ export interface components {
             club_image?: (string) | null;
             readonly book_details: components["schemas"]["ClubBook"] | null;
             readonly owner: components["schemas"]["ClubOwner"] | null;
+            /** @description The viewer owns (runs) this club */
+            readonly is_user_owner: boolean;
         };
         /** @description A club's basic information; also used to create and update clubs. */
         BookClubRequest: {
