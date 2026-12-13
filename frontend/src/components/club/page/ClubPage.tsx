@@ -3,47 +3,68 @@
 /**
  * /club/[id]: one club's reading room.
  *
- *   ┌──────── green band (the club's picture behind it) ───────────────────────┐
- *   ← Book clubs
- *   ◈  The Night Owls                                   [Join] / [Leave] [Share]
- *      Slow reads, long talks…
- *      12 members · Invite-only · Since March 2025 · 3 books finished
- *   └───────────────────────────────────────────────────────────────────────────┘
- *     ┌ Now reading ─────────────────────────────────────────────────────────┐
- *     │ [cover] Dune · Frank Herbert       1 Dec – 31 Jan                   │
- *     │         Next: Part two by 14 Dec   ▓▓▓▓▓░░░░ you're on page 120 of 412 │
- *     └──────────────────────────────────────────────────────────────────────┘
- *   Announcements  Discussions  Schedule  Books  Members  About   (tabs)
- *
- * The tabs' insides are the existing club components, dressed in the palette
- * by ClubPage.module.css (.panel); they get their own rebuilds next.
+ *   ┌──────── deep green band, the library engraving behind ────────────────────┐
+ *   ← Book clubs                                                ╭───────────╮
+ *   READING ROOM · SINCE MARCH 2025                             │  the club's│
+ *   The Night Owls                                              │  picture,  │
+ *   Slow reads, long talks…                                     │  in an     │
+ *   12 members · Invite-only · 3 books finished                 │  arched    │
+ *   [Join the club] / [Leave]  [Run the club]  [⧉] [⚑]          │  window    │
+ *   └──────────────────────────────────────────────────────────── ╰───────────╯ ┘
+ *     ┌ Now reading ──────────────────────────────────────────────────────┐
+ *     │ [cover] Dune · Frank Herbert      I'm on page [ 120 ] of 412 [Save]│
+ *     │         Reading 1 Dec – 31 Jan    ▓▓▓▓▓░░░░ 29%                    │
+ *     └───────────────────────────────────────────────────────────────────┘
+ *   ( Notices  Discussions  Schedule  Books  Members  About )   sticky, with a
+ *                                                               sliding marker
+ * The open tab is in the URL (?tab=schedule), so it can be linked to and Back
+ * works. Your page drives the spoiler veils in Discussions, so saving it
+ * reloads them.
  */
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, Link2, Lock, LogOut, Plus, Users } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  ArrowLeft,
+  BookMarked,
+  CalendarDays,
+  Check,
+  DoorOpen,
+  Info,
+  Link2,
+  Lock,
+  Minus,
+  MessagesSquare,
+  Plus,
+  ScrollText,
+  Settings2,
+  Users,
+} from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
 import { BookCover } from "@/components/books/BookCover";
 import { joinAuthors } from "@/lib/books";
+import { useSession } from "@/lib/session";
 import {
   clubImage,
   ClubNotFoundError,
   fetchClub,
+  monogram,
   plural,
   setMembership,
   SignedOutError,
   type ClubDetail,
 } from "@/lib/clubs";
-import { ClubCrest } from "../ClubCrest";
-import { DiscussionsTab } from "../discussion/DiscussionsTab";
-import { ReadingScheduleTab } from "../schedule/ReadingScheduleTab";
-import { BooksTab } from "../books/BooksTab";
-import { MembersTab } from "../members/MembersTab";
-import { AboutTab } from "../about/AboutTab";
-import { BookClubAnnouncementSection } from "../announcements/BookClubAnnouncementSection";
+import { dayLabel, updateProgress } from "@/lib/clubRoom";
+import { ReportButton } from "../room/Social";
+import { ClubSettingsDialog } from "../ClubSettingsDialog";
+import { NoticesTab } from "../tabs/Notices";
+import { DiscussionsTab } from "../tabs/Discussions";
+import { ScheduleTab } from "../tabs/Schedule";
+import { BooksTab } from "../tabs/Books";
+import { MembersTab } from "../tabs/Members";
+import { AboutTab } from "../tabs/About";
 import { ClubSkeleton } from "./ClubSkeleton";
 import styles from "./ClubPage.module.css";
 
@@ -55,13 +76,15 @@ type Load =
   | { state: "ready"; club: ClubDetail };
 
 const TABS = [
-  { value: "announcements", label: "Announcements" },
-  { value: "discussions", label: "Discussions" },
-  { value: "reading-schedule", label: "Schedule" },
-  { value: "books", label: "Books" },
-  { value: "members", label: "Members" },
-  { value: "about", label: "About" },
+  { value: "notices", label: "Notices", icon: ScrollText },
+  { value: "discussions", label: "Discussions", icon: MessagesSquare },
+  { value: "schedule", label: "Schedule", icon: CalendarDays },
+  { value: "books", label: "Books", icon: BookMarked },
+  { value: "members", label: "Members", icon: Users },
+  { value: "about", label: "About", icon: Info },
 ] as const;
+type Tab = (typeof TABS)[number]["value"];
+const isTab = (v: string | null): v is Tab => TABS.some((t) => t.value === v);
 
 export function ClubRoute({ id }: { id: string }) {
   const [load, setLoad] = useState<Load>({ state: "loading" });
@@ -82,7 +105,7 @@ export function ClubRoute({ id }: { id: string }) {
     return () => controller.abort();
   }, [id, attempt]);
 
-  // The tabs change things (book, schedule, about) and ask for a fresh copy
+  // The tabs change things (book, schedule, members) and ask for a fresh copy
   const refresh = useCallback(async () => {
     try {
       const club = await fetchClub(id);
@@ -136,29 +159,54 @@ function monthYear(date: string | null | undefined) {
   return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 }
 
-function shortDate(date: string | null | undefined) {
-  if (!date) return null;
-  const d = new Date(date.length === 10 ? `${date}T00:00:00` : date);
-  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-}
-
 function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Promise<void> }) {
   const router = useRouter();
   const params = useSearchParams();
-  const [tab, setTab] = useState("announcements");
+  const { user } = useSession();
+  const [tab, setTab] = useState<Tab>(() => {
+    const asked = params.get("tab");
+    if (asked === "announcements") return "notices";
+    if (params.get("post")) return "discussions";
+    return isTab(asked) ? asked : "notices";
+  });
+  const [direction, setDirection] = useState<"left" | "right">("right");
   const [busy, setBusy] = useState<"join" | "leave" | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [settings, setSettings] = useState(false);
   const copiedTimer = useRef<number | undefined>(undefined);
 
-  const art = clubImage(club) ?? "/alexandria-library.jpg";
-  const isAdmin = !!club.viewer_is_admin;
+  const picture = clubImage(club);
+  const isOwner = !!club.viewer_is_admin;
   const finished = club.reading_history?.length ?? 0;
   const since = monthYear(club.created_on);
   const imageFailed = params.get("image") === "failed";
 
   useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
+
+  // Back and Forward move between tabs too
+  useEffect(() => {
+    const onPop = () => {
+      const asked = new URLSearchParams(window.location.search).get("tab");
+      setTab(isTab(asked) ? asked : "notices");
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  function changeTab(value: Tab, scroll = false) {
+    if (value === tab) return;
+    const from = TABS.findIndex((t) => t.value === tab);
+    const to = TABS.findIndex((t) => t.value === value);
+    setDirection(to > from ? "right" : "left");
+    setTab(value);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", value);
+    url.searchParams.delete("post");
+    window.history.pushState(null, "", url);
+    if (scroll) document.getElementById("club-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   async function join() {
     setBusy("join");
@@ -207,60 +255,50 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
     }
   }
 
-  const changeTab = (value: string) => {
-    setTab(value);
-    if (value === "books") void onRefresh();
-  };
+  const leaveCopy =
+    club.member_count <= 1
+      ? "You're the last one here. Leaving closes the club."
+      : isOwner && club.member_count > 1
+        ? "Leave the club? If you're its only owner, the longest-standing member takes over."
+        : "Leave the club? Your place in the discussions stays.";
 
   return (
     <>
       <SiteHeader />
       <div className={styles.page} id="content">
         <header className={styles.band}>
-          {/* The club's own picture is blurred and washed into the band; the library engraving stands in otherwise */}
-          <Image
-            src={art}
-            alt=""
-            aria-hidden
-            fill
-            priority
-            sizes="100vw"
-            unoptimized={art.startsWith("http") || art.startsWith("/media")}
-            className={styles.bandArt}
-            data-own={art !== "/alexandria-library.jpg" || undefined}
-          />
+          <Image src="/landing/library-engraving.jpg" alt="" aria-hidden fill priority sizes="100vw" className={styles.bandArt} />
           <div className={styles.bandInner}>
-            <Link href="/club" className={styles.back}>
-              <ArrowLeft aria-hidden />
-              <span>Book clubs</span>
-            </Link>
             <div className={styles.identity}>
-              <ClubCrest club={club} size={88} className={styles.crest} />
-              <div className={styles.titles}>
-                <h1 className={styles.title}>{club.name}</h1>
-                {club.club_desc && <p className={styles.desc}>{club.club_desc}</p>}
-                <p className={styles.meta}>
+              <Link href="/club" className={styles.back}>
+                <ArrowLeft aria-hidden />
+                <span>Book clubs</span>
+              </Link>
+              <p className={styles.kicker}>
+                Reading room{since ? ` · since ${since}` : ""}
+              </p>
+              <h1 className={styles.title}>{club.name}</h1>
+              {club.club_desc && <p className={styles.desc}>{club.club_desc}</p>}
+              <p className={styles.meta}>
+                <span>
+                  <Users aria-hidden />
+                  {plural(club.member_count, "member")}
+                </span>
+                {club.is_private && (
                   <span>
-                    <Users aria-hidden />
-                    {plural(club.member_count, "member")}
+                    <Lock aria-hidden />
+                    Invite-only
                   </span>
-                  {club.is_private && (
-                    <span>
-                      <Lock aria-hidden />
-                      Invite-only
-                    </span>
-                  )}
-                  {since && <span>Since {since}</span>}
-                  {finished > 0 && <span>{plural(finished, "book")} finished</span>}
-                </p>
-              </div>
+                )}
+                {finished > 0 && <span>{plural(finished, "book")} finished</span>}
+                {isOwner && <span className={styles.youOwn}>You own this club</span>}
+              </p>
+
               <div className={styles.actions}>
                 {club.is_user_member ? (
                   confirmLeave ? (
                     <div className={styles.confirm} role="group" aria-label="Leave this club?">
-                      <span className={styles.confirmText}>
-                        {club.member_count <= 1 ? "You're the last one here. Leaving closes the club." : "Leave the club?"}
-                      </span>
+                      <span className={styles.confirmText}>{leaveCopy}</span>
                       <button
                         type="button"
                         className={styles.ghost}
@@ -271,19 +309,30 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
                         Stay
                       </button>
                       <button type="button" className={styles.danger} onClick={leave} disabled={!!busy}>
+                        <DoorOpen aria-hidden />
                         {busy === "leave" ? "Leaving" : club.member_count <= 1 ? "Close it" : "Leave"}
                       </button>
                     </div>
                   ) : (
-                    <button type="button" className={styles.ghost} onClick={() => setConfirmLeave(true)}>
-                      <LogOut aria-hidden />
+                    <button type="button" className={styles.leave} onClick={() => setConfirmLeave(true)}>
+                      <span className={styles.door} aria-hidden>
+                        <DoorOpen />
+                      </span>
                       <span>Leave</span>
                     </button>
                   )
                 ) : (
-                  <button type="button" className={styles.join} onClick={join} disabled={!!busy}>
+                  <button type="button" className={styles.join} onClick={join} disabled={!!busy || !!club.is_private}>
                     <Plus aria-hidden />
-                    <span>{busy === "join" ? "Pulling up a chair" : "Join the club"}</span>
+                    <span>
+                      {club.is_private ? "Invite-only" : busy === "join" ? "Pulling up a chair" : "Join the club"}
+                    </span>
+                  </button>
+                )}
+                {!confirmLeave && isOwner && (
+                  <button type="button" className={styles.ghost} onClick={() => setSettings(true)}>
+                    <Settings2 aria-hidden />
+                    <span>Run the club</span>
                   </button>
                 )}
                 {!confirmLeave && (
@@ -300,58 +349,154 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
                     </span>
                   </button>
                 )}
+                {!confirmLeave && !isOwner && <ReportButton kind="club" target={club.id} className={styles.reportClub} />}
               </div>
+              {(error || imageFailed) && (
+                <p className={styles.alert} role="alert">
+                  {error ?? "The club is up, but its picture didn't upload. Try again from Run the club."}
+                </p>
+              )}
             </div>
-            {(error || imageFailed) && (
-              <p className={styles.alert} role="alert">
-                {error ?? "The club is up, but its picture didn't upload. You can add it again from About."}
-              </p>
-            )}
+
+            {/* The club's picture, framed in an arched window */}
+            <figure className={styles.window} data-empty={!picture || undefined}>
+              {picture ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={picture} alt="" />
+              ) : (
+                <span className={styles.windowMonogram} aria-hidden>
+                  {monogram(club.name)}
+                </span>
+              )}
+            </figure>
           </div>
         </header>
 
         <div className={styles.body}>
-          <NowReading club={club} />
+          <NowReading club={club} onSaved={onRefresh} onOpenSchedule={() => changeTab("schedule", true)} />
 
-          <Tabs value={tab} onValueChange={changeTab} className={styles.tabs}>
-            <TabsList className={styles.tabList} aria-label="Club sections">
-              {TABS.map((t) => (
-                <TabsTrigger key={t.value} value={t.value} className={styles.tab}>
-                  {t.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
+          <TabBar tab={tab} onChange={(t) => changeTab(t)} />
 
-            <div className={styles.panel}>
-              <TabsContent value="announcements" className={styles.content}>
-                <BookClubAnnouncementSection clubId={club.id} />
-              </TabsContent>
-              <TabsContent value="discussions" className={styles.content}>
-                <DiscussionsTab clubData={club} clubId={String(club.id)} onRefresh={onRefresh} />
-              </TabsContent>
-              <TabsContent value="reading-schedule" className={styles.content}>
-                <ReadingScheduleTab clubData={club} clubId={String(club.id)} isAdmin={isAdmin} onRefresh={onRefresh} />
-              </TabsContent>
-              <TabsContent value="books" className={styles.content}>
-                <BooksTab clubData={club} clubId={String(club.id)} isAdmin={isAdmin} onRefresh={onRefresh} />
-              </TabsContent>
-              <TabsContent value="members" className={styles.content}>
-                <MembersTab clubData={club} clubId={String(club.id)} isAdmin={isAdmin} onRefresh={onRefresh} />
-              </TabsContent>
-              <TabsContent value="about" className={styles.content}>
-                <AboutTab clubData={club} isAdmin={isAdmin} onUpdateClub={onRefresh} />
-              </TabsContent>
+          <div className={styles.panel} id="club-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+            <div key={tab} className={styles.content} data-dir={direction}>
+              {tab === "notices" && <NoticesTab clubId={club.id} isOwner={isOwner} />}
+              {tab === "discussions" && <DiscussionsTab key={club.viewer_page ?? 0} club={club} />}
+              {tab === "schedule" && <ScheduleTab club={club} isOwner={isOwner} onChanged={() => void onRefresh()} />}
+              {tab === "books" && <BooksTab club={club} isOwner={isOwner} onChanged={onRefresh} />}
+              {tab === "members" && (
+                <MembersTab club={club} isOwner={isOwner} viewerId={user?.id ?? null} onChanged={() => void onRefresh()} />
+              )}
+              {tab === "about" && <AboutTab club={club} isOwner={isOwner} onChanged={onRefresh} />}
             </div>
-          </Tabs>
+          </div>
         </div>
       </div>
+      {isOwner && (
+        <ClubSettingsDialog
+          open={settings}
+          club={club}
+          onClose={() => setSettings(false)}
+          onSaved={onRefresh}
+          onJump={(t) => isTab(t) && changeTab(t, true)}
+        />
+      )}
     </>
   );
 }
 
-/** The club's book on a lectern card: the schedule's dates, the next stop and how far you've got */
-function NowReading({ club }: { club: ClubDetail }) {
+/** The tab row: sticky under the site header, with a marker that glides to the open tab */
+function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
+  const list = useRef<HTMLDivElement>(null);
+  const [marker, setMarker] = useState<{ x: number; w: number } | null>(null);
+
+  const measure = useCallback(() => {
+    const el = list.current?.querySelector<HTMLElement>(`[data-tab="${tab}"]`);
+    if (el) setMarker({ x: el.offsetLeft, w: el.offsetWidth });
+  }, [tab]);
+
+  useLayoutEffect(() => {
+    measure();
+    const el = list.current?.querySelector<HTMLElement>(`[data-tab="${tab}"]`);
+    el?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [measure, tab]);
+
+  useEffect(() => {
+    const observer = new ResizeObserver(measure);
+    if (list.current) observer.observe(list.current);
+    return () => observer.disconnect();
+  }, [measure]);
+
+  function onKey(e: React.KeyboardEvent) {
+    const i = TABS.findIndex((t) => t.value === tab);
+    const next = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : null;
+    if (next == null) return;
+    e.preventDefault();
+    const value = TABS[(next + TABS.length) % TABS.length].value;
+    onChange(value);
+    list.current?.querySelector<HTMLElement>(`[data-tab="${value}"]`)?.focus();
+  }
+
+  return (
+    <nav className={styles.tabBar} id="club-tabs" aria-label="Club sections">
+      <div className={styles.tabList} role="tablist" ref={list} onKeyDown={onKey}>
+        {marker && (
+          <span
+            className={styles.marker}
+            aria-hidden
+            style={{ transform: `translateX(${marker.x}px)`, width: marker.w }}
+          />
+        )}
+        {TABS.map((t) => {
+          const Icon = t.icon;
+          const active = t.value === tab;
+          return (
+            <button
+              key={t.value}
+              id={`tab-${t.value}`}
+              type="button"
+              role="tab"
+              data-tab={t.value}
+              aria-selected={active}
+              aria-controls="club-panel"
+              tabIndex={active ? 0 : -1}
+              className={styles.tab}
+              onClick={() => onChange(t.value)}
+            >
+              <Icon aria-hidden />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+/**
+ * The club's book on a lectern card: the schedule's dates, the next stop, and
+ * your page, which you can change right here.
+ */
+function NowReading({
+  club,
+  onSaved,
+  onOpenSchedule,
+}: {
+  club: ClubDetail;
+  onSaved: () => Promise<void>;
+  onOpenSchedule: () => void;
+}) {
   const book = club.book_details;
+  const schedule = club.reading_schedules;
+  const milestones = schedule?.milestones ?? [];
+  const today = new Date().toISOString().slice(0, 10);
+  const next = milestones.find((m) => m.target_date && m.target_date >= today);
+  const total = book?.page_count || milestones.at(-1)?.page_end || null;
+  const saved = club.viewer_page ?? 0;
+  const [page, setPage] = useState(String(saved));
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+
+  useEffect(() => setPage(String(club.viewer_page ?? 0)), [club.viewer_page]);
+
   if (!book) {
     return (
       <section className={styles.lectern} data-empty aria-label="Now reading">
@@ -369,14 +514,24 @@ function NowReading({ club }: { club: ClubDetail }) {
   }
 
   const authors = book.authors?.length ? joinAuthors(book.authors) : null;
-  const schedule = club.reading_schedules;
-  const milestones = schedule?.milestones ?? [];
-  const today = new Date().toISOString().slice(0, 10);
-  const next = milestones.find((m) => m.target_date && m.target_date >= today);
-  const total = book.page_count || milestones.at(-1)?.page_end || null;
-  const page = club.viewer_page ?? null;
-  const percent = total && page != null ? Math.min(100, Math.round((page / total) * 100)) : null;
-  const range = schedule && [shortDate(schedule.start_date), shortDate(schedule.end_date)].filter(Boolean).join(" – ");
+  const value = Math.max(0, Math.min(Number(page) || 0, total ?? 20000));
+  const percent = total ? Math.min(100, Math.round((value / total) * 100)) : null;
+  const dirty = value !== saved;
+  const range = schedule && `${dayLabel(schedule.start_date)} – ${dayLabel(schedule.end_date)}`;
+
+  async function save(nextPage = value) {
+    setState("saving");
+    try {
+      await updateProgress(club.id, nextPage);
+      await onSaved();
+      setState("saved");
+      window.setTimeout(() => setState((s) => (s === "saved" ? "idle" : s)), 2400);
+    } catch {
+      setState("error");
+    }
+  }
+
+  const nudge = (delta: number) => setPage(String(Math.max(0, Math.min(value + delta, total ?? 20000))));
 
   return (
     <section className={styles.lectern} aria-label="Now reading">
@@ -384,43 +539,84 @@ function NowReading({ club }: { club: ClubDetail }) {
         <BookCover src={book.cover_url} title={book.title} author={authors ?? undefined} priority />
       </Link>
       <div className={styles.lecternText}>
+        <p className={styles.lecternKicker}>Now reading</p>
         <h2 className={styles.lecternTitle}>
           <Link href={`/book/${book.book_id}`}>{book.title}</Link>
         </h2>
         {authors && <p className={styles.lecternBy}>{authors}</p>}
         <p className={styles.lecternNote}>
-          {range && <span>Reading {range}</span>}
+          {range && (
+            <button type="button" className={styles.noteLink} onClick={onOpenSchedule}>
+              Reading {range}
+            </button>
+          )}
           {next && (
             <span>
-              Next: {next.title}
-              {next.target_date && ` by ${shortDate(next.target_date)}`}
+              Next stop: {next.title}
+              {next.target_date && ` by ${dayLabel(next.target_date)}`}
             </span>
           )}
           {!range && !next && <span>No schedule yet: read at your own pace.</span>}
         </p>
       </div>
-      {club.is_user_member && percent != null && (
-        <div className={styles.progress}>
-          <div
-            className={styles.track}
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            aria-label="How far you've read"
-          >
-            <span style={{ width: `${percent}%` }} />
-          </div>
-          <p className={styles.progressText}>
-            {page ? (
-              <>
-                Page <strong>{page}</strong> of {total} <span>· {percent}%</span>
-              </>
-            ) : (
-              "You haven't started yet"
+
+      {club.is_user_member && (
+        <form
+          className={styles.progress}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (dirty) void save();
+          }}
+        >
+          <label className={styles.pageLabel} htmlFor="my-page">
+            I&apos;m on page
+          </label>
+          <div className={styles.pageControl}>
+            <button type="button" className={styles.step} onClick={() => nudge(-10)} aria-label="Back 10 pages">
+              <Minus aria-hidden />
+            </button>
+            <input
+              id="my-page"
+              className={styles.pageInput}
+              inputMode="numeric"
+              value={page}
+              onChange={(e) => {
+                setPage(e.target.value.replace(/\D/g, "").slice(0, 5));
+                if (state !== "saving") setState("idle");
+              }}
+              aria-describedby="my-page-of"
+            />
+            <button type="button" className={styles.step} onClick={() => nudge(10)} aria-label="Forward 10 pages">
+              <Plus aria-hidden />
+            </button>
+            {total && (
+              <span className={styles.pageOf} id="my-page-of">
+                of {total}
+              </span>
             )}
+            <button
+              type="submit"
+              className={styles.savePage}
+              data-state={state}
+              disabled={!dirty || state === "saving"}
+              aria-live="polite"
+            >
+              {state === "saving" ? "Saving" : state === "saved" ? <><Check aria-hidden /> Saved</> : state === "error" ? "Try again" : "Save"}
+            </button>
+          </div>
+          {percent != null && (
+            <div className={styles.track} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="How far you've read">
+              <span style={{ width: `${percent}%` }} />
+            </div>
+          )}
+          <p className={styles.progressText}>
+            {state === "saved"
+              ? `Discussions up to page ${saved} are clear for you now.`
+              : value
+                ? `${percent != null ? `${percent}% of the way. ` : ""}Talk past page ${saved || 0} stays blurred.`
+                : "Set your page so the club's spoilers stay hidden."}
           </p>
-        </div>
+        </form>
       )}
     </section>
   );

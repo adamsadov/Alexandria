@@ -300,7 +300,7 @@ class ReactionSerializer(serializers.Serializer):
 class PostCommentSerializer(serializers.ModelSerializer):
     """
     A comment and a preview of its replies (oldest first). The view builds
-    the thread (queries.build_threads) and hangs what this reads on each
+    the thread (queries.comment_page, reply_page) and hangs what this reads on each
     comment: ``thread_children`` (the replies shown), ``thread_reply_count``
     (all its direct replies), ``thread_liked`` and ``thread_reactions``.
     ``more_replies`` is how many direct replies weren't sent: fetch them from

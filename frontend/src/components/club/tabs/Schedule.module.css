@@ -1,0 +1,790 @@
+/* The schedule: a month calendar with the reading window and its stops, and the plan beside it. */
+
+.schedule {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  gap: clamp(18px, 2.4vw, 28px);
+  align-items: start;
+}
+
+.error {
+  margin: 0;
+  color: var(--ax-ink);
+}
+
+/* ---------------------------------------------------------------- calendar */
+
+.calendar {
+  min-width: 0;
+  padding: clamp(16px, 2.2vw, 24px);
+  border: 1px solid var(--ax-line);
+  border-radius: 20px;
+  background: var(--ax-paper-raised);
+}
+
+.calHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.calendar .month {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+  letter-spacing: -0.02em;
+  color: var(--ax-ink);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.navButton,
+.todayButton {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  border: 1px solid var(--ax-line);
+  border-radius: 999px;
+  background: var(--ax-paper);
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.navButton {
+  width: 38px;
+}
+
+.todayButton {
+  padding: 0 14px;
+}
+
+.navButton:hover,
+.todayButton:hover {
+  border-color: var(--ax-muted);
+}
+
+.calendar .navButton svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ax-ink);
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding-bottom: 8px;
+  color: var(--ax-muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.weekdays span {
+  padding-left: 10px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: minmax(96px, auto);
+  border-top: 1px solid var(--ax-line);
+  border-left: 1px solid var(--ax-line);
+  animation: month-in 420ms var(--ease) both;
+}
+
+.grid[data-dir="prev"] {
+  animation-name: month-in-prev;
+}
+
+.day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px;
+  border-right: 1px solid var(--ax-line);
+  border-bottom: 1px solid var(--ax-line);
+}
+
+.day[data-out] {
+  background: color-mix(in srgb, var(--ax-surface) 40%, transparent);
+}
+
+.day[data-out] .dayNum {
+  opacity: 0.45;
+}
+
+/* The reading window: a band across the top of each day, rounded where it starts and ends */
+.day[data-in]::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 0;
+  left: 0;
+  height: 30px;
+  background: color-mix(in srgb, var(--ax-accent) 13%, transparent);
+  pointer-events: none;
+}
+
+.day[data-in][data-start]::before {
+  left: 4px;
+  border-radius: 999px 0 0 999px;
+}
+
+.day[data-in][data-end]::before {
+  right: 4px;
+  border-radius: 0 999px 999px 0;
+}
+
+.day[data-in][data-start][data-end]::before {
+  border-radius: 999px;
+}
+
+.dayButton {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dayButton::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 8px;
+}
+
+.dayButton:focus-visible {
+  outline: none;
+}
+
+.dayButton:focus-visible::after {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: -2px;
+}
+
+.dayNum {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border-radius: 999px;
+  color: var(--ax-ink);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.day[data-past]:not([data-today]) .dayNum {
+  color: var(--ax-muted);
+}
+
+.day[data-today] .dayNum {
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+  font-weight: 500;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ax-accent) 22%, transparent);
+}
+
+.addHint {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 160ms ease, transform 220ms var(--ease);
+}
+
+.calendar .addHint svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ax-accent);
+}
+
+.dayButton:hover .addHint,
+.dayButton:focus-visible .addHint {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.stop {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 6px;
+  align-items: center;
+  width: 100%;
+  padding: 5px 7px;
+  border: 0;
+  border-left: 3px solid var(--ax-brass);
+  border-radius: 4px 8px 8px 4px;
+  background: color-mix(in srgb, var(--ax-gold) 34%, var(--ax-paper-raised));
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+  animation: drop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 160ms both;
+  transition: transform 200ms var(--ease), box-shadow 200ms ease;
+}
+
+.stop:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -8px rgba(16, 28, 21, 0.5);
+}
+
+.stop:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 1px;
+}
+
+.stop[data-done] {
+  opacity: 0.7;
+}
+
+.calendar .stop svg {
+  width: 12px;
+  height: 12px;
+  color: var(--ax-star);
+}
+
+.stopTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.stopPages {
+  grid-column: 2;
+  color: var(--ax-muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.edgeTag {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ax-accent-tint);
+  color: var(--ax-accent);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 14px 0 0;
+  color: var(--ax-muted);
+  font-size: 0.84rem;
+}
+
+.legendBand,
+.legendStop {
+  display: inline-block;
+  width: 22px;
+  height: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ax-accent) 18%, transparent);
+}
+
+.legendStop {
+  width: 12px;
+  margin-left: 8px;
+  border-radius: 2px 4px 4px 2px;
+  border-left: 3px solid var(--ax-brass);
+  background: color-mix(in srgb, var(--ax-gold) 40%, var(--ax-paper-raised));
+}
+
+.legendHint {
+  margin-left: auto;
+}
+
+/* ---------------------------------------------------------------- the plan */
+
+.plan {
+  position: sticky;
+  top: calc(var(--nav-h, 72px) + 76px);
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--ax-line);
+  border-radius: 20px;
+  background: var(--ax-paper-raised);
+  animation: rise 520ms var(--ease) 120ms both;
+}
+
+.planBook {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.planCover {
+  display: block;
+  width: 56px;
+}
+
+.plan .planTitle {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  color: var(--ax-ink);
+}
+
+.planBy,
+.planNote {
+  margin: 2px 0 0;
+  color: var(--ax-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.92rem;
+}
+
+.facts dt {
+  color: var(--ax-muted);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--ax-ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.time {
+  display: grid;
+  gap: 8px;
+}
+
+.timeTrack {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ax-surface);
+}
+
+.timeTrack span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ax-accent);
+  transform-origin: left;
+  animation: fill 1000ms var(--ease) 300ms both;
+}
+
+.time p {
+  margin: 0;
+  color: var(--ax-ink);
+  font-size: 0.86rem;
+}
+
+.time p span {
+  color: var(--ax-muted);
+}
+
+.stopsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ax-line);
+}
+
+.stopsHead h4 {
+  margin: 0;
+  color: var(--ax-ink);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.stops {
+  display: grid;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.stopRow {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ax-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.stopRow:hover {
+  background: var(--ax-surface);
+}
+
+.stopRow:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: -2px;
+}
+
+.stopMark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--ax-muted);
+  border-radius: 50%;
+}
+
+[data-state="done"] .stopMark {
+  border-color: var(--ax-accent);
+  background: var(--ax-accent);
+}
+
+.plan [data-state="done"] .stopMark svg {
+  width: 12px;
+  height: 12px;
+  color: var(--ax-accent-ink);
+}
+
+[data-state="next"] .stopMark {
+  border-color: var(--ax-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ax-accent) 16%, transparent);
+}
+
+.stopText {
+  display: grid;
+  min-width: 0;
+}
+
+.stopName {
+  overflow: hidden;
+  font-size: 0.94rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-state="done"] .stopName {
+  color: var(--ax-muted);
+}
+
+.stopMeta {
+  color: var(--ax-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.nextTag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ax-accent-tint);
+  color: var(--ax-accent);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.planTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ax-line);
+}
+
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ax-accent);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.textButton:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.textButton:focus-visible,
+.primary:focus-visible,
+.secondary:focus-visible,
+.dangerSmall:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.plan .textButton svg {
+  width: 15px;
+  height: 15px;
+  color: currentColor;
+}
+
+.confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--ax-ink);
+  font-size: 0.86rem;
+}
+
+.dangerSmall {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #a8402f;
+  color: #fff4ec;
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.dateForm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.dateForm label {
+  display: grid;
+  gap: 4px;
+  color: var(--ax-muted);
+  font-size: 0.82rem;
+}
+
+.dateForm input {
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--ax-muted);
+  border-radius: 10px;
+  background: var(--ax-paper);
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.dateForm input:focus {
+  border-color: var(--ax-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ax-accent) 20%, transparent);
+}
+
+.dateActions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.formError {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ax-heart);
+  font-size: 0.86rem;
+}
+
+.primary,
+.secondary {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--ax-accent-hover);
+}
+
+.secondary {
+  border-color: var(--ax-muted);
+  background: none;
+  color: var(--ax-ink);
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.6;
+}
+
+.dialogRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.pageRange {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 6px;
+  align-items: center;
+  color: var(--ax-muted);
+}
+
+.readOnly {
+  margin: 0;
+  color: var(--ax-ink);
+  line-height: 1.6;
+}
+
+.readOnly strong {
+  font-weight: 500;
+}
+
+@keyframes month-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes month-in-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.92);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 1000px) {
+  .schedule {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plan {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-auto-rows: minmax(64px, auto);
+  }
+
+  .weekdays span {
+    padding-left: 4px;
+    font-size: 0.66rem;
+  }
+
+  .day {
+    padding: 4px 3px;
+  }
+
+  .stop {
+    padding: 3px;
+    grid-template-columns: auto;
+  }
+
+  .stopTitle,
+  .stopPages,
+  .edgeTag {
+    display: none;
+  }
+
+  .legendHint {
+    margin-left: 0;
+  }
+
+  .dialogRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid,
+  .stop,
+  .plan,
+  .timeTrack span {
+    animation: none;
+  }
+}

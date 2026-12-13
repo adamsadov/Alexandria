@@ -64,3 +64,19 @@ export function fromSearch(book: BookResult): ShelfBookData {
     genres: book.genres ?? [],
   };
 }
+
+/** A book as the club pages get it (the club's book, its history and schedules) */
+export function fromClubBook(
+  book: { id: number; book_id: string; title: string; authors: string[]; cover_url: string | null; summary?: string | null; year_published?: number | null },
+  key = `club-${book.id}`
+): ShelfBookData {
+  return {
+    key,
+    title: book.title,
+    author: joinAuthors(book.authors ?? []),
+    cover: book.cover_url,
+    href: book.book_id ? `/book/${book.book_id}` : null,
+    year: book.year_published ?? null,
+    summary: book.summary,
+  };
+}

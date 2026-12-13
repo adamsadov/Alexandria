@@ -1,0 +1,441 @@
+/*
+ * Notices as papyrus scrolls (Notices.tsx). The scroll is an object in the
+ * room, so it keeps its papyrus colours in both themes.
+ */
+
+.board {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --papyrus: #efe1bf;
+  --papyrus-deep: #e2cf9f;
+  --papyrus-ink: #2b2417;
+  --papyrus-muted: #6b5d43;
+  --wood: #6e4f2c;
+  --wood-light: #9a7446;
+  --wax: #8f2f25;
+  display: grid;
+  gap: 22px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+
+.board .heading {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: 1.9rem;
+  letter-spacing: -0.02em;
+  color: var(--ax-ink);
+}
+
+.sub {
+  margin: 4px 0 0;
+  color: var(--ax-muted);
+}
+
+.error {
+  margin: 0;
+  color: var(--ax-ink);
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 180ms ease, transform 200ms var(--ease);
+}
+
+.primary {
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--ax-accent-hover);
+  transform: translateY(-1px);
+}
+
+.board .primary svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+.secondary {
+  border-color: var(--papyrus-muted);
+  background: none;
+  color: var(--papyrus-ink);
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.tool:focus-visible,
+.toolDanger:focus-visible,
+.unroll:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 48px 20px;
+  border: 1.5px dashed var(--ax-line);
+  border-radius: 18px;
+  text-align: center;
+}
+
+.board .empty svg {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 6px;
+  color: var(--ax-brass);
+}
+
+.empty p {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-size: 1.4rem;
+  color: var(--ax-ink);
+}
+
+.empty span {
+  max-width: 46ch;
+  color: var(--ax-muted);
+}
+
+/* ---------------------------------------------------------------- the scrolls */
+
+.scrolls {
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+  columns: 2 320px;
+  column-gap: 30px;
+}
+
+.scrolls > li {
+  margin-bottom: 30px;
+  break-inside: avoid;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 420ms var(--ease);
+}
+
+.scrolls > li:hover {
+  transform: rotate(0deg) translateY(-3px);
+}
+
+.scrolls > li.wide {
+  transform: none;
+}
+
+.scroll {
+  position: relative;
+  display: grid;
+  filter: drop-shadow(0 14px 18px rgba(30, 22, 10, 0.22));
+  animation: unroll 900ms var(--ease) calc(var(--i, 0) * 90ms) both;
+}
+
+/* Wooden rods with brass end caps, a little wider than the sheet */
+.rod {
+  position: relative;
+  z-index: 1;
+  height: 14px;
+  margin: 0 -10px;
+  border-radius: 7px;
+  background: linear-gradient(to bottom, var(--wood-light), var(--wood) 55%, #4a3219);
+  box-shadow: 0 3px 4px rgba(30, 22, 10, 0.35);
+}
+
+.rod::before,
+.rod::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f0dc9e, var(--ax-brass) 55%, #6f5a2c);
+}
+
+.rod::before {
+  left: -8px;
+}
+
+.rod::after {
+  right: -8px;
+}
+
+.sheet {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  margin: -6px 0;
+  padding: 26px clamp(20px, 3vw, 28px) 22px;
+  color: var(--papyrus-ink);
+  /* Papyrus: crossed fibres, darker toward the rolled edges */
+  background:
+    repeating-linear-gradient(0deg, rgba(120, 90, 40, 0.05) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(90deg, rgba(120, 90, 40, 0.04) 0 1px, transparent 1px 11px),
+    linear-gradient(to bottom, var(--papyrus-deep), var(--papyrus) 14%, var(--papyrus) 86%, var(--papyrus-deep));
+}
+
+.board .title {
+  margin: 0;
+  padding-right: 44px;
+  font-family: var(--ax-font-display);
+  font-weight: 500;
+  font-size: 1.45rem;
+  line-height: 1.15;
+  color: var(--papyrus-ink);
+}
+
+.text {
+  display: grid;
+  gap: 10px;
+  font-family: var(--ax-font-display);
+  font-size: 1.12rem;
+  line-height: 1.5;
+}
+
+.text p {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.text[data-clamped] {
+  max-height: 11.5em;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+
+.unroll {
+  justify-self: start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--papyrus-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.sign {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 4px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(107, 93, 67, 0.3);
+  color: var(--papyrus-muted);
+  font-size: 0.88rem;
+  font-style: italic;
+}
+
+/* A wax seal on pinned notices */
+.seal {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%;
+  background: radial-gradient(circle at 38% 32%, #c4554a, var(--wax) 58%, #5e1b14);
+  box-shadow: 0 3px 6px rgba(60, 15, 10, 0.4), inset 0 0 0 3px rgba(94, 27, 20, 0.6);
+  color: rgba(255, 225, 205, 0.85);
+  font-family: var(--ax-font-display);
+  font-size: 1.2rem;
+  transform: rotate(-12deg);
+  animation: press 620ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i, 0) * 90ms + 650ms) both;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 2px -6px 0;
+}
+
+.tool,
+.toolDanger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--papyrus-muted);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.tool:hover {
+  background: rgba(107, 93, 67, 0.14);
+  color: var(--papyrus-ink);
+}
+
+.board .tool svg {
+  width: 14px;
+  height: 14px;
+  color: currentColor;
+}
+
+.toolDanger {
+  background: var(--wax);
+  color: #fff1e8;
+}
+
+.confirmText {
+  color: var(--papyrus-ink);
+  font-size: 0.86rem;
+}
+
+.toolError {
+  color: var(--wax);
+  font-size: 0.84rem;
+}
+
+/* ---------------------------------------------------------------- writing one */
+
+.formScroll {
+  animation-delay: 0ms;
+}
+
+.formScroll .sheet {
+  gap: 12px;
+}
+
+.formScroll .formTitle,
+.formScroll .formText {
+  width: 100%;
+  padding: 6px 2px;
+  border: 0;
+  border-bottom: 1px solid rgba(107, 93, 67, 0.45);
+  background: transparent;
+  color: var(--papyrus-ink);
+  font-family: var(--ax-font-display);
+}
+
+.formScroll .formTitle {
+  font-size: 1.45rem;
+}
+
+.formScroll .formText {
+  font-size: 1.1rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.formScroll .formTitle::placeholder,
+.formScroll .formText::placeholder {
+  color: rgba(107, 93, 67, 0.7);
+}
+
+.formScroll .formTitle:focus,
+.formScroll .formText:focus {
+  border-bottom-color: var(--papyrus-ink);
+  outline: none;
+  box-shadow: none;
+}
+
+.formFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pinToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--papyrus-ink);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.pinToggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--wax);
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@keyframes unroll {
+  from {
+    opacity: 0.4;
+    clip-path: inset(0 -20px calc(100% - 22px) -20px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(-30px -30px -30px -30px);
+  }
+}
+
+@keyframes press {
+  from {
+    opacity: 0;
+    transform: rotate(-30deg) scale(1.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll,
+  .seal {
+    animation: none;
+  }
+
+  .scrolls > li,
+  .scrolls > li:hover {
+    transform: none;
+  }
+}
