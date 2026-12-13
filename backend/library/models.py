@@ -749,7 +749,9 @@ class BookClub(models.Model):
         verbose_name = "BookClub"
         verbose_name_plural = "BookClubs"
         indexes = [
-            models.Index(fields=["name"])
+            models.Index(fields=["name"]),
+            # Club search (bookclubs/search.py): fuzzy name matches
+            GinIndex(fields=['name'], name='club_name_trgm', opclasses=['gin_trgm_ops']),
         ]
         ordering = ['name']
 
@@ -1148,3 +1150,72 @@ class ShelfComment(BaseComment):
     shelf = models.ForeignKey("Shelf", on_delete=models.CASCADE, related_name="comments")
 
 # Do you see this
+
+##### Club discussion: likes, reactions and reports #####
+
+class PostLike(models.Model):
+    """One reader liking one discussion post (Post.like_count keeps the total)."""
+    post = models.ForeignKey("Post", on_delete=models.CASCADE, related_name="likes")
+    user = models.ForeignKey("User", on_delete=models.CASCADE, related_name="post_likes")
+    created_on = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["post", "user"], name="unique_post_like")]
+
+
+class CommentLike(models.Model):
+    """One reader liking one comment (PostComment.like_count keeps the total)."""
+    comment = models.ForeignKey("PostComment", on_delete=models.CASCADE, related_name="likes")
+    user = models.ForeignKey("User", on_delete=models.CASCADE, related_name="comment_likes")
+    created_on = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["comment", "user"], name="unique_comment_like")]
+
+
+class CommentReaction(models.Model):
+    """An emoji a reader left on a comment; each reader can leave each emoji once."""
+    EMOJI = ["👍", "❤️", "😂", "😮", "😢", "🔥", "📚", "🤯"]
+
+    comment = models.ForeignKey("PostComment", on_delete=models.CASCADE, related_name="reactions")
+    user = models.ForeignKey("User", on_delete=models.CASCADE, related_name="comment_reactions")
+    emoji = models.CharField(max_length=16)
+    created_on = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["comment", "user", "emoji"], name="unique_comment_reaction")]
+        indexes = [models.Index(fields=["comment", "emoji"])]
+
+
+class Report(models.Model):
+    """
+    A reader flagging a club, a discussion post or a comment. Only collected
+    for now: nobody reviews them yet (see the reporting issue on GitHub).
+    Exactly one of club / post / comment is set, matching ``kind``.
+    """
+    KINDS = [("club", "Club"), ("post", "Post"), ("comment", "Comment")]
+    REASONS = [
+        ("spam", "Spam or advertising"),
+        ("harassment", "Harassment or hate"),
+        ("spoilers", "Unmarked spoilers"),
+        ("inappropriate", "Inappropriate content"),
+        ("other", "Something else"),
+    ]
+    STATUSES = [("open", "Open"), ("reviewed", "Reviewed"), ("dismissed", "Dismissed")]
+
+    reporter = models.ForeignKey("User", on_delete=models.CASCADE, related_name="reports_made")
+    kind = models.CharField(max_length=10, choices=KINDS)
+    club = models.ForeignKey("BookClub", on_delete=models.CASCADE, null=True, blank=True, related_name="reports")
+    post = models.ForeignKey("Post", on_delete=models.CASCADE, null=True, blank=True, related_name="reports")
+    comment = models.ForeignKey("PostComment", on_delete=models.CASCADE, null=True, blank=True, related_name="reports")
+    reason = models.CharField(max_length=20, choices=REASONS)
+    details = models.TextField(blank=True, default="")
+    status = models.CharField(max_length=10, choices=STATUSES, default="open")
+    created_on = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_on"]
+        indexes = [models.Index(fields=["status", "created_on"])]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} report by {self.reporter} ({self.reason})"

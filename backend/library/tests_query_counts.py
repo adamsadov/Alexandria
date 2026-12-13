@@ -168,8 +168,10 @@ class ClubQueryTests(FixedQueriesTestCase):
     def test_posts(self):
         def post():
             Post.objects.create(club=self.club, user=self.add_member(), title="t", content="c")
-        data = self.assertFixedQueries(2, f"/api/bookclubs/clubs/{self.club.id}/posts/", post)
-        self.assertEqual(len(data), 5)
+        # club, count, page, your page in the book (for spoilers)
+        data = self.assertFixedQueries(4, f"/api/bookclubs/clubs/{self.club.id}/posts/", post)
+        self.assertEqual(data["count"], 5)
+        self.assertEqual(len(data["results"]), 5)
 
     def test_comments_with_replies(self):
         post = Post.objects.create(club=self.club, user=self.viewer, title="t", content="c")
@@ -178,9 +180,12 @@ class ClubQueryTests(FixedQueriesTestCase):
             user = self.add_member()
             top = PostComment.objects.create(post=post, user=user, content="top")
             PostComment.objects.create(post=post, user=self.viewer, content="reply", parent=top)
-        data = self.assertFixedQueries(2, f"/api/bookclubs/posts/{post.id}/comments/", thread)
-        self.assertEqual(len(data), 5)
-        self.assertEqual(data[0]["children"][0]["parent_username"], data[0]["username"])
+        # post, your page, the page, the count, the threads, your likes, reactions
+        data = self.assertFixedQueries(7, f"/api/bookclubs/posts/{post.id}/comments/", thread)
+        self.assertEqual(data["count"], 5)
+        first = data["results"][0]
+        self.assertEqual(first["children"][0]["parent_username"], first["username"])
+        self.assertEqual(first["reply_count"], 1)
 
     def test_clubs_reading_a_book(self):
         book = self.club.book

@@ -45,10 +45,14 @@ class IsClubMemberForPost(permissions.BasePermission):
 
 
 class IsClubAdmin(permissions.BasePermission):
-    """Admins of the club: the object itself, or the club in the URL (club_id)."""
+    """Owners (admins in the API) of the club: the object itself, or the club in the URL (club_id)."""
 
     def has_object_permission(self, request, view, obj):
-        return is_admin(obj, request.user)
+        if isinstance(obj, BookClub):
+            return is_admin(obj, request.user)
+        # Something inside a club (a schedule, a milestone): has_permission already
+        # checked the club in the URL, and the view's queryset is limited to it.
+        return bool(view.kwargs.get("club_id"))
 
     def has_permission(self, request, view):
         club_id = view.kwargs.get("club_id")

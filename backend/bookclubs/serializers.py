@@ -10,10 +10,12 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from library.models import (
-    Announcement, Book, BookClub, BookClubHistory, ClubMember, Post, PostComment,
-    ReadingSchedule, ScheduleMilestone,
+    Announcement, Book, BookClub, BookClubHistory, ClubMember, CommentReaction, Post, PostComment,
+    ReadingSchedule, Report, ScheduleMilestone,
 )
 from library.selectors import author_names, book_cover, book_page_count
+
+from .progress import is_spoiler
 
 
 class ClubBookSerializer(serializers.ModelSerializer):
@@ -121,19 +123,46 @@ class MemberProgressSerializer(serializers.ModelSerializer):
         fields = ["reading_status", "current_page"]
 
 
+def viewer_page_from(context):
+    """The viewer's page in the club's book, when the view put it in the context"""
+    return context.get("viewer_page")
+
+
 class ClubPostSerializer(serializers.ModelSerializer):
+    """
+    A discussion post. ``page_num`` marks how far into the book it goes;
+    ``spoiler`` is true when that's past the viewer's page (the club page
+    veils it until they say they don't mind).
+    """
     username = serializers.CharField(source="user.username", read_only=True)
+    profile_pic = serializers.CharField(source="user.profile_pic", read_only=True, allow_null=True)
     comment_count = serializers.SerializerMethodField()
+    liked = serializers.SerializerMethodField()
+    spoiler = serializers.SerializerMethodField()
+    page_num = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=20000)
 
     class Meta:
         model = Post
-        fields = ["id", "title", "content", "user", "created_on", "like_count", "comment_count", "username"]
+        fields = ["id", "title", "content", "user", "created_on", "like_count", "comment_count", "username",
+                  "profile_pic", "page_num", "liked", "spoiler"]
         read_only_fields = ["user", "club", "created_on", "like_count", "comment_count"]
+        extra_kwargs = {"title": {"max_length": 250}}
 
     def get_comment_count(self, obj) -> int:
         if hasattr(obj, "comment_total"):
             return obj.comment_total
         return obj.comments.count()
+
+    def get_liked(self, obj) -> bool:
+        """Whether you've liked it"""
+        if hasattr(obj, "viewer_liked"):
+            return bool(obj.viewer_liked)
+        request = self.context.get("request")
+        return bool(request and request.user.is_authenticated and obj.likes.filter(user=request.user).exists())
+
+    def get_spoiler(self, obj) -> bool:
+        """Goes past the page you're on"""
+        return is_spoiler(obj.page_num, viewer_page_from(self.context))
 
 
 class BookClubHistorySerializer(serializers.ModelSerializer):
@@ -231,7 +260,8 @@ class BookClubDetailSerializer(serializers.ModelSerializer):
         posts = getattr(obj, "latest_posts", None)
         if posts is None:
             posts = obj.club_posts.order_by("-created_on")[:3]
-        return ClubPostSerializer(posts, many=True).data
+        context = {**self.context, "viewer_page": self.get_viewer_page(obj)}
+        return ClubPostSerializer(posts, many=True, context=context).data
 
     @extend_schema_field(BookClubHistorySerializer(many=True))
     def get_reading_history(self, obj):
@@ -261,28 +291,90 @@ class BookClubDetailSerializer(serializers.ModelSerializer):
         return member_count(obj)
 
 
+class ReactionSerializer(serializers.Serializer):
+    emoji = serializers.CharField()
+    count = serializers.IntegerField()
+    mine = serializers.BooleanField(help_text="You left this one")
+
+
 class PostCommentSerializer(serializers.ModelSerializer):
     """
-    A comment and its replies. Replies come from get_children(), which reads
-    the tree cached by get_cached_trees() when the view built one.
+    A comment and a preview of its replies (oldest first). The view builds
+    the thread (queries.build_threads) and hangs what this reads on each
+    comment: ``thread_children`` (the replies shown), ``thread_reply_count``
+    (all its direct replies), ``thread_liked`` and ``thread_reactions``.
+    ``more_replies`` is how many direct replies weren't sent: fetch them from
+    /comments/<id>/replies/?offset=<len(children)>.
     """
     username = serializers.CharField(source="user.username", read_only=True)
     profile_pic = serializers.CharField(source="user.profile_pic", read_only=True, allow_null=True)
     parent_username = serializers.SerializerMethodField()
     children = serializers.SerializerMethodField()
+    reply_count = serializers.SerializerMethodField()
+    more_replies = serializers.SerializerMethodField()
+    liked = serializers.SerializerMethodField()
+    reactions = serializers.SerializerMethodField()
+    spoiler = serializers.SerializerMethodField()
+    content = serializers.CharField(max_length=5000)
+    page_num = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=20000)
 
     class Meta:
         model = PostComment
         fields = ["id", "content", "created_on", "user", "username", "profile_pic", "parent",
-                  "parent_username", "like_count", "children", "page_num"]
-        read_only_fields = ["user", "created_on", "like_count"]
+                  "parent_username", "like_count", "children", "reply_count", "more_replies", "liked",
+                  "reactions", "page_num", "spoiler"]
+        read_only_fields = ["user", "created_on", "like_count", "parent"]
 
     def get_parent_username(self, obj) -> str | None:
-        return obj.parent.user.username if obj.parent else None
+        return obj.parent.user.username if obj.parent_id and obj.parent else None
 
     def get_children(self, obj):
-        return PostCommentSerializer(obj.get_children(), many=True).data
+        children = getattr(obj, "thread_children", [])
+        return PostCommentSerializer(children, many=True, context=self.context).data
+
+    def get_reply_count(self, obj) -> int:
+        return getattr(obj, "thread_reply_count", 0)
+
+    def get_more_replies(self, obj) -> int:
+        return max(self.get_reply_count(obj) - len(getattr(obj, "thread_children", [])), 0)
+
+    def get_liked(self, obj) -> bool:
+        return bool(getattr(obj, "thread_liked", False))
+
+    @extend_schema_field(ReactionSerializer(many=True))
+    def get_reactions(self, obj):
+        return getattr(obj, "thread_reactions", [])
+
+    def get_spoiler(self, obj) -> bool:
+        return is_spoiler(obj.page_num, viewer_page_from(self.context))
 
 
 # Replies are comments too (a recursive schema).
 extend_schema_field(PostCommentSerializer(many=True))(PostCommentSerializer.get_children)
+
+
+class CommentPageSerializer(serializers.Serializer):
+    """A page of comments (or of one comment's replies)."""
+    count = serializers.IntegerField(help_text="All of them, not just this page")
+    next_offset = serializers.IntegerField(allow_null=True, help_text="Send as ?offset= for the next page")
+    results = PostCommentSerializer(many=True)
+
+
+class ReactionToggleSerializer(serializers.Serializer):
+    emoji = serializers.ChoiceField(choices=CommentReaction.EMOJI)
+
+
+class ReportSerializer(serializers.ModelSerializer):
+    """Flag a club, a post or a comment: send ``kind`` and that thing's ``target`` id."""
+    target = serializers.IntegerField(write_only=True)
+
+    class Meta:
+        model = Report
+        fields = ["id", "kind", "target", "reason", "details", "created_on"]
+        read_only_fields = ["id", "created_on"]
+        extra_kwargs = {"details": {"max_length": 1000, "required": False}}
+
+
+class MemberManageSerializer(serializers.Serializer):
+    """An owner changing a member: make them an owner too, or not."""
+    is_admin = serializers.BooleanField(help_text="Owner of the club (the API calls owners admins)")

@@ -326,6 +326,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookclubs/clubs/{club_id}/members/{member_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description Owners managing the people in their club (the API calls owners admins):
+         *       PATCH  /clubs/<club_id>/members/<member_id>/ {"is_admin": true}  make them an owner too, or not
+         *       DELETE /clubs/<club_id>/members/<member_id>/                      remove them from the club
+         *     A club always keeps at least one owner, and owners step down rather than remove themselves.
+         */
+        delete: operations["bookclubs_clubs_members_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description Owners managing the people in their club (the API calls owners admins):
+         *       PATCH  /clubs/<club_id>/members/<member_id>/ {"is_admin": true}  make them an owner too, or not
+         *       DELETE /clubs/<club_id>/members/<member_id>/                      remove them from the club
+         *     A club always keeps at least one owner, and owners step down rather than remove themselves.
+         */
+        patch: operations["bookclubs_clubs_members_partial_update"];
+        trace?: never;
+    };
     "/api/bookclubs/clubs/{club_id}/posts/": {
         parameters: {
             query?: never;
@@ -333,7 +361,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A club's posts, newest first. */
+        /** @description A club's posts, newest first, ten to a page (?page=2). */
         get: operations["bookclubs_clubs_posts_list"];
         put?: never;
         post?: never;
@@ -352,6 +380,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description Start a discussion. ``page_num`` marks how far into the book it goes (for spoilers). */
         post: operations["bookclubs_clubs_posts_create_create"];
         delete?: never;
         options?: never;
@@ -413,6 +442,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookclubs/clubs/{club_id}/schedules/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description PATCH /clubs/<club_id>/schedules/<pk>/: change the dates (or make it the
+         *     active one); DELETE: take it down with its milestones. Owners only.
+         */
+        get: operations["bookclubs_clubs_schedules_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * @description PATCH /clubs/<club_id>/schedules/<pk>/: change the dates (or make it the
+         *     active one); DELETE: take it down with its milestones. Owners only.
+         */
+        delete: operations["bookclubs_clubs_schedules_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * @description PATCH /clubs/<club_id>/schedules/<pk>/: change the dates (or make it the
+         *     active one); DELETE: take it down with its milestones. Owners only.
+         */
+        patch: operations["bookclubs_clubs_schedules_partial_update"];
+        trace?: never;
+    };
     "/api/bookclubs/clubs/{club_id}/schedules/{schedule_id}/milestones/": {
         parameters: {
             query?: never;
@@ -427,6 +484,25 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/bookclubs/clubs/{club_id}/schedules/{schedule_id}/milestones/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description PATCH or DELETE /clubs/<club_id>/schedules/<schedule_id>/milestones/<pk>/ (owners only). */
+        get: operations["bookclubs_clubs_schedules_milestones_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description PATCH or DELETE /clubs/<club_id>/schedules/<schedule_id>/milestones/<pk>/ (owners only). */
+        delete: operations["bookclubs_clubs_schedules_milestones_destroy"];
+        options?: never;
+        head?: never;
+        /** @description PATCH or DELETE /clubs/<club_id>/schedules/<schedule_id>/milestones/<pk>/ (owners only). */
+        patch: operations["bookclubs_clubs_schedules_milestones_partial_update"];
         trace?: never;
     };
     "/api/bookclubs/clubs/{club_id}/schedules/{schedule_id}/milestones/create/": {
@@ -540,7 +616,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Leave a club. The last member to leave deletes it. */
+        /** @description Leave a club. The last member to leave deletes it; the last owner to leave passes it on. */
         post: operations["bookclubs_clubs_leave_create"];
         delete?: never;
         options?: never;
@@ -606,6 +682,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookclubs/clubs/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GET /clubs/search/?q=dune: clubs you can see (public ones, and private
+         *     ones you're in) by name, description, or the book they're reading (title
+         *     or author). Best match first; see bookclubs/search.py.
+         */
+        get: operations["bookclubs_clubs_search_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bookclubs/comments/{id}/like/": {
         parameters: {
             query?: never;
@@ -615,7 +712,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description POST /comments/<pk>/like/: like the comment, or take your like back. */
         post: operations["bookclubs_comments_like_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookclubs/comments/{id}/react/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /comments/<pk>/react/ {"emoji": "🔥"}: leave that emoji, or take it back. Returns all reactions. */
+        post: operations["bookclubs_comments_react_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookclubs/comments/{id}/replies/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET /comments/<pk>/replies/: ten of a comment's replies at a time (oldest first), each with a preview. */
+        get: operations["bookclubs_comments_replies_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -647,6 +779,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description POST /posts/<pk>/like/: like the post, or take your like back. */
         post: operations["bookclubs_posts_like_create"];
         delete?: never;
         options?: never;
@@ -661,8 +794,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GET /posts/<post_id>/comments/: top-level comments (newest first), each with its replies. */
-        get: operations["bookclubs_posts_comments_list"];
+        /**
+         * @description GET /posts/<post_id>/comments/: ten top-level comments at a time, each
+         *     with a preview of its replies (see queries.comment_page).
+         */
+        get: operations["bookclubs_posts_comments_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -682,6 +818,23 @@ export interface paths {
         put?: never;
         /** @description Comment on a post; send ``parent`` to reply to a comment. */
         post: operations["bookclubs_posts_comments_create_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookclubs/reports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description POST /reports/ {"kind": "comment", "target": 12, "reason": "spoilers", "details": "..."} */
+        post: operations["bookclubs_reports_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1542,6 +1695,11 @@ export interface components {
             reading_status?: components["schemas"]["ReadingStatusEnum"];
             current_page?: number;
         };
+        /**
+         * @description A discussion post. ``page_num`` marks how far into the book it goes;
+         *     ``spoiler`` is true when that's past the viewer's page (the club page
+         *     veils it until they say they don't mind).
+         */
         ClubPost: {
             readonly id: number;
             title: string;
@@ -1552,10 +1710,22 @@ export interface components {
             readonly like_count: number;
             readonly comment_count: number;
             readonly username: string;
+            readonly profile_pic: string | null;
+            page_num?: number | null;
+            /** @description Whether you've liked it */
+            readonly liked: boolean;
+            /** @description Goes past the page you're on */
+            readonly spoiler: boolean;
         };
+        /**
+         * @description A discussion post. ``page_num`` marks how far into the book it goes;
+         *     ``spoiler`` is true when that's past the viewer's page (the club page
+         *     veils it until they say they don't mind).
+         */
         ClubPostRequest: {
             title: string;
             content?: string | null;
+            page_num?: number | null;
         };
         ClubRef: {
             id: number;
@@ -1570,6 +1740,14 @@ export interface components {
             is_private?: boolean;
             club_image?: (string) | null;
             readonly is_member: boolean;
+        };
+        /** @description A page of comments (or of one comment's replies). */
+        CommentPage: {
+            /** @description All of them, not just this page */
+            count: number;
+            /** @description Send as ?offset= for the next page */
+            next_offset: number | null;
+            results: components["schemas"]["PostComment"][];
         };
         CsrfCookie: {
             detail: string;
@@ -1599,7 +1777,7 @@ export interface components {
         EditionPage: {
             readonly id: number;
             isbn: string;
-            kind: components["schemas"]["KindEnum"];
+            kind: components["schemas"]["EditionPageKindEnum"];
             publication_year?: number | null;
             language: string;
             page_count?: number | null;
@@ -1613,6 +1791,15 @@ export interface components {
             readonly other_editions: components["schemas"]["EditionSummary"][];
             user_status?: components["schemas"]["UserBookStatus"];
         };
+        /**
+         * @description * `Hardcover` - Hardcover
+         *     * `Paperback` - Paperback
+         *     * `eBook` - eBook
+         *     * `Audiobook` - Audiobook
+         *     * `Other` - Other
+         * @enum {string}
+         */
+        EditionPageKindEnum: "Hardcover" | "Paperback" | "eBook" | "Audiobook" | "Other";
         EditionSummary: {
             id: number;
             isbn: string;
@@ -1621,6 +1808,18 @@ export interface components {
             cover_image: string | null;
             publisher_name?: string | null;
         };
+        /**
+         * @description * `👍` - 👍
+         *     * `❤️` - ❤️
+         *     * `😂` - 😂
+         *     * `😮` - 😮
+         *     * `😢` - 😢
+         *     * `🔥` - 🔥
+         *     * `📚` - 📚
+         *     * `🤯` - 🤯
+         * @enum {string}
+         */
+        EmojiEnum: "👍" | "❤️" | "😂" | "😮" | "😢" | "🔥" | "📚" | "🤯";
         FeaturedAuthor: {
             id: number;
             name: string;
@@ -1731,15 +1930,6 @@ export interface components {
             book?: string;
             is_private?: boolean;
         };
-        /**
-         * @description * `Hardcover` - Hardcover
-         *     * `Paperback` - Paperback
-         *     * `eBook` - eBook
-         *     * `Audiobook` - Audiobook
-         *     * `Other` - Other
-         * @enum {string}
-         */
-        KindEnum: "Hardcover" | "Paperback" | "eBook" | "Audiobook" | "Other";
         LatestEntry: {
             id: number;
             title: string;
@@ -1747,9 +1937,9 @@ export interface components {
             updated_on: string;
             is_private: boolean;
         };
-        Like: {
+        LikeToggled: {
             like_count: number;
-            message: string;
+            liked: boolean;
         };
         /** @description Your reading status and page in a club. */
         MemberProgress: {
@@ -1768,6 +1958,21 @@ export interface components {
             id: number;
             /** @description The username is still the email: ask for one */
             need_setup: boolean;
+        };
+        PaginatedClubPostList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ClubPost"][];
         };
         PatchedAnnouncementRequest: {
             title?: string;
@@ -1804,16 +2009,39 @@ export interface components {
             book?: string;
             is_private?: boolean;
         };
+        /** @description An owner changing a member: make them an owner too, or not. */
+        PatchedMemberManageRequest: {
+            /** @description Owner of the club (the API calls owners admins) */
+            is_admin?: boolean;
+        };
         /** @description Your reading status and page in a club. */
         PatchedMemberProgressRequest: {
             reading_status?: components["schemas"]["ReadingStatusEnum"];
             current_page?: number;
+        };
+        PatchedReadingScheduleRequest: {
+            book?: number | null;
+            /** Format: date */
+            start_date?: string;
+            /** Format: date */
+            end_date?: string;
+            is_active?: boolean;
         };
         PatchedReviewRequest: {
             book?: number;
             content?: string | null;
             /** Format: decimal */
             rating?: string;
+        };
+        PatchedScheduleMilestoneRequest: {
+            title?: string;
+            /** Format: date */
+            target_date?: string;
+            page_start?: number | null;
+            page_end?: number | null;
+            chapter_start?: string | null;
+            chapter_end?: string | null;
+            description?: string | null;
         };
         /** @description Serializer for shelf model */
         PatchedShelfRequest: {
@@ -1829,8 +2057,12 @@ export interface components {
             social_links?: string | null;
         };
         /**
-         * @description A comment and its replies. Replies come from get_children(), which reads
-         *     the tree cached by get_cached_trees() when the view built one.
+         * @description A comment and a preview of its replies (oldest first). The view builds
+         *     the thread (queries.build_threads) and hangs what this reads on each
+         *     comment: ``thread_children`` (the replies shown), ``thread_reply_count``
+         *     (all its direct replies), ``thread_liked`` and ``thread_reactions``.
+         *     ``more_replies`` is how many direct replies weren't sent: fetch them from
+         *     /comments/<id>/replies/?offset=<len(children)>.
          */
         PostComment: {
             readonly id: number;
@@ -1840,19 +2072,27 @@ export interface components {
             readonly user: number;
             readonly username: string;
             readonly profile_pic: string | null;
-            parent?: number | null;
+            readonly parent: number | null;
             readonly parent_username: string | null;
             readonly like_count: number;
             readonly children: components["schemas"]["PostComment"][];
+            readonly reply_count: number;
+            readonly more_replies: number;
+            readonly liked: boolean;
+            readonly reactions: components["schemas"]["Reaction"][];
             page_num?: number | null;
+            readonly spoiler: boolean;
         };
         /**
-         * @description A comment and its replies. Replies come from get_children(), which reads
-         *     the tree cached by get_cached_trees() when the view built one.
+         * @description A comment and a preview of its replies (oldest first). The view builds
+         *     the thread (queries.build_threads) and hangs what this reads on each
+         *     comment: ``thread_children`` (the replies shown), ``thread_reply_count``
+         *     (all its direct replies), ``thread_liked`` and ``thread_reactions``.
+         *     ``more_replies`` is how many direct replies weren't sent: fetch them from
+         *     /comments/<id>/replies/?offset=<len(children)>.
          */
         PostCommentRequest: {
             content: string;
-            parent?: number | null;
             page_num?: number | null;
         };
         PrimaryEdition: {
@@ -1893,6 +2133,15 @@ export interface components {
             bio?: string;
             social_links?: string;
         };
+        Reaction: {
+            emoji: string;
+            count: number;
+            /** @description You left this one */
+            mine: boolean;
+        };
+        ReactionToggleRequest: {
+            emoji: components["schemas"]["EmojiEnum"];
+        };
         ReadingSchedule: {
             readonly id: number;
             book?: number | null;
@@ -1920,6 +2169,38 @@ export interface components {
          * @enum {string}
          */
         ReadingStatusEnum: "Not Started" | "Reading" | "Completed" | "On Hold";
+        /**
+         * @description * `spam` - Spam or advertising
+         *     * `harassment` - Harassment or hate
+         *     * `spoilers` - Unmarked spoilers
+         *     * `inappropriate` - Inappropriate content
+         *     * `other` - Something else
+         * @enum {string}
+         */
+        ReasonEnum: "spam" | "harassment" | "spoilers" | "inappropriate" | "other";
+        /** @description Flag a club, a post or a comment: send ``kind`` and that thing's ``target`` id. */
+        Report: {
+            readonly id: number;
+            kind: components["schemas"]["ReportKindEnum"];
+            reason: components["schemas"]["ReasonEnum"];
+            details?: string;
+            /** Format: date-time */
+            readonly created_on: string;
+        };
+        /**
+         * @description * `club` - Club
+         *     * `post` - Post
+         *     * `comment` - Comment
+         * @enum {string}
+         */
+        ReportKindEnum: "club" | "post" | "comment";
+        /** @description Flag a club, a post or a comment: send ``kind`` and that thing's ``target`` id. */
+        ReportRequest: {
+            kind: components["schemas"]["ReportKindEnum"];
+            target: number;
+            reason: components["schemas"]["ReasonEnum"];
+            details?: string;
+        };
         Result: {
             success: boolean;
             message: string;
@@ -2543,9 +2824,63 @@ export interface operations {
             };
         };
     };
-    bookclubs_clubs_posts_list: {
+    bookclubs_clubs_members_destroy: {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                member_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    bookclubs_clubs_members_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                member_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedMemberManageRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedMemberManageRequest"];
+                "multipart/form-data": components["schemas"]["PatchedMemberManageRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubMember"];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_posts_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
             header?: never;
             path: {
                 club_id: number;
@@ -2559,7 +2894,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ClubPost"][];
+                    "application/json": components["schemas"]["PaginatedClubPostList"];
                 };
             };
         };
@@ -2660,6 +2995,77 @@ export interface operations {
             };
         };
     };
+    bookclubs_clubs_schedules_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadingSchedule"];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_schedules_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    bookclubs_clubs_schedules_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReadingScheduleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReadingScheduleRequest"];
+                "multipart/form-data": components["schemas"]["PatchedReadingScheduleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadingSchedule"];
+                };
+            };
+        };
+    };
     bookclubs_clubs_schedules_milestones_list: {
         parameters: {
             query?: never;
@@ -2678,6 +3084,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleMilestone"][];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_schedules_milestones_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+                schedule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleMilestone"];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_schedules_milestones_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+                schedule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    bookclubs_clubs_schedules_milestones_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+                schedule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedScheduleMilestoneRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedScheduleMilestoneRequest"];
+                "multipart/form-data": components["schemas"]["PatchedScheduleMilestoneRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleMilestone"];
                 };
             };
         };
@@ -2951,6 +3431,29 @@ export interface operations {
             };
         };
     };
+    bookclubs_clubs_search_list: {
+        parameters: {
+            query: {
+                /** @description At most 50 (default 24) */
+                limit?: number;
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookClubList"][];
+                };
+            };
+        };
+    };
     bookclubs_comments_like_create: {
         parameters: {
             query?: never;
@@ -2967,7 +3470,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Like"];
+                    "application/json": components["schemas"]["LikeToggled"];
+                };
+            };
+        };
+    };
+    bookclubs_comments_react_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReactionToggleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReactionToggleRequest"];
+                "multipart/form-data": components["schemas"]["ReactionToggleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reaction"][];
+                };
+            };
+        };
+    };
+    bookclubs_comments_replies_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Skip this many (from the last page's next_offset) */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentPage"];
                 };
             };
         };
@@ -3009,14 +3563,19 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Like"];
+                    "application/json": components["schemas"]["LikeToggled"];
                 };
             };
         };
     };
-    bookclubs_posts_comments_list: {
+    bookclubs_posts_comments_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Skip this many (from the last page's next_offset) */
+                offset?: number;
+                /** @description Newest (default), oldest, most liked */
+                sort?: "new" | "old" | "top";
+            };
             header?: never;
             path: {
                 post_id: number;
@@ -3030,7 +3589,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PostComment"][];
+                    "application/json": components["schemas"]["CommentPage"];
                 };
             };
         };
@@ -3058,6 +3617,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PostComment"];
+                };
+            };
+        };
+    };
+    bookclubs_reports_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportRequest"];
+                "multipart/form-data": components["schemas"]["ReportRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
                 };
             };
         };

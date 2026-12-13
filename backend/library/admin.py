@@ -4,7 +4,7 @@ from .models import (
     Author, Publisher, Book, BookAuthor, Genre, BookGenre, Edition, CoverImage,
     User, UserBook, Achievement, UserAchievement, UserProfile, Shelf, ShelfEdition, Journal,
     JournalEntry, Review, Community, CommunityUser, BookClub, ClubMember,
-    Post, PostComment, ReviewComment, ShelfComment, Announcement, ReadingSchedule, ScheduleMilestone
+    Post, PostComment, ReviewComment, ShelfComment, Announcement, ReadingSchedule, ScheduleMilestone, Report
 ) 
 
 
@@ -295,3 +295,11 @@ class ScheduleMilestoneAdmin(admin.ModelAdmin):
     list_filter = ('target_date',)
     autocomplete_fields = ['schedule']
     date_hierarchy = 'target_date'
+
+@admin.register(Report)
+class ReportAdmin(admin.ModelAdmin):
+    """Reports readers filed on clubs, posts and comments (no review flow yet)."""
+    list_display = ('kind', 'reason', 'reporter', 'club', 'status', 'created_on')
+    list_filter = ('kind', 'reason', 'status')
+    search_fields = ('details', 'reporter__username', 'club__name')
+    raw_id_fields = ('reporter', 'club', 'post', 'comment')

@@ -8,8 +8,9 @@ from rest_framework.views import APIView
 from library.models import BookClub, ClubMember
 from library.schema import MessageSerializer
 
-from ..permissions import get_visible_club
-from ..serializers import ClubMemberSerializer, MemberProgressSerializer
+from ..permissions import get_visible_club, require_admin
+from ..progress import sync_reading_page
+from ..serializers import ClubMemberSerializer, MemberManageSerializer, MemberProgressSerializer
 
 
 class JoinClubView(APIView):
@@ -29,13 +30,20 @@ class JoinClubView(APIView):
 
 
 class LeaveClubView(APIView):
-    """Leave a club. The last member to leave deletes it."""
+    """Leave a club. The last member to leave deletes it; the last owner to leave passes it on."""
     permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(request=None, responses=MessageSerializer)
     def post(self, request, pk):
         club = get_object_or_404(BookClub, pk=pk)
+        leaving = ClubMember.objects.filter(club=club, user=request.user).first()
         deleted, _ = ClubMember.objects.filter(club=club, user=request.user).delete()
+        # The last owner leaving hands the club to whoever has been in it longest
+        if leaving and leaving.is_admin and not ClubMember.objects.filter(club=club, is_admin=True).exists():
+            heir = ClubMember.objects.filter(club=club).order_by("join_date", "id").first()
+            if heir:
+                heir.is_admin = True
+                heir.save(update_fields=["is_admin"])
         if not deleted:
             return Response({"error": "You are not a member of this club."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -89,9 +97,52 @@ class UpdateMemberProgressView(APIView):
         current_page = request.data.get("current_page")
         if current_page is not None:
             try:
-                member.current_page = max(int(current_page), 0)
+                member.current_page = min(max(int(current_page), 0), 20000)
             except (TypeError, ValueError):
                 pass
 
         member.save()
+        # The same page in every other club of yours reading this book
+        if club.book_id:
+            sync_reading_page(request.user, club.book, member.current_page, member.reading_status)
         return Response(MemberProgressSerializer(member).data)
+
+
+class ManageMemberView(APIView):
+    """
+    Owners managing the people in their club (the API calls owners admins):
+      PATCH  /clubs/<club_id>/members/<member_id>/ {"is_admin": true}  make them an owner too, or not
+      DELETE /clubs/<club_id>/members/<member_id>/                      remove them from the club
+    A club always keeps at least one owner, and owners step down rather than remove themselves.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_member(self, request, club_id, member_id, action):
+        club = get_object_or_404(BookClub, id=club_id)
+        require_admin(club, request.user, action)
+        return get_object_or_404(ClubMember.objects.select_related("user"), id=member_id, club=club)
+
+    @extend_schema(request=MemberManageSerializer, responses=ClubMemberSerializer)
+    def patch(self, request, club_id, member_id):
+        member = self.get_member(request, club_id, member_id, "change who runs the club")
+        body = MemberManageSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        make_owner = body.validated_data["is_admin"]
+        if not make_owner and member.is_admin and not ClubMember.objects.filter(
+                club_id=club_id, is_admin=True).exclude(id=member.id).exists():
+            return Response({"error": "A club needs at least one owner. Make someone else an owner first."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        member.is_admin = make_owner
+        member.save(update_fields=["is_admin"])
+        return Response(ClubMemberSerializer(member).data)
+
+    @extend_schema(request=None, responses={204: None})
+    def delete(self, request, club_id, member_id):
+        member = self.get_member(request, club_id, member_id, "remove members")
+        if member.user_id == request.user.id:
+            return Response({"error": "Use Leave to step out of the club yourself."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if member.is_admin:
+            return Response({"error": "Remove their owner role first."}, status=status.HTTP_400_BAD_REQUEST)
+        member.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

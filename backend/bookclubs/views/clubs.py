@@ -7,7 +7,7 @@ from django.core.files.storage import FileSystemStorage
 from django.db import transaction
 from django.db.models import Max
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import extend_schema, inline_serializer
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import serializers
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import ValidationError
@@ -19,6 +19,7 @@ from library.models import Book, BookClub, BookClubHistory, ClubMember
 from library.selectors import books_with_details
 
 from ..permissions import IsClubAdmin, get_visible_club, is_admin, is_member, visible_clubs
+from ..search import DEFAULT_LIMIT, search_clubs
 from ..queries import club_detail_queryset, club_list_queryset, history_queryset, with_counts
 from ..serializers import (
     BookClubDetailSerializer, BookClubHistorySerializer, BookClubSerializer, ClubBookSerializer,
@@ -34,6 +35,34 @@ class BookClubListView(generics.ListAPIView):
 
     def get_queryset(self):
         return club_list_queryset(visible_clubs(self.request.user), self.request.user)
+
+
+class BookClubSearchView(generics.ListAPIView):
+    """
+    GET /clubs/search/?q=dune: clubs you can see (public ones, and private
+    ones you're in) by name, description, or the book they're reading (title
+    or author). Best match first; see bookclubs/search.py.
+    """
+    serializer_class = BookClubListSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None
+
+    @extend_schema(parameters=[OpenApiParameter("q", str, required=True),
+                               OpenApiParameter("limit", int, description="At most 50 (default 24)")])
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):
+        params = self.request.query_params
+        try:
+            limit = int(params.get("limit", DEFAULT_LIMIT))
+        except (TypeError, ValueError):
+            limit = DEFAULT_LIMIT
+        ids = search_clubs(self.request.user, params.get("q", ""), limit)
+        if not ids:
+            return BookClub.objects.none()
+        clubs = {c.id: c for c in club_list_queryset(BookClub.objects.filter(id__in=ids), self.request.user)}
+        return [clubs[i] for i in ids if i in clubs]
 
 
 class BookClubDetailView(generics.RetrieveAPIView):
