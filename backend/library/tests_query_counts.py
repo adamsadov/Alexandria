@@ -138,11 +138,12 @@ class ClubQueryTests(FixedQueriesTestCase):
     def test_club_list(self):
         def club():
             c = BookClub.objects.create(name=f"Club {self.made}", book=self.make_book())
-            ClubMember.objects.create(club=c, user=self.owner)
-        # the clubs, their books (with covers), and the books' authors
-        data = self.assertFixedQueries(3, "/api/bookclubs/clubs/", club)
+            ClubMember.objects.create(club=c, user=self.owner, is_admin=True)
+        # the clubs, their books (with covers), the books' authors, and the owners
+        data = self.assertFixedQueries(4, "/api/bookclubs/clubs/", club)
         self.assertEqual(len(data), 6)
         self.assertIn("cover_url", data[0]["book_details"])
+        self.assertEqual(data[-1]["owner"]["username"], self.owner.username)
 
     def test_club_detail(self):
         def activity():

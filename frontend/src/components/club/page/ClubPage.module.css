@@ -48,11 +48,11 @@
   right: 0;
   bottom: 0;
   z-index: -2;
-  width: min(64%, 980px);
+  width: min(72%, 1100px);
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 38%), linear-gradient(to top, transparent, #000 30%);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 30%), linear-gradient(to top, transparent, #000 20%);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent, #000 38%), linear-gradient(to top, transparent, #000 30%);
+  mask-image: linear-gradient(to right, transparent, #000 30%), linear-gradient(to top, transparent, #000 20%);
   mask-composite: intersect;
   animation: portrait-in 1400ms var(--ease) 100ms both;
 }
@@ -88,8 +88,8 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(to right, var(--ax-deep) 22%, color-mix(in srgb, var(--ax-deep) 40%, transparent) 52%, transparent 75%),
-    linear-gradient(to top, var(--ax-deep) 4%, transparent 45%);
+    linear-gradient(to right, var(--ax-deep) 18%, color-mix(in srgb, var(--ax-deep) 28%, transparent) 48%, transparent 66%),
+    linear-gradient(to top, var(--ax-deep) 2%, transparent 34%);
   pointer-events: none;
 }
 
@@ -652,10 +652,10 @@
   position: relative;
   display: grid;
   place-items: center;
-  min-width: 78px;
-  height: 42px;
-  padding: 0 12px;
-  border-radius: 10px;
+  min-width: 56px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
   background:
     linear-gradient(to bottom, rgba(0, 0, 0, 0.28), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.28)),
     var(--ax-deep);
@@ -667,7 +667,7 @@
 
 .pageReels {
   font-family: var(--ax-font-display);
-  font-size: 1.55rem;
+  font-size: 1.2rem;
   font-weight: 500;
   color: var(--ax-gold);
   letter-spacing: 0.02em;
@@ -687,7 +687,7 @@
   color: transparent;
   caret-color: transparent;
   font-family: var(--ax-font-display);
-  font-size: 1.55rem;
+  font-size: 1.2rem;
   font-weight: 500;
   font-variant-numeric: lining-nums tabular-nums;
   text-align: center;
@@ -898,7 +898,7 @@
 @media (max-width: 900px) {
   .portrait {
     width: 100%;
-    opacity: 0.55;
+    opacity: 0.65;
   }
 
   .lectern {

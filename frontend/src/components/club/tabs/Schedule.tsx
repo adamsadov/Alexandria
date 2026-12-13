@@ -455,7 +455,7 @@ function Plan({
       <div className={styles.stopsHead}>
         <h4>Stops on the way</h4>
         {isOwner && (
-          <button type="button" className={styles.textButton} onClick={onAddStop}>
+          <button type="button" className={styles.textButton} data-motion="add" onClick={onAddStop}>
             <CalendarPlus aria-hidden />
             Add a stop
           </button>
@@ -493,7 +493,7 @@ function Plan({
 
       {isOwner && !editingDates && (
         <div className={styles.planTools}>
-          <button type="button" className={styles.textButton} onClick={() => setEditingDates(true)}>
+          <button type="button" className={styles.textButton} data-motion="edit" onClick={() => setEditingDates(true)}>
             <Pencil aria-hidden />
             Change dates
           </button>
@@ -508,7 +508,7 @@ function Plan({
               </button>
             </span>
           ) : (
-            <button type="button" className={styles.textButton} onClick={() => setConfirmRemove(true)}>
+            <button type="button" className={styles.textButton} data-motion="remove" onClick={() => setConfirmRemove(true)}>
               <Trash2 aria-hidden />
               Remove schedule
             </button>

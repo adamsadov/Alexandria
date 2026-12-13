@@ -211,7 +211,7 @@ function Note({
                 <Pencil aria-hidden />
                 Edit
               </button>
-              <button type="button" className={styles.tool} onClick={() => setConfirming(true)} aria-label="Take down">
+              <button type="button" className={`${styles.tool} ${styles.trash}`} onClick={() => setConfirming(true)} aria-label="Take down">
                 <Trash2 aria-hidden />
               </button>
             </>

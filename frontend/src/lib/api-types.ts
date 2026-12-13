@@ -1565,7 +1565,7 @@ export interface components {
             order?: number;
             ended_early?: boolean;
         };
-        /** @description A club in the clubs list: its basics plus the book it's reading (cover, authors). */
+        /** @description A club in the clubs list: its basics, the book it's reading (cover, authors) and its owner. */
         BookClubList: {
             readonly id: number;
             name: string;
@@ -1579,6 +1579,7 @@ export interface components {
             about_content?: string | null;
             club_image?: (string) | null;
             readonly book_details: components["schemas"]["ClubBook"] | null;
+            readonly owner: components["schemas"]["ClubOwner"] | null;
         };
         /** @description A club's basic information; also used to create and update clubs. */
         BookClubRequest: {
@@ -1727,6 +1728,11 @@ export interface components {
             readonly join_date: string;
             reading_status?: components["schemas"]["ReadingStatusEnum"];
             current_page?: number;
+        };
+        /** @description Who runs a club: the first member who became an owner. */
+        ClubOwner: {
+            username: string;
+            profile_pic: string | null;
         };
         /**
          * @description A discussion post. ``page_num`` marks how far into the book it goes;

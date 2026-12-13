@@ -81,12 +81,27 @@ class BookClubSerializer(serializers.ModelSerializer):
         return super().update(instance, validated_data)
 
 
+class ClubOwnerSerializer(serializers.Serializer):
+    """Who runs a club: the first member who became an owner."""
+    username = serializers.CharField(source="user.username")
+    profile_pic = serializers.CharField(source="user.profile_pic", allow_null=True)
+
+
 class BookClubListSerializer(BookClubSerializer):
-    """A club in the clubs list: its basics plus the book it's reading (cover, authors)."""
+    """A club in the clubs list: its basics, the book it's reading (cover, authors) and its owner."""
     book_details = ClubBookSerializer(source="book", read_only=True, allow_null=True)
+    owner = serializers.SerializerMethodField()
 
     class Meta(BookClubSerializer.Meta):
-        fields = BookClubSerializer.Meta.fields + ["book_details"]
+        fields = BookClubSerializer.Meta.fields + ["book_details", "owner"]
+
+    @extend_schema_field(ClubOwnerSerializer(allow_null=True))
+    def get_owner(self, obj):
+        if hasattr(obj, "first_owners"):
+            owner = obj.first_owners[0] if obj.first_owners else None
+        else:
+            owner = obj.clubmember_set.filter(is_admin=True).select_related("user").order_by("id").first()
+        return ClubOwnerSerializer(owner).data if owner else None
 
 
 class ClubSummarySerializer(serializers.ModelSerializer):

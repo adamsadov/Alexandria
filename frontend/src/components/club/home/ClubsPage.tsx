@@ -28,6 +28,7 @@ import { SearchField } from "@/components/search/BookSearch";
 import { joinAuthors } from "@/lib/books";
 import { clubImage, fetchClubs, monogram, plural, searchClubs, SignedOutError, type ClubSummary } from "@/lib/clubs";
 import { ClubFormDialog } from "../ClubFormDialog";
+import { ReaderAvatar } from "../room/Social";
 import { ClubsSkeleton } from "./ClubsSkeleton";
 import styles from "./ClubsPage.module.css";
 
@@ -306,9 +307,19 @@ function ClubCard({ club, wide = false }: { club: ClubSummary; wide?: boolean })
           )}
         </span>
         {club.club_desc && <span className={styles.desc}>{club.club_desc}</span>}
-        <span className={styles.meta}>
-          <Users aria-hidden />
-          {plural(club.member_count, "member")}
+        <span className={styles.footer}>
+          {club.owner && (
+            <span className={styles.owner}>
+              <ReaderAvatar name={club.owner.username} src={club.owner.profile_pic} size={24} />
+              <span className={styles.ownerName}>
+                <span className={styles.ownerLabel}>Owner</span> {club.owner.username}
+              </span>
+            </span>
+          )}
+          <span className={styles.meta}>
+            <Users aria-hidden />
+            {plural(club.member_count, "member")}
+          </span>
         </span>
       </span>
     </Link>

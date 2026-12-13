@@ -387,11 +387,50 @@
   -webkit-line-clamp: 2;
 }
 
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 4px;
+}
+
+.owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 12px 3px 3px;
+  border: 1px solid var(--ax-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ax-surface) 70%, transparent);
+  transition: border-color 200ms ease;
+}
+
+.card:hover .owner {
+  border-color: color-mix(in srgb, var(--ax-brass) 55%, var(--ax-line));
+}
+
+.ownerName {
+  overflow: hidden;
+  color: var(--ax-ink);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ownerLabel {
+  color: var(--ax-muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .meta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 2px;
   color: var(--ax-muted);
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;

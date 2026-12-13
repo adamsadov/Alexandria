@@ -32,8 +32,13 @@ def posts_queryset(posts=None, user=None):
 
 
 def club_list_queryset(clubs, user):
-    # The book with its cover and authors, for BookClubListSerializer: one query for all clubs
-    return with_counts(clubs, user).prefetch_related(Prefetch("book", queryset=books_with_details()))
+    # The book with its cover and authors, and the club's first owner, for
+    # BookClubListSerializer: one query each for all clubs
+    return with_counts(clubs, user).prefetch_related(
+        Prefetch("book", queryset=books_with_details()),
+        Prefetch("clubmember_set", queryset=ClubMember.objects.filter(is_admin=True).select_related("user")
+                 .order_by("id")[:1], to_attr="first_owners"),
+    )
 
 
 def club_detail_queryset(clubs, user):
