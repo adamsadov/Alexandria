@@ -18,7 +18,7 @@
  * set or move the window from the plan card.
  */
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Flag, Pencil, Plus, Trash2, X } from "lucide-react";
+import { CalendarPlus, Check, ChevronLeft, ChevronRight, Flag, Pencil, Plus, Trash2, X } from "lucide-react";
 import { BookCover } from "@/components/books/BookCover";
 import { useModalDialog } from "@/components/ui/useModalDialog";
 import { joinAuthors } from "@/lib/books";
@@ -456,7 +456,7 @@ function Plan({
         <h4>Stops on the way</h4>
         {isOwner && (
           <button data-action="add" type="button" className={styles.textButton} data-motion="add" onClick={onAddStop}>
-            <Plus aria-hidden />
+            <CalendarPlus aria-hidden />
             Add a stop
           </button>
         )}

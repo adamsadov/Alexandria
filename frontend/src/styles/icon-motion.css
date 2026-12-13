@@ -2,7 +2,8 @@
  * The same small motion for the same action everywhere in the app. Put
  * data-action on the button (not the svg):
  *
- *   data-action="add"     a plus turns a quarter on hover   (Start a club, Post an announcement ...)
+ *   data-action="add"     a plus turns a quarter on hover   (Start a club, Post an announcement ...);
+ *                         a calendar-plus hops instead      (Add a stop)
  *   data-action="edit"    the pen scribbles                 (Edit, Change dates, Start a discussion ...)
  *   data-action="delete"  the bin shakes                    (Take down, Remove schedule, Delete ...)
  *
@@ -15,6 +16,13 @@
 [data-action="add"]:hover:not(:disabled) svg,
 [data-action="add"]:focus-visible svg {
   transform: rotate(90deg);
+}
+
+/* An add icon that isn't a bare plus (the calendar of "Add a stop") hops instead of turning */
+[data-action="add"]:hover:not(:disabled) svg.lucide-calendar-plus,
+[data-action="add"]:focus-visible svg.lucide-calendar-plus {
+  transform: none;
+  animation: ax-add-hop 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-action="edit"]:hover:not(:disabled) svg,
@@ -31,6 +39,12 @@
   20% { transform: translate(-1px, 1px) rotate(-14deg); }
   45% { transform: translate(2px, 0) rotate(6deg); }
   70% { transform: translate(-1px, 1px) rotate(-8deg); }
+  100% { transform: none; }
+}
+
+@keyframes ax-add-hop {
+  40% { transform: translateY(-3px) rotate(-8deg); }
+  70% { transform: translateY(1px) rotate(3deg); }
   100% { transform: none; }
 }
 
