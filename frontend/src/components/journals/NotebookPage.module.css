@@ -71,15 +71,19 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: clamp(26px, 4vw, 40px);
+  /* A pill on hover, as on a club's page; the negative margin keeps the arrow lined up with the title */
+  margin: 0 0 calc(clamp(26px, 4vw, 40px) - 6px) -6px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
   color: var(--ax-deep-muted);
   font-size: 0.9rem;
   text-decoration: none;
-  transition: color 160ms ease;
+  transition: color 180ms ease, background 180ms ease;
 }
 
 .back:hover {
   color: var(--ax-deep-ink);
+  background: rgba(242, 232, 213, 0.07);
 }
 
 .page .back svg {
@@ -95,8 +99,7 @@
 
 .back:focus-visible {
   outline: 2px solid var(--ax-gold);
-  outline-offset: 3px;
-  border-radius: 4px;
+  outline-offset: 2px;
 }
 
 .kicker {
