@@ -5,8 +5,9 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
-from django.db.models import Q
+from django.db.models import Count, Prefetch, Q
 from library.models import Journal, JournalEntry, Book, UserBook
+from library.selectors import books_with_details
 from .serializers import JournalSerializer, JournalEntrySerializer, JournalListSerializer
 from .permissions import IsJournalOwnerOrReadOnlyIfPublic, IsEntryOwnerOrReadOnlyIfPublic
 from django.shortcuts import get_object_or_404
@@ -27,6 +28,20 @@ class JournalFilter(django_filters.FilterSet):
     class Meta:
         model = Journal
         fields = ['is_private', 'book_id']
+
+
+def journals_with_details(journals):
+    """
+    What the journal lists show, loaded in a fixed number of queries: the book
+    (cover, authors, length), how many entries, and the latest one.
+    """
+    return (journals.select_related('user_book__user')
+            .annotate(entry_total=Count('entries'))
+            .prefetch_related(
+                Prefetch('user_book__book', queryset=books_with_details()),
+                Prefetch('entries', queryset=JournalEntry.objects.order_by('-updated_on')[:1],
+                         to_attr='latest_entries'),
+            ))
 
 
 class JournalViewSet(viewsets.ModelViewSet):
@@ -79,13 +94,13 @@ class JournalViewSet(viewsets.ModelViewSet):
             # User can see all their own entries
             entries = journal.entries.all()
         else:
-            # Others can only see public entries in public journals
+            # Others can read every entry of a public journal, none of a private one
             if journal.is_private:
                 return Response(
                     {"detail": "You don't have permission to view entries of this journal."},
                     status=status.HTTP_403_FORBIDDEN
                 )
-            entries = journal.entries.filter(is_private=False)
+            entries = journal.entries.all()
         
         # Apply sorting
         sort_by = request.query_params.get('sort_by', 'updated_on')
@@ -148,6 +163,7 @@ class JournalViewSet(viewsets.ModelViewSet):
             order_prefix = '-' if order == 'desc' else ''
             journals = journals.order_by(f'{order_prefix}{valid_sort_fields[sort_by]}')
         
+        journals = journals_with_details(journals)
         page = self.paginate_queryset(journals)
         if page is not None:
             serializer = JournalListSerializer(page, many=True)
@@ -194,7 +210,7 @@ class JournalEntryViewSet(viewsets.ModelViewSet):
     serializer_class = JournalEntrySerializer
     permission_classes = [IsEntryOwnerOrReadOnlyIfPublic]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['is_private', 'page_num', 'journal']
+    filterset_fields = ['page_num', 'journal']
     search_fields = ['title', 'content']
     ordering_fields = ['created_on', 'updated_on', 'page_num']
     ordering = ['-updated_on']
@@ -210,7 +226,7 @@ class JournalEntryViewSet(viewsets.ModelViewSet):
             # Show all of the user's entries plus other public entries in public journals
             return JournalEntry.objects.filter(
                 Q(journal__user_book__user=user) | 
-                (Q(is_private=False) & Q(journal__is_private=False))
+                Q(journal__is_private=False)
             ).select_related('journal', 'journal__user_book__user', 'journal__user_book__book')
         return JournalEntry.objects.none()
     

@@ -552,7 +552,7 @@ class Journal(models.Model):
     user_book: FK to UserBook - the user-book relationship this journal is for
     created_on: Date the journal was created
     updated_on: Date the journal was last updated
-    is_private: Boolean indicating if the journal is private
+    is_private: Boolean indicating if the journal is private (journals start private)
     """
 
 
@@ -564,7 +564,7 @@ class Journal(models.Model):
     )
     created_on = models.DateTimeField(auto_now_add=True)
     updated_on = models.DateTimeField(auto_now=True)
-    is_private = models.BooleanField(default=False)
+    is_private = models.BooleanField(default=True)
     
     class Meta:
         verbose_name = "Journal"
@@ -591,7 +591,8 @@ class JournalEntry(models.Model):
     created_on: Date the entry was created
     updated_on: Date the entry was last updated
     page_num: Optional page number reference
-    is_private: Boolean indicating if the entry is private (overrides journal privacy if True)
+
+    Entries have no privacy of their own: they are as private as their journal.
     """
 
     journal = models.ForeignKey(
@@ -604,7 +605,6 @@ class JournalEntry(models.Model):
     created_on = models.DateTimeField(auto_now_add=True)
     updated_on = models.DateTimeField(auto_now=True)
     page_num = models.PositiveIntegerField(null=True, blank=True)
-    is_private = models.BooleanField(default=False)
     
 
     class Meta:
@@ -614,7 +614,6 @@ class JournalEntry(models.Model):
             models.Index(fields=["title"]),
             models.Index(fields=["page_num"]),
             models.Index(fields=["updated_on"]),
-            models.Index(fields=["is_private"]),
         ]
         ordering = ["-updated_on"]
     

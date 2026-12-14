@@ -154,18 +154,6 @@
   background: currentColor;
 }
 
-.chev {
-  width: 12px;
-  height: 12px;
-  opacity: 0.6;
-  color: inherit;
-  transition: transform var(--dur) var(--ease);
-}
-
-.expand {
-  display: none;
-}
-
 @media (min-width: 1024px) and (max-width: 1279px) {
   .bar {
     gap: 32px;
@@ -242,140 +230,6 @@
   display: none;
 }
 
-/* ------------------------------------------------------------ Clubs menu */
-
-.menu {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  background: var(--ax-paper);
-  color: var(--ax-ink);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  padding: 48px 0 64px;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-6px);
-  transition:
-    opacity 120ms var(--ease),
-    transform 120ms var(--ease),
-    visibility 0s linear 120ms;
-}
-
-.menuGrid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 24px;
-  width: min(1240px, 100%);
-  margin: 0 auto;
-  padding-inline: clamp(20px, 4vw, 48px);
-}
-
-.menuCol {
-  grid-column: span 3;
-  display: grid;
-  gap: 8px;
-  align-content: start;
-}
-
-.menuLabel {
-  margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ax-muted);
-}
-
-.menuCol a {
-  display: grid;
-  gap: 4px;
-  padding: 8px 0;
-  font-weight: 500;
-  color: var(--ax-ink);
-  text-decoration: none;
-  transition: color var(--dur) var(--ease);
-}
-
-.menuCol a span {
-  font-weight: 400;
-  font-size: 14px;
-  color: var(--ax-muted);
-}
-
-.menuCol a:hover {
-  color: var(--ax-accent);
-}
-
-.menuCard {
-  grid-column: 10 / span 3;
-  display: grid;
-  gap: 12px;
-  color: var(--ax-ink);
-  text-decoration: none;
-}
-
-/* the menu card: a journal line on paper */
-.menuPanel {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 16 / 9;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--ax-paper-raised);
-}
-
-.menuPage {
-  display: grid;
-  gap: 4px;
-  width: 78%;
-  padding: 10px 0;
-  font-family: var(--ax-font-display);
-  font-style: italic;
-  font-size: 17px;
-  color: var(--ax-ink);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0 25px,
-    color-mix(in srgb, var(--ax-accent) 14%, transparent) 25px 26px
-  );
-}
-
-.menuPage b {
-  font-family: var(--ax-font-text);
-  font-style: normal;
-  font-weight: 500;
-  font-size: 13px;
-  color: var(--ax-accent);
-}
-
-.menuCardTitle {
-  font-family: var(--ax-font-display);
-  font-size: 1.25rem;
-  line-height: 1.2;
-}
-
-.menuCardText {
-  font-size: 14px;
-  color: var(--ax-muted);
-}
-
-@media (min-width: 1024px) {
-  /* hover opens the full-width panel after 150ms of intent; a click on the word goes to its page */
-  .item:hover > .menu,
-  .item:focus-within > .menu {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    transition-duration: 200ms, 200ms, 0s;
-    transition-delay: 150ms, 150ms, 150ms;
-  }
-
-  .item:hover > .link .chev,
-  .item:focus-within > .link .chev {
-    transform: rotate(180deg);
-  }
-}
-
 /* ------------------------------------------------------------ tablets and phones */
 
 @media (max-width: 1023px) {
@@ -443,7 +297,7 @@
 
   .nav[data-open] .item {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr;
     height: auto;
     border-bottom: 1px solid var(--line);
   }
@@ -455,8 +309,7 @@
     background: none;
   }
 
-  .nav[data-open] .link::before,
-  .nav[data-open] .link .chev {
+  .nav[data-open] .link::before {
     display: none;
   }
 
@@ -465,59 +318,6 @@
     right: auto;
     width: 24px;
     bottom: 10px;
-  }
-
-  .nav[data-open] .expand {
-    display: inline-grid;
-    place-items: center;
-    width: 44px;
-    height: 56px;
-    border: 0;
-    background: none;
-    color: var(--ax-ink);
-    cursor: pointer;
-  }
-
-  .expand svg {
-    width: 16px;
-    height: 16px;
-    color: inherit;
-    transition: transform var(--dur) var(--ease);
-  }
-
-  .item[data-expanded] .expand svg {
-    transform: rotate(180deg);
-  }
-
-  .nav[data-open] .menu {
-    position: static;
-    grid-column: 1 / -1;
-    display: none;
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    border: 0;
-    padding: 0 0 16px;
-  }
-
-  .nav[data-open] .item[data-expanded] .menu {
-    display: block;
-  }
-
-  .nav[data-open] .menuGrid {
-    display: grid;
-    grid-template-columns: 1fr;
-    row-gap: 16px;
-    padding: 0;
-  }
-
-  .nav[data-open] .menuCol,
-  .nav[data-open] .menuCard {
-    grid-column: 1 / -1;
-  }
-
-  .nav[data-open] .menuPanel {
-    display: none;
   }
 
   /* the open sheet's actions: a bar along the bottom */
@@ -568,9 +368,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .link::before,
-  .menu,
-  .chev {
+  .link::before {
     transition: none;
   }
   .nav[data-open] .links {

@@ -1,0 +1,226 @@
+"use client";
+
+/**
+ * /journals: a shelf of notebooks, one for each book you keep a journal on.
+ *
+ *   ┌──────── green band: "Your journals", how much you've written, [New journal] ───┐
+ *   ┌─────────┐ ┌─────────┐ ┌─────────┐
+ *   │ ▌┌───┐║ │ │ ▌┌───┐║ │ │ ▌┌───┐║ │   green cloth notebooks: the title and author stamped
+ *   │ ▌│Dune▣ │ │ ▌│ ..║ │ │ ▌│ ..║ │   in gold foil, a red strap (with a brass lock when
+ *   │ ▌└───┘║ │ │ ▌└───┘║ │ │ ▌└───┘║ │   the journal is private) and a ribbon hanging out.
+ *   └──────┬──┘ └─────────┘ └─────────┘   Hovering opens the cover to show the ruled page;
+ *                                          a locked one only rattles its lock.
+ *   4 entries · written 2 days ago
+ *
+ * Every notebook opens the journal (/journals/journal/<id>).
+ */
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { Plus } from "lucide-react";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { LostInStacks } from "@/components/layout/LostInStacks";
+import { joinAuthors } from "@/lib/books";
+import { fetchMyJournals, SignedOutError, sinceWritten, type JournalSummary } from "@/lib/journals";
+import { NewJournalDialog } from "./NewJournalDialog";
+import { JournalsSkeleton } from "./JournalsSkeleton";
+import styles from "./JournalsPage.module.css";
+
+type Load = { state: "loading" } | { state: "signed-out" } | { state: "failed" } | { state: "ready"; journals: JournalSummary[] };
+
+export function JournalsRoute() {
+  const [load, setLoad] = useState<Load>({ state: "loading" });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoad({ state: "loading" });
+    fetchMyJournals(controller.signal)
+      .then((journals) => setLoad({ state: "ready", journals }))
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        setLoad({ state: error instanceof SignedOutError ? "signed-out" : "failed" });
+      });
+    return () => controller.abort();
+  }, [attempt]);
+
+  if (load.state === "loading") {
+    return (
+      <>
+        <SiteHeader />
+        <JournalsSkeleton />
+      </>
+    );
+  }
+  if (load.state === "signed-out") {
+    return (
+      <>
+        <SiteHeader />
+        <LostInStacks
+          kicker="Members only"
+          title="Your notebooks are under lock and key"
+          body="Sign in to keep a journal for each book: what you thought, and the page you were on when you thought it."
+          action={{ label: "Sign in", href: "/auth/sign-in?next=/journals" }}
+        />
+      </>
+    );
+  }
+  if (load.state === "failed") {
+    return (
+      <>
+        <SiteHeader />
+        <LostInStacks
+          kicker="The ink ran dry"
+          title="We couldn't bring out your journals"
+          body="Something went wrong on our side. Try again in a moment."
+          action={{ label: "Try again", onAction: () => setAttempt((n) => n + 1) }}
+        />
+      </>
+    );
+  }
+  return <JournalsPage journals={load.journals} />;
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const entryCount = (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`;
+
+function JournalsPage({ journals }: { journals: JournalSummary[] }) {
+  const [creating, setCreating] = useState(false);
+  const entries = useMemo(() => journals.reduce((sum, j) => sum + j.entry_count, 0), [journals]);
+  const sorted = useMemo(
+    () =>
+      [...journals].sort((a, b) =>
+        (b.latest_entry?.updated_on ?? b.updated_on).localeCompare(a.latest_entry?.updated_on ?? a.updated_on)
+      ),
+    [journals]
+  );
+
+  return (
+    <>
+      <SiteHeader />
+      <div className={styles.page} id="content">
+        <header className={styles.band}>
+          <Image
+            src="/landing/library-engraving.jpg"
+            alt=""
+            aria-hidden
+            fill
+            priority
+            sizes="100vw"
+            className={styles.bandArt}
+          />
+          <div className={styles.bandInner}>
+            <div>
+              <p className={styles.kicker}>The scriptorium</p>
+              <h1 className={styles.title}>Your journals</h1>
+              <p className={styles.counts}>
+                {journals.length
+                  ? `${plural(journals.length, "notebook")}, ${entryCount(entries)} written in the margins of your reading.`
+                  : "A notebook for every book: what you thought, and the page you were on when you thought it."}
+              </p>
+            </div>
+            <button data-action="add" type="button" className={styles.newButton} onClick={() => setCreating(true)}>
+              <Plus aria-hidden />
+              <span>New journal</span>
+            </button>
+          </div>
+        </header>
+
+        <div className={styles.desk}>
+          {sorted.length ? (
+            <>
+              <div className={styles.deskHead}>
+                <h2 className={styles.deskTitle}>On your desk</h2>
+                <p className={styles.deskNote}>Most recently written first</p>
+              </div>
+              <ul className={styles.notebooks}>
+                {sorted.map((journal, i) => (
+                  <li key={journal.id} style={{ "--i": Math.min(i, 14) } as React.CSSProperties}>
+                    <NotebookCard journal={journal} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <div className={styles.empty}>
+              <div className={styles.emptyBook} aria-hidden>
+                <span className={styles.emptyLines} />
+              </div>
+              <div>
+                <p className={styles.emptyTitle}>A blank page, waiting</p>
+                <p className={styles.emptyBody}>
+                  Pick a book you&apos;re reading and start its journal. Write as you go, mark the page you were on, and
+                  keep any entry to yourself.
+                </p>
+                <button data-action="add" type="button" className={styles.emptyButton} onClick={() => setCreating(true)}>
+                  <Plus aria-hidden />
+                  Start your first journal
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      <NewJournalDialog open={creating} onClose={() => setCreating(false)} journals={journals} />
+    </>
+  );
+}
+
+function NotebookCard({ journal }: { journal: JournalSummary }) {
+  const book = journal.book_details;
+  const authors = book?.authors?.length ? joinAuthors(book.authors) : null;
+  const latest = journal.latest_entry;
+  const title = book?.title ?? journal.book_title;
+  return (
+    <Link
+      href={`/journals/journal/${journal.id}`}
+      className={styles.card}
+      data-locked={journal.is_private || undefined}
+      aria-label={`${title} journal${journal.is_private ? ", private" : ""}`}
+    >
+      <span className={styles.notebook} aria-hidden>
+        <span className={styles.leaves}>
+          <span className={styles.firstPage}>
+            <span className={styles.firstLine}>{latest?.title || book?.title}</span>
+          </span>
+        </span>
+        <span className={styles.cover}>
+          <span className={styles.spine} />
+          {/* Stamped in gold foil, the way a cloth-bound notebook is titled */}
+          <span className={styles.stamp}>
+            <span className={styles.stampKicker}>Reading journal</span>
+            <span className={styles.stampTitle}>{title}</span>
+            <span className={styles.stampRule} />
+            {authors && <span className={styles.stampBy}>{authors}</span>}
+          </span>
+          <span className={styles.strap}>
+            {journal.is_private && (
+              <span className={styles.clasp}>
+                <span className={styles.shackle} />
+                <span className={styles.lockBody}>
+                  <span className={styles.keyhole} />
+                </span>
+              </span>
+            )}
+          </span>
+        </span>
+        <span className={styles.ribbon} />
+      </span>
+      <span className={styles.meta}>
+        <span className={styles.metaCount}>
+          {journal.entry_count ? entryCount(journal.entry_count) : "No entries yet"}
+          {journal.is_private && <span className={styles.privateTag}>Private</span>}
+        </span>
+        <span className={styles.metaWhen}>
+          {latest ? (
+            <>
+              <em>{latest.title || "Untitled"}</em>, written {sinceWritten(latest.updated_on)}
+            </>
+          ) : (
+            `Started ${sinceWritten(journal.created_on)}`
+          )}
+        </span>
+      </span>
+    </Link>
+  );
+}

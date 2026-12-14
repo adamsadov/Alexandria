@@ -1909,10 +1909,27 @@ export interface components {
             is_private?: boolean;
             readonly user_username: string;
             readonly book_title: string;
-            /** @description Get count of entries in this journal */
+            readonly book_details: components["schemas"]["JournalBook"];
+            /** @description Get count of entries in this journal (an annotation when the view provides one) */
             readonly entry_count: number;
             readonly latest_entry: components["schemas"]["LatestEntry"] | null;
             readonly entries: components["schemas"]["JournalEntry"][];
+        };
+        /** @description The book a journal is about, as the journal pages show it (cover, authors, length). */
+        JournalBook: {
+            readonly id: number;
+            book_id: string;
+            title: string;
+            readonly authors: string[];
+            year_published?: number | null;
+            readonly cover_url: string | null;
+            readonly page_count: number | null;
+        };
+        /** @description The book a journal is about, as the journal pages show it (cover, authors, length). */
+        JournalBookRequest: {
+            book_id: string;
+            title: string;
+            year_published?: number | null;
         };
         /**
          * @description Serializer for journal entries.
@@ -1928,7 +1945,6 @@ export interface components {
             /** Format: date-time */
             readonly updated_on: string;
             page_num?: number | null;
-            is_private?: boolean;
             readonly user_username: string;
             readonly book_title: string;
             /** @description Calculate word count for the entry content */
@@ -1943,7 +1959,6 @@ export interface components {
             title?: string | null;
             content: string;
             page_num?: number | null;
-            is_private?: boolean;
         };
         /** @description Simplified serializer for listing journals without including entries */
         JournalList: {
@@ -1958,7 +1973,8 @@ export interface components {
             is_private?: boolean;
             readonly user_username: string;
             readonly book_title: string;
-            /** @description Get count of entries in this journal */
+            readonly book_details: components["schemas"]["JournalBook"];
+            /** @description Get count of entries in this journal (an annotation when the view provides one) */
             readonly entry_count: number;
             readonly latest_entry: components["schemas"]["LatestEntry"] | null;
         };
@@ -1976,7 +1992,6 @@ export interface components {
             title: string;
             /** Format: date-time */
             updated_on: string;
-            is_private: boolean;
         };
         LikeToggled: {
             like_count: number;
@@ -2039,7 +2054,6 @@ export interface components {
             title?: string | null;
             content?: string;
             page_num?: number | null;
-            is_private?: boolean;
         };
         /**
          * @description Serializer for journals.
@@ -3805,7 +3819,6 @@ export interface operations {
     journal_entries_list: {
         parameters: {
             query?: {
-                is_private?: boolean;
                 journal?: number;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
