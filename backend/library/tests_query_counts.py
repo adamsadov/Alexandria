@@ -12,8 +12,8 @@ from rest_framework.test import APIClient
 
 from discovery.models import FeaturedShelf
 from library.models import (
-    Author, Book, BookClub, BookClubHistory, ClubMember, CoverImage, Edition, Post, PostComment,
-    Review, Shelf, ShelfEdition, User,
+    Author, Book, BookClub, BookClubHistory, ClubMember, CoverImage, Edition, Journal, JournalEntry, Post,
+    PostComment, Review, Shelf, ShelfEdition, User, UserBook,
 )
 
 
@@ -198,6 +198,23 @@ class ClubQueryTests(FixedQueriesTestCase):
             ClubMember.objects.create(club=c, user=self.owner)
         data = self.assertFixedQueries(1, f"/api/bookclubs/books/{book.book_id}/book-clubs/", club)
         self.assertEqual(len(data), 6)
+
+
+class JournalQueryTests(FixedQueriesTestCase):
+    def test_my_journals(self):
+        def journal():
+            j = Journal.objects.create(user_book=UserBook.objects.create(user=self.viewer, book=self.make_book()))
+            JournalEntry.objects.create(journal=j, title="First", content="a")
+            JournalEntry.objects.create(journal=j, title="Latest", content="b")
+        # journals (with their entry counts), books + covers + pages, authors, latest entries
+        data = self.assertFixedQueries(4, "/api/journals/my_journals/", journal)
+        self.assertEqual(len(data), 5)
+        first = next(j for j in data if j["book_id"] == "OL1W")
+        self.assertEqual(first["book_details"]["cover_url"], "http://covers/1.jpg")
+        self.assertEqual(first["book_details"]["authors"], ["Author 1"])
+        self.assertEqual(first["book_details"]["page_count"], 101)
+        self.assertEqual(first["entry_count"], 2)
+        self.assertEqual(first["latest_entry"]["title"], "Latest")
 
 
 class SearchQueryTests(FixedQueriesTestCase):

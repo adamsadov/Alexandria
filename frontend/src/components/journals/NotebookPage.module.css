@@ -1,0 +1,1225 @@
+/*
+ * One journal as a notebook (NotebookPage.tsx): a white ruled page with a red
+ * margin line, coloured index tabs down its right edge (along the top on a
+ * phone), and a page that turns when you move between entries.
+ *
+ * Everything on the ruling is --line tall (title, text, blank lines), so the
+ * words always sit on the lines.
+ */
+
+.page {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --line: 32px;
+  --margin-x: 72px;
+  /* The notebook's materials stay the same after dark */
+  --cloth: #2c5a43;
+  --cloth-deep: #1d3a2c;
+  --oxblood: #a13d2f;
+  --oxblood-deep: #7c2b21;
+  --leaf: #fdfbf5;
+  --leaf-ink: #1c2a22;
+  --leaf-muted: #66705f;
+  --rule: rgba(44, 90, 67, 0.16);
+  --margin-rule: rgba(176, 64, 52, 0.55);
+  min-height: calc(100vh - var(--nav-h, 72px));
+  background: var(--ax-paper);
+  color: var(--ax-ink);
+  font-family: var(--ax-font-text);
+}
+
+[data-theme="dark"] .page {
+  --leaf: #f1ecdf;
+}
+
+/* ---------------------------------------------------------------- band */
+
+.band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ax-deep);
+  color: var(--ax-deep-ink);
+}
+
+.bandArt {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 50% 45%;
+  mix-blend-mode: luminosity;
+  opacity: 0.3;
+  animation: settle 1600ms var(--ease) both;
+}
+
+.band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to right, var(--ax-deep) 18%, color-mix(in srgb, var(--ax-deep) 45%, transparent) 78%),
+    linear-gradient(to top, var(--ax-deep), transparent 80%);
+}
+
+.bandInner {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 28px) clamp(20px, 4vw, 48px) clamp(84px, 9vw, 104px);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: clamp(26px, 4vw, 40px);
+  color: var(--ax-deep-muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.back:hover {
+  color: var(--ax-deep-ink);
+}
+
+.page .back svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+  transition: transform 260ms var(--spring);
+}
+
+.back:hover svg {
+  transform: translateX(-3px);
+}
+
+.back:focus-visible {
+  outline: 2px solid var(--ax-gold);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.kicker {
+  margin: 0 0 10px;
+  color: var(--ax-gold);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  animation: rise 700ms var(--ease) both;
+}
+
+.band .title {
+  margin: 0;
+  max-width: 22ch;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(2.3rem, 5vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--ax-deep-ink);
+  text-wrap: balance;
+  animation: rise 700ms var(--ease) 60ms both;
+}
+
+.by {
+  margin: 12px 0 0;
+  color: var(--ax-deep-muted);
+  font-family: var(--ax-font-display);
+  font-style: italic;
+  font-size: 1.15rem;
+  animation: rise 700ms var(--ease) 120ms both;
+}
+
+/* ---------------------------------------------------------------- the desk */
+
+.desk {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 52px);
+  align-items: start;
+  width: min(1240px, 100%);
+  margin: calc(-1 * clamp(56px, 6vw, 72px)) auto 0;
+  padding: 0 clamp(16px, 4vw, 48px) 112px;
+  position: relative;
+}
+
+/* ---------------------------------------------------------------- the aside */
+
+.aside {
+  position: sticky;
+  top: calc(var(--nav-h, 72px) + 20px);
+  display: grid;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid var(--ax-line);
+  border-radius: 18px;
+  background: var(--ax-paper-raised);
+  box-shadow: 0 24px 48px -32px rgba(0, 0, 0, 0.45);
+  animation: rise 700ms var(--ease) 160ms both;
+}
+
+.bookLink {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.bookCover {
+  display: block;
+  border-radius: 3px;
+  box-shadow: 0 10px 20px -12px rgba(0, 0, 0, 0.55);
+  transition: transform 320ms var(--spring);
+}
+
+.bookLink:hover .bookCover {
+  transform: translateY(-3px) rotate(-2deg);
+}
+
+.bookText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bookTitle {
+  font-family: var(--ax-font-display);
+  font-size: 1.15rem;
+  line-height: 1.15;
+}
+
+.bookBy {
+  color: var(--ax-muted);
+  font-size: 0.84rem;
+}
+
+.bookOpen {
+  margin-top: 4px;
+  color: var(--ax-accent);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.bookLink:hover .bookOpen {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bookLink:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--ax-line);
+  border-bottom: 1px solid var(--ax-line);
+}
+
+.facts div {
+  display: grid;
+  gap: 2px;
+}
+
+.facts dt {
+  color: var(--ax-muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.facts dd {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-size: 1.2rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.reach {
+  display: grid;
+  gap: 10px;
+}
+
+.reachText {
+  margin: 0;
+  color: var(--ax-muted);
+  font-size: 0.86rem;
+}
+
+.reachText strong {
+  color: var(--ax-ink);
+  font-weight: 500;
+}
+
+/* How far into the book your notes go, with a tick for each entry's page */
+.reachBar {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ax-surface);
+}
+
+[data-theme="dark"] .reachBar {
+  background: color-mix(in srgb, var(--ax-ink) 16%, transparent);
+}
+
+.reachBar span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--ax-accent);
+  transform-origin: left;
+  animation: fill 1000ms var(--ease) 400ms both;
+}
+
+.reachBar i {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--oxblood);
+  animation: pop 400ms var(--spring) 900ms both;
+}
+
+[data-theme="dark"] .reachBar i {
+  background: #e08f7f;
+}
+
+.ownerTools {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.ownerTools > div:first-child {
+  width: 100%;
+}
+
+/* ---------------------------------------------------------------- shared small buttons */
+
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ax-accent);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--ax-accent-tint);
+}
+
+.page .ghost svg {
+  width: 15px;
+  height: 15px;
+  color: currentColor;
+}
+
+.ghost.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, #a8402f 12%, transparent);
+  color: #a8402f;
+}
+
+[data-theme="dark"] .ghost.danger:hover:not(:disabled) {
+  color: #e48a78;
+}
+
+/* On the paper, the buttons use the paper's own inks */
+.sheet .ghost {
+  color: var(--cloth);
+}
+
+.sheet .ghost:hover:not(:disabled) {
+  background: rgba(44, 90, 67, 0.1);
+}
+
+.sheet .ghost.danger:hover:not(:disabled) {
+  color: #a8402f;
+}
+
+.ghost:focus-visible,
+.tearButton:focus-visible,
+.saveButton:focus-visible,
+.turnButton:focus-visible,
+.lockSwitch:focus-visible {
+  outline: 2px solid var(--cloth);
+  outline-offset: 2px;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, #a8402f 45%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, #a8402f 9%, transparent);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  animation: pop 260ms var(--spring) both;
+}
+
+.confirm > span {
+  flex-basis: 100%;
+}
+
+.tearButton {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #a8402f;
+  color: #fff4ec;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.error {
+  margin: 0;
+  color: #a8402f;
+  font-size: 0.84rem;
+}
+
+/* ---------------------------------------------------------------- the binder */
+
+.binder {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  align-items: start;
+  animation: rise 800ms var(--ease) 220ms both;
+}
+
+/* The index tabs, sticking out of the page's right edge */
+.tabs {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: calc(var(--nav-h, 72px) + 36px);
+  max-height: calc(100vh - var(--nav-h, 72px) - 60px);
+  margin-top: 44px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  z-index: 0;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tabs ol {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+
+.tabs li {
+  animation: tab-in 520ms var(--spring) calc(380ms + var(--i) * 45ms) both;
+}
+
+.tab {
+  --ink: var(--cloth);
+  --ink-text: #f4efe1;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 6px;
+  width: 124px;
+  min-height: 46px;
+  padding: 6px 12px 6px 16px;
+  border: 0;
+  border-radius: 0 10px 10px 0;
+  background: var(--ink);
+  color: var(--ink-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    inset 6px 0 8px -6px rgba(0, 0, 0, 0.35),
+    0 6px 12px -8px rgba(0, 0, 0, 0.45);
+  transform: translateX(-14px);
+  transition: transform 300ms var(--spring), filter 200ms ease;
+}
+
+.tab[data-ink="red"] {
+  --ink: var(--oxblood);
+}
+
+.tab[data-ink="sage"] {
+  --ink: #7f9a83;
+  --ink-text: #14251b;
+}
+
+.tab[data-ink="brass"] {
+  --ink: #c9a96a;
+  --ink-text: #2b2410;
+}
+
+.tab:hover {
+  transform: translateX(-6px);
+  filter: brightness(1.06);
+}
+
+/* The open entry's tab comes all the way out */
+.tab[data-active] {
+  transform: translateX(0);
+  box-shadow:
+    inset 4px 0 6px -4px rgba(0, 0, 0, 0.25),
+    0 10px 18px -10px rgba(0, 0, 0, 0.55);
+}
+
+.tab[data-active]::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.8;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.tabPage {
+  grid-column: 1;
+  font-family: var(--ax-font-display);
+  font-size: 1.02rem;
+  line-height: 1.1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.tabTitle {
+  grid-column: 1;
+  overflow: hidden;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.85;
+}
+
+.page .tab .tabLock {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 12px;
+  height: 12px;
+  color: currentColor;
+  opacity: 0.8;
+}
+
+.newTab {
+  --ink: transparent;
+  --ink-text: var(--ax-accent);
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 42px;
+  border: 1.5px dashed color-mix(in srgb, var(--ax-accent) 55%, transparent);
+  border-left: 0;
+  box-shadow: none;
+}
+
+.newTab .tabTitle {
+  grid-column: 2;
+  font-size: 0.8rem;
+  font-weight: 500;
+  opacity: 1;
+}
+
+.page .newTab svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+.newTab:hover,
+.newTab[data-active] {
+  --ink: var(--ax-accent-tint);
+}
+
+/* ---------------------------------------------------------------- the sheet of paper */
+
+.sheet {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-content: start;
+  min-height: 560px;
+  padding: 0 clamp(20px, 3vw, 40px) 0 var(--margin-x);
+  border-radius: 4px 6px 6px 4px;
+  background:
+    linear-gradient(to right, transparent calc(var(--margin-x) - 18px), var(--margin-rule) calc(var(--margin-x) - 18px) calc(var(--margin-x) - 16.5px), transparent calc(var(--margin-x) - 16.5px)),
+    var(--leaf);
+  color: var(--leaf-ink);
+  box-shadow:
+    0 1px 0 #e7dfcb,
+    0 2px 0 #f4efe2,
+    0 3px 0 #e7dfcb,
+    0 4px 0 #f4efe2,
+    0 34px 60px -36px rgba(0, 0, 0, 0.55);
+  transform-origin: left center;
+}
+
+/* Binding holes down the left edge */
+.sheet::before {
+  content: "";
+  position: absolute;
+  top: 26px;
+  bottom: 26px;
+  left: 16px;
+  width: 12px;
+  background: radial-gradient(circle at 6px 6px, rgba(28, 42, 34, 0.18) 0 4.5px, rgba(255, 255, 255, 0.7) 5px, transparent 6px) 0 0 / 12px 64px repeat-y;
+  pointer-events: none;
+}
+
+/* A red ribbon bookmark hanging over the top edge */
+.ribbon {
+  position: absolute;
+  top: -6px;
+  left: 58%;
+  width: 14px;
+  height: 64px;
+  background: linear-gradient(to right, var(--oxblood-deep), var(--oxblood) 55%, var(--oxblood-deep));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
+  animation: ribbon-drop 700ms var(--spring) 300ms both;
+}
+
+/* Page turns: forward lifts in from the right, back from the left, with a shadow sweeping across */
+.sheet[data-turn="forward"] {
+  animation: turn-forward 620ms var(--ease) both;
+}
+
+.sheet[data-turn="back"] {
+  animation: turn-back 620ms var(--ease) both;
+}
+
+.sheet[data-turn="forward"]::after,
+.sheet[data-turn="back"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent 20%, rgba(28, 42, 34, 0.16) 50%, transparent 80%) 0 0 / 300% 100%;
+  animation: page-shade 620ms var(--ease) both;
+}
+
+.sheet[data-turn="back"]::after {
+  animation-direction: reverse;
+}
+
+/* The top margin of the page: the date, and the page number in red ink */
+.sheetHead {
+  background: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: calc(var(--line) * 2.5);
+  padding-bottom: 6px;
+  border-bottom: 2px solid rgba(176, 64, 52, 0.35);
+}
+
+.date {
+  color: var(--leaf-muted);
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+}
+
+.edited {
+  font-style: italic;
+}
+
+.pageStamp {
+  flex: none;
+  padding: 2px 10px;
+  border: 1.5px solid rgba(161, 61, 47, 0.65);
+  border-radius: 6px;
+  color: var(--oxblood);
+  font-family: var(--ax-font-display);
+  font-size: 1.05rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  transform: rotate(-3deg);
+  animation: stamp 420ms var(--spring) 200ms both;
+}
+
+/* The ruled part of the page. Each row is one --line; the rule sits just under the text */
+.lines {
+  display: grid;
+  align-content: start;
+  min-height: calc(var(--line) * 12);
+  padding-bottom: var(--line);
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 5px), var(--rule) calc(var(--line) - 5px) calc(var(--line) - 4px), transparent calc(var(--line) - 4px) var(--line));
+}
+
+.entryTitle {
+  margin: 0;
+  color: var(--cloth-deep);
+  font-family: var(--ax-font-display);
+  font-weight: 500;
+  font-size: 1.7rem;
+  line-height: var(--line);
+  letter-spacing: -0.005em;
+}
+
+.entryText {
+  margin: 0;
+  color: var(--leaf-ink);
+  font-family: var(--ax-font-display);
+  font-style: italic;
+  font-size: 1.24rem;
+  line-height: var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Writing: the same title and text, as fields on the lines */
+.writeForm {
+  display: contents;
+}
+
+.titleInput,
+.textInput {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+}
+
+.titleInput {
+  height: var(--line);
+}
+
+.titleInput::placeholder,
+.textInput::placeholder {
+  color: rgba(28, 42, 34, 0.32);
+}
+
+.textInput {
+  min-height: calc(var(--line) * 8);
+  caret-color: var(--oxblood);
+}
+
+/* The caret's line glows faintly while writing */
+.sheet[data-writing] .lines {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 5px), rgba(44, 90, 67, 0.24) calc(var(--line) - 5px) calc(var(--line) - 4px), transparent calc(var(--line) - 4px) var(--line));
+}
+
+.pageField {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1.5px dashed rgba(161, 61, 47, 0.55);
+  border-radius: 6px;
+  color: var(--oxblood);
+  font-family: var(--ax-font-display);
+  font-size: 1.05rem;
+}
+
+.pageField input {
+  width: 4.2ch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--oxblood);
+  font: inherit;
+  font-variant-numeric: lining-nums tabular-nums;
+  outline: none;
+}
+
+.pageField:focus-within {
+  border-style: solid;
+  box-shadow: 0 0 0 3px rgba(161, 61, 47, 0.14);
+}
+
+/* The page's foot: privacy, words, the pen, and turning the page */
+.sheetFoot {
+  background: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 16px 0 22px;
+  border-top: 1px solid rgba(44, 90, 67, 0.14);
+}
+
+.footInfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  color: var(--leaf-muted);
+  font-size: 0.8rem;
+}
+
+.privateNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--oxblood);
+  font-weight: 500;
+}
+
+.page .privateNote svg {
+  width: 12px;
+  height: 12px;
+  color: currentColor;
+}
+
+.wordCount {
+  font-variant-numeric: tabular-nums;
+}
+
+.tools {
+  display: flex;
+  gap: 2px;
+}
+
+.sheetFoot .confirm {
+  flex-basis: 100%;
+  color: var(--leaf-ink);
+}
+
+.turns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.folio {
+  min-width: 52px;
+  color: var(--leaf-muted);
+  font-family: var(--ax-font-display);
+  font-style: italic;
+  font-size: 0.92rem;
+  text-align: center;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.turnButton {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(44, 90, 67, 0.22);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: background 160ms ease, transform 200ms var(--spring);
+}
+
+.page .turnButton svg {
+  width: 16px;
+  height: 16px;
+  color: var(--cloth);
+}
+
+.turnButton:hover:not(:disabled) {
+  background: rgba(44, 90, 67, 0.08);
+}
+
+.turnButton:first-child:hover:not(:disabled) {
+  transform: translateX(-2px);
+}
+
+.turnButton:last-child:hover:not(:disabled) {
+  transform: translateX(2px);
+}
+
+.turnButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* The privacy padlock for one entry, in the notebook's red */
+.lockSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--leaf-ink);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.lockTrack {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(44, 90, 67, 0.16);
+  transition: background 220ms ease;
+}
+
+.lockKnob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 320ms var(--spring);
+}
+
+.page .lockKnob svg {
+  width: 10px;
+  height: 10px;
+  color: var(--leaf-muted);
+  transition: color 200ms ease;
+}
+
+.lockSwitch[data-on] .lockTrack {
+  background: var(--oxblood);
+}
+
+.lockSwitch[data-on] .lockKnob {
+  transform: translateX(20px);
+}
+
+.page .lockSwitch[data-on] .lockKnob svg {
+  color: var(--oxblood);
+}
+
+.writeActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.hint {
+  color: var(--leaf-muted);
+  font-size: 0.74rem;
+}
+
+.saveButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cloth);
+  color: #f4efe1;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 10px 18px -12px rgba(29, 58, 44, 0.9);
+  transition: transform 180ms var(--ease), background 180ms ease;
+}
+
+.saveButton:hover:not(:disabled) {
+  background: var(--cloth-deep);
+  transform: translateY(-1px);
+}
+
+.saveButton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.saveButton:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.page .saveButton svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+/* An empty notebook: an invitation, still on the lines */
+.blankTitle {
+  margin: 0;
+  color: var(--cloth-deep);
+  font-family: var(--ax-font-display);
+  font-size: 1.7rem;
+  line-height: var(--line);
+}
+
+.blankText {
+  max-width: 40ch;
+  margin: 0;
+  color: var(--leaf-muted);
+  font-family: var(--ax-font-display);
+  font-style: italic;
+  font-size: 1.2rem;
+  line-height: var(--line);
+}
+
+.blankAction {
+  margin: var(--line) 0 0;
+  line-height: var(--line);
+}
+
+/* ---------------------------------------------------------------- tablet and phone */
+
+@media (max-width: 960px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aside {
+    position: static;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .reach,
+  .ownerTools {
+    grid-column: 1 / -1;
+  }
+}
+
+/* On a phone the tabs hang along the top of the page and scroll sideways */
+@media (max-width: 720px) {
+  .page {
+    --margin-x: 46px;
+    --line: 30px;
+  }
+
+  .aside {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+
+  .binder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tabs {
+    grid-column: 1;
+    grid-row: 1;
+    position: static;
+    max-height: none;
+    margin: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .tabs ol {
+    display: flex;
+    gap: 5px;
+    width: max-content;
+    padding: 0 4px;
+  }
+
+  .tab {
+    width: 104px;
+    min-height: 44px;
+    padding: 6px 10px 8px;
+    border-radius: 10px 10px 0 0;
+    transform: translateY(10px);
+  }
+
+  .tab:hover {
+    transform: translateY(5px);
+  }
+
+  .tab[data-active] {
+    transform: translateY(0);
+  }
+
+  .tab[data-active]::before {
+    display: none;
+  }
+
+  .newTab {
+    border: 1.5px dashed color-mix(in srgb, var(--ax-accent) 55%, transparent);
+    border-bottom: 0;
+  }
+
+  .tabs li {
+    animation-name: tab-in-top;
+  }
+
+  .sheet {
+    grid-row: 2;
+    min-height: 480px;
+    padding: 0 16px 0 var(--margin-x);
+  }
+
+  .sheet::before {
+    left: 9px;
+    width: 10px;
+    background-size: 10px 56px;
+  }
+
+  .entryTitle,
+  .blankTitle {
+    font-size: 1.4rem;
+  }
+
+  .entryText {
+    font-size: 1.1rem;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .writeActions,
+  .turns {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* ---------------------------------------------------------------- motion */
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+}
+
+@keyframes tab-in-top {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+}
+
+@keyframes ribbon-drop {
+  from {
+    transform: translateY(-40px);
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-12deg) scale(1.5);
+  }
+}
+
+@keyframes turn-forward {
+  from {
+    opacity: 0.2;
+    transform: perspective(1600px) rotateY(16deg) translateX(28px);
+  }
+}
+
+@keyframes turn-back {
+  from {
+    opacity: 0.2;
+    transform: perspective(1600px) rotateY(-16deg) translateX(-28px);
+  }
+}
+
+@keyframes page-shade {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bandArt,
+  .kicker,
+  .band .title,
+  .by,
+  .aside,
+  .binder,
+  .tabs li,
+  .ribbon,
+  .pageStamp,
+  .reachBar span,
+  .reachBar i,
+  .confirm,
+  .sheet,
+  .sheet::after {
+    animation: none !important;
+  }
+
+  .tab,
+  .bookCover,
+  .saveButton,
+  .lockKnob {
+    transition: none;
+  }
+}

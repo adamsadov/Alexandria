@@ -1,0 +1,604 @@
+/* /journals: green band, then your notebooks on the desk (JournalsPage.tsx). */
+
+.page {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* The notebook's materials stay the same after dark: green cloth, red strap, white paper */
+  --cloth: #2c5a43;
+  --cloth-deep: #1d3a2c;
+  --oxblood: #a13d2f;
+  --oxblood-deep: #7c2b21;
+  --leaf: #fbf8f0;
+  --leaf-edge: #e9e0cb;
+  --rule: rgba(44, 90, 67, 0.17);
+  --margin: rgba(176, 64, 52, 0.5);
+  min-height: calc(100vh - var(--nav-h, 72px));
+  background: var(--ax-paper);
+  color: var(--ax-ink);
+  font-family: var(--ax-font-text);
+}
+
+/* ---------------------------------------------------------------- band */
+
+.band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ax-deep);
+  color: var(--ax-deep-ink);
+}
+
+.bandArt {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 50% 40%;
+  mix-blend-mode: luminosity;
+  opacity: 0.32;
+  animation: settle 1600ms var(--ease) both;
+}
+
+.band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to right, var(--ax-deep) 14%, color-mix(in srgb, var(--ax-deep) 45%, transparent) 72%),
+    linear-gradient(to top, var(--ax-deep), transparent 75%);
+}
+
+.bandInner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: clamp(52px, 7.5vw, 96px) clamp(20px, 4vw, 48px) clamp(32px, 4vw, 48px);
+}
+
+.kicker {
+  margin: 0 0 10px;
+  color: var(--ax-gold);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  animation: rise 700ms var(--ease) both;
+}
+
+.band .title {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 5.6vw, 4.6rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: var(--ax-deep-ink);
+  animation: rise 700ms var(--ease) 60ms both;
+}
+
+.counts {
+  margin: 14px 0 0;
+  max-width: 54ch;
+  font-size: 1.02rem;
+  line-height: 1.5;
+  color: var(--ax-deep-muted);
+  font-variant-numeric: tabular-nums;
+  animation: rise 700ms var(--ease) 120ms both;
+}
+
+.newButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 22px 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ax-gold);
+  color: var(--ax-deep);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.7);
+  transition: transform 200ms var(--ease), box-shadow 240ms var(--ease);
+  animation: rise 700ms var(--ease) 200ms both;
+}
+
+.page .newButton svg,
+.page .emptyButton svg {
+  width: 18px;
+  height: 18px;
+  color: currentColor;
+}
+
+.newButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 30px -14px rgba(0, 0, 0, 0.75);
+}
+
+.newButton:active {
+  transform: scale(0.97);
+}
+
+.newButton:focus-visible {
+  outline: 2px solid var(--ax-gold);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------- the desk */
+
+.desk {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: clamp(28px, 4vw, 48px) clamp(16px, 4vw, 48px) 112px;
+}
+
+.deskHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: clamp(22px, 3vw, 34px);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ax-line);
+}
+
+.deskTitle {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: clamp(1.6rem, 2.6vw, 2rem);
+  letter-spacing: -0.01em;
+}
+
+.deskNote {
+  margin: 0;
+  color: var(--ax-muted);
+  font-size: 0.88rem;
+}
+
+.notebooks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+  gap: clamp(32px, 4vw, 48px) clamp(22px, 3vw, 40px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notebooks > li {
+  animation: rise 640ms var(--ease) calc(120ms + var(--i) * 55ms) both;
+}
+
+/* ---------------------------------------------------------------- one notebook */
+
+.card {
+  display: grid;
+  gap: 16px;
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+}
+
+.notebook {
+  position: relative;
+  display: block;
+  aspect-ratio: 5 / 7;
+  perspective: 1400px;
+  isolation: isolate;
+  transition: transform 420ms var(--ease);
+}
+
+/* The leaves behind the cover: page edges at the side, a ruled first page */
+.leaves {
+  position: absolute;
+  inset: 3px 0 3px 6px;
+  border-radius: 3px 8px 8px 3px;
+  background:
+    repeating-linear-gradient(to right, transparent 0 2px, rgba(120, 100, 60, 0.13) 2px 3px) right / 7px 100% no-repeat,
+    var(--leaf);
+  box-shadow:
+    0 1px 0 var(--leaf-edge),
+    0 22px 34px -22px rgba(0, 0, 0, 0.55);
+}
+
+.firstPage {
+  position: absolute;
+  inset: 0 7px 0 0;
+  display: block;
+  overflow: hidden;
+  border-radius: 2px 6px 6px 2px;
+  background:
+    linear-gradient(to right, transparent 26px, var(--margin) 26px 27px, transparent 27px),
+    repeating-linear-gradient(to bottom, transparent 0 17px, var(--rule) 17px 18px) 0 30px / 100% calc(100% - 30px) no-repeat;
+}
+
+.firstLine {
+  position: absolute;
+  top: 36px;
+  right: 12px;
+  left: 34px;
+  overflow: hidden;
+  color: var(--cloth);
+  font-family: var(--ax-font-display);
+  font-style: italic;
+  font-size: 0.86rem;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 300ms ease 120ms;
+}
+
+/* The cloth cover, hinged at the spine */
+.cover {
+  position: absolute;
+  inset: 0 6px 0 0;
+  display: grid;
+  place-items: center;
+  border-radius: 3px 9px 9px 3px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 4px),
+    radial-gradient(120% 90% at 30% 20%, #34684f, var(--cloth) 55%, var(--cloth-deep));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset -3px 0 6px rgba(0, 0, 0, 0.18),
+    0 18px 30px -20px rgba(0, 0, 0, 0.6);
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  transition: transform 640ms var(--ease), box-shadow 640ms var(--ease);
+}
+
+/* The spine: a darker band with a row of stitches */
+.spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 16%;
+  border-radius: 3px 0 0 3px;
+  background:
+    radial-gradient(circle, rgba(242, 232, 213, 0.35) 1px, transparent 1.6px) 100% 0 / 6px 10px repeat-y,
+    linear-gradient(to right, rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0.12) 70%, rgba(255, 255, 255, 0.06));
+  box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.25);
+}
+
+/* The bookplate: a white label with the book's cover, title and author */
+.plate {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 64%;
+  margin-left: 12%;
+  padding: 12px 10px 13px;
+  border-radius: 4px;
+  background: var(--leaf);
+  box-shadow:
+    0 0 0 3px var(--leaf),
+    0 0 0 4px rgba(44, 90, 67, 0.55),
+    0 8px 16px -10px rgba(0, 0, 0, 0.6);
+  color: #1c2a22;
+  text-align: center;
+}
+
+.plateCover {
+  display: block;
+  width: 46%;
+  min-width: 44px;
+  border-radius: 2px;
+  box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.45);
+}
+
+.plateTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--ax-font-display);
+  font-size: 1.02rem;
+  line-height: 1.12;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-wrap: balance;
+}
+
+.plateBy {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: #5b6457;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The red elastic strap that keeps it shut */
+.strap {
+  position: absolute;
+  top: -1px;
+  right: 11%;
+  bottom: -1px;
+  width: 7px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--oxblood-deep), var(--oxblood) 45%, #b8513f 60%, var(--oxblood-deep));
+  box-shadow: 1px 0 2px rgba(0, 0, 0, 0.35);
+  transition: transform 420ms var(--spring);
+}
+
+.locked {
+  position: absolute;
+  bottom: 12px;
+  left: 22%;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(242, 232, 213, 0.12);
+}
+
+.card .locked svg {
+  width: 12px;
+  height: 12px;
+  color: var(--ax-gold);
+}
+
+/* The ribbon bookmark hanging out of the bottom */
+.ribbon {
+  position: absolute;
+  bottom: -18px;
+  left: 58%;
+  width: 11px;
+  height: 34px;
+  background: linear-gradient(to right, var(--oxblood-deep), var(--oxblood) 55%, var(--oxblood-deep));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  transform-origin: 50% 0;
+  transition: transform 520ms var(--spring);
+  z-index: -1;
+}
+
+/* Hover: it lifts, the cover swings open a little to show the first page */
+.card:hover .notebook,
+.card:focus-visible .notebook {
+  transform: translateY(-6px);
+}
+
+[data-theme="dark"] .cover {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 4px),
+    radial-gradient(120% 90% at 30% 20%, #3f7a5d, #2f6149 55%, #24503b);
+  box-shadow:
+    inset 0 0 0 1px rgba(242, 232, 213, 0.12),
+    inset -3px 0 6px rgba(0, 0, 0, 0.18),
+    0 22px 36px -18px rgba(0, 0, 0, 0.9);
+}
+
+.card:hover .cover,
+.card:focus-visible .cover {
+  transform: rotateY(-34deg);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset -3px 0 6px rgba(0, 0, 0, 0.18),
+    18px 22px 30px -18px rgba(0, 0, 0, 0.55);
+}
+
+.card:hover .firstLine,
+.card:focus-visible .firstLine {
+  opacity: 1;
+}
+
+.card:hover .ribbon,
+.card:focus-visible .ribbon {
+  transform: rotate(9deg) translateY(3px);
+}
+
+.card:active .notebook {
+  transform: translateY(-2px) scale(0.985);
+}
+
+.card:focus-visible .cover {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 4px;
+}
+
+.meta {
+  display: grid;
+  gap: 3px;
+  padding-top: 4px;
+}
+
+.metaCount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--ax-ink);
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+
+.privateTag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--oxblood) 12%, transparent);
+  color: var(--oxblood);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+[data-theme="dark"] .privateTag {
+  color: #e08f7f;
+}
+
+.metaWhen {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ax-muted);
+  font-size: 0.86rem;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.metaWhen em {
+  color: var(--ax-ink);
+  font-family: var(--ax-font-display);
+  font-size: 1.06em;
+}
+
+/* ---------------------------------------------------------------- no journals yet */
+
+.empty {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 48px);
+  max-width: 760px;
+  padding: clamp(24px, 4vw, 40px);
+  border: 1px dashed var(--ax-line);
+  border-radius: 18px;
+  animation: rise 640ms var(--ease) 120ms both;
+}
+
+.emptyBook {
+  position: relative;
+  width: 120px;
+  aspect-ratio: 5 / 7;
+  border-radius: 3px 8px 8px 3px;
+  background: var(--leaf);
+  box-shadow: 0 18px 30px -20px rgba(0, 0, 0, 0.5);
+  transform: rotate(-4deg);
+}
+
+.emptyLines {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(to right, transparent 20px, var(--margin) 20px 21px, transparent 21px),
+    repeating-linear-gradient(to bottom, transparent 0 13px, var(--rule) 13px 14px) 0 22px / 100% calc(100% - 22px) no-repeat;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+.emptyBody {
+  margin: 8px 0 18px;
+  max-width: 46ch;
+  color: var(--ax-muted);
+  line-height: 1.55;
+}
+
+.emptyButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 180ms var(--ease);
+}
+
+.emptyButton:hover {
+  transform: translateY(-1px);
+}
+
+.emptyButton:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------- small screens */
+
+@media (max-width: 720px) {
+  .bandInner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .notebooks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 34px 18px;
+  }
+
+  .plate {
+    width: 60%;
+    margin-left: 10%;
+    padding: 9px 7px 10px;
+  }
+
+  .plateTitle {
+    font-size: 0.9rem;
+  }
+
+  .deskNote {
+    display: none;
+  }
+
+  .empty {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+
+  .emptyBook {
+    width: 88px;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bandArt,
+  .band .title,
+  .kicker,
+  .counts,
+  .newButton,
+  .notebooks > li,
+  .empty {
+    animation: none;
+  }
+
+  .cover,
+  .notebook,
+  .ribbon,
+  .strap {
+    transition: none;
+  }
+
+  .card:hover .cover,
+  .card:focus-visible .cover {
+    transform: none;
+  }
+}

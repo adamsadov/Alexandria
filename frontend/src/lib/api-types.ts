@@ -1909,10 +1909,27 @@ export interface components {
             is_private?: boolean;
             readonly user_username: string;
             readonly book_title: string;
-            /** @description Get count of entries in this journal */
+            readonly book_details: components["schemas"]["JournalBook"];
+            /** @description Get count of entries in this journal (an annotation when the view provides one) */
             readonly entry_count: number;
             readonly latest_entry: components["schemas"]["LatestEntry"] | null;
             readonly entries: components["schemas"]["JournalEntry"][];
+        };
+        /** @description The book a journal is about, as the journal pages show it (cover, authors, length). */
+        JournalBook: {
+            readonly id: number;
+            book_id: string;
+            title: string;
+            readonly authors: string[];
+            year_published?: number | null;
+            readonly cover_url: string | null;
+            readonly page_count: number | null;
+        };
+        /** @description The book a journal is about, as the journal pages show it (cover, authors, length). */
+        JournalBookRequest: {
+            book_id: string;
+            title: string;
+            year_published?: number | null;
         };
         /**
          * @description Serializer for journal entries.
@@ -1958,7 +1975,8 @@ export interface components {
             is_private?: boolean;
             readonly user_username: string;
             readonly book_title: string;
-            /** @description Get count of entries in this journal */
+            readonly book_details: components["schemas"]["JournalBook"];
+            /** @description Get count of entries in this journal (an annotation when the view provides one) */
             readonly entry_count: number;
             readonly latest_entry: components["schemas"]["LatestEntry"] | null;
         };

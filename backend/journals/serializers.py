@@ -1,7 +1,28 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from library.models import Journal, JournalEntry, Book, User, UserBook
+from library.selectors import author_names, book_cover, book_page_count
 from django_filters import rest_framework as django_filters
+
+
+class JournalBookSerializer(serializers.ModelSerializer):
+    """The book a journal is about, as the journal pages show it (cover, authors, length)."""
+    authors = serializers.SerializerMethodField()
+    cover_url = serializers.SerializerMethodField()
+    page_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Book
+        fields = ["id", "book_id", "title", "authors", "year_published", "cover_url", "page_count"]
+
+    def get_authors(self, obj) -> list[str]:
+        return author_names(obj)
+
+    def get_cover_url(self, obj) -> str | None:
+        return book_cover(obj)
+
+    def get_page_count(self, obj) -> int | None:
+        return book_page_count(obj)
 
 class JournalEntrySerializer(serializers.ModelSerializer):
     """
@@ -62,6 +83,7 @@ class JournalSerializer(serializers.ModelSerializer):
     book_id = serializers.CharField(source='user_book.book.book_id', read_only=True)
     entry_count = serializers.SerializerMethodField()
     latest_entry = serializers.SerializerMethodField()
+    book_details = JournalBookSerializer(source='user_book.book', read_only=True)
     entries = JournalEntrySerializer(many=True, read_only=True, source='entries.all')
     
     # Add a book field for input - this will be used to create the UserBook relationship
@@ -71,7 +93,7 @@ class JournalSerializer(serializers.ModelSerializer):
         model = Journal
         fields = [
             'id', 'user_book', 'user_id', 'book_id', 'book', 'created_on', 'updated_on', 'is_private',
-            'user_username', 'book_title', 'entry_count', 'latest_entry', 'entries'
+            'user_username', 'book_title', 'book_details', 'entry_count', 'latest_entry', 'entries'
         ]
         read_only_fields = ['created_on', 'updated_on', 'user_username', 'book_title', 'user_id', 'book_id']
         extra_kwargs = {
@@ -79,13 +101,18 @@ class JournalSerializer(serializers.ModelSerializer):
         }
     
     def get_entry_count(self, obj) -> int:
-        """Get count of entries in this journal"""
+        """Get count of entries in this journal (an annotation when the view provides one)"""
+        if hasattr(obj, 'entry_total'):
+            return obj.entry_total
         return obj.entries.count()
     
     @extend_schema_field(LatestEntrySerializer(allow_null=True))
     def get_latest_entry(self, obj):
         """Get the latest entry if any exists"""
-        latest = obj.entries.order_by('-updated_on').first()
+        if hasattr(obj, 'latest_entries'):
+            latest = obj.latest_entries[0] if obj.latest_entries else None
+        else:
+            latest = obj.entries.order_by('-updated_on').first()
         if latest:
             return {
                 'id': latest.id,
@@ -149,6 +176,6 @@ class JournalListSerializer(JournalSerializer):
     class Meta(JournalSerializer.Meta):
         fields = [
             'id', 'user_book', 'user_id', 'book_id', 'created_on', 'updated_on', 'is_private',
-            'user_username', 'book_title', 'entry_count', 'latest_entry'
+            'user_username', 'book_title', 'book_details', 'entry_count', 'latest_entry'
         ]
 

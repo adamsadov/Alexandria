@@ -5,8 +5,9 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import ValidationError
 from django_filters.rest_framework import DjangoFilterBackend
-from django.db.models import Q
+from django.db.models import Count, Prefetch, Q
 from library.models import Journal, JournalEntry, Book, UserBook
+from library.selectors import books_with_details
 from .serializers import JournalSerializer, JournalEntrySerializer, JournalListSerializer
 from .permissions import IsJournalOwnerOrReadOnlyIfPublic, IsEntryOwnerOrReadOnlyIfPublic
 from django.shortcuts import get_object_or_404
@@ -27,6 +28,20 @@ class JournalFilter(django_filters.FilterSet):
     class Meta:
         model = Journal
         fields = ['is_private', 'book_id']
+
+
+def journals_with_details(journals):
+    """
+    What the journal lists show, loaded in a fixed number of queries: the book
+    (cover, authors, length), how many entries, and the latest one.
+    """
+    return (journals.select_related('user_book__user')
+            .annotate(entry_total=Count('entries'))
+            .prefetch_related(
+                Prefetch('user_book__book', queryset=books_with_details()),
+                Prefetch('entries', queryset=JournalEntry.objects.order_by('-updated_on')[:1],
+                         to_attr='latest_entries'),
+            ))
 
 
 class JournalViewSet(viewsets.ModelViewSet):
@@ -148,6 +163,7 @@ class JournalViewSet(viewsets.ModelViewSet):
             order_prefix = '-' if order == 'desc' else ''
             journals = journals.order_by(f'{order_prefix}{valid_sort_fields[sort_by]}')
         
+        journals = journals_with_details(journals)
         page = self.paginate_queryset(journals)
         if page is not None:
             serializer = JournalListSerializer(page, many=True)
