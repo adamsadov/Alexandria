@@ -233,11 +233,6 @@
 @media (max-width: 1023px) { .ax-locks > li { grid-column: span 6; } }
 @media (max-width: 639px) { .ax-locks > li { grid-column: 1 / -1; } .ax-locks { margin-top: var(--s-6); } .ax-lock-card { padding-top: var(--s-4); } }
 
-/* ---------- the nav's menu card: a journal line on paper ---------- */
-.ax-menu-panel { display: grid; place-items: center; background: #fbf7ee; border: 1px solid var(--line); }
-.ax-menu-panel__page { display: grid; gap: 4px; width: 78%; font-family: var(--font-display); font-style: italic; font-size: 17px; color: var(--p-ink);
-  padding: 10px 0; background-image: repeating-linear-gradient(to bottom, transparent 0 25px, rgb(44 90 67 / .14) 25px 26px); }
-.ax-menu-panel__page b { font-family: var(--font-text); font-style: normal; font-weight: 500; font-size: 13px; color: var(--p-accent); }
 
 /* ---------- small screens ---------- */
 /* a phone: the engraving 4:3 under the words, so the hero ends on its screen */
