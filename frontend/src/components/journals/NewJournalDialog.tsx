@@ -27,7 +27,7 @@ export const JOURNAL_PRIVACY = {
   label: "Keep this journal private",
   public: "Public journal",
   private: "Private journal",
-  publicHint: "Others can read it, except the entries you lock.",
+  publicHint: "Others can read it and every entry in it.",
   privateHint: "Only you can read it. Write freely.",
 };
 
@@ -46,7 +46,8 @@ export function NewJournalDialog({
   const id = useId();
   const router = useRouter();
   const [book, setBook] = useState<BookResult | null>(null);
-  const [isPrivate, setIsPrivate] = useState(false);
+  // Journals start private; sharing one is a choice
+  const [isPrivate, setIsPrivate] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [shake, setShake] = useState(0);

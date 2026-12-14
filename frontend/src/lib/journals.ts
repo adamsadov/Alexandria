@@ -8,7 +8,7 @@
  *   PATCH  /api/journals/<id>/            {is_private}
  *   DELETE /api/journals/<id>/
  *   GET    /api/journals/<id>/entries/    its entries (others see only the public ones)
- *   POST   /api/journal-entries/          {journal, title, content, page_num, is_private}
+ *   POST   /api/journal-entries/          {journal, title, content, page_num}   (as private as its journal)
  *   PATCH  /api/journal-entries/<id>/
  *   DELETE /api/journal-entries/<id>/
  */
@@ -20,7 +20,7 @@ export type JournalSummary = components["schemas"]["JournalList"];
 export type Journal = Omit<components["schemas"]["Journal"], "entries">;
 export type JournalBook = components["schemas"]["JournalBook"];
 export type JournalEntry = components["schemas"]["JournalEntry"];
-export type EntryDraft = { title: string; content: string; page_num: number | null; is_private: boolean };
+export type EntryDraft = { title: string; content: string; page_num: number | null };
 
 export { SignedOutError };
 /** The journal doesn't exist, or it's someone else's private one */

@@ -12,6 +12,8 @@
   --leaf-edge: #e9e0cb;
   --rule: rgba(44, 90, 67, 0.17);
   --margin: rgba(176, 64, 52, 0.5);
+  --foil: linear-gradient(170deg, #f3e2b0 0%, #cfa95e 38%, #f6e7bb 55%, #b98f45 80%, #e6cd8e 100%);
+  --brass: linear-gradient(160deg, #f4dc9a 0%, #c99a46 40%, #8f6a2a 75%, #d9b468 100%);
   min-height: calc(100vh - var(--nav-h, 72px));
   background: var(--ax-paper);
   color: var(--ax-ink);
@@ -186,6 +188,7 @@
 .notebook {
   position: relative;
   display: block;
+  container-type: inline-size;
   aspect-ratio: 5 / 7;
   perspective: 1400px;
   isolation: isolate;
@@ -268,53 +271,123 @@
   box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.25);
 }
 
-/* The bookplate: a white label with the book's cover, title and author */
-.plate {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  width: 64%;
-  margin-left: 12%;
-  padding: 12px 10px 13px;
-  border-radius: 4px;
-  background: var(--leaf);
-  box-shadow:
-    0 0 0 3px var(--leaf),
-    0 0 0 4px rgba(44, 90, 67, 0.55),
-    0 8px 16px -10px rgba(0, 0, 0, 0.6);
-  color: #1c2a22;
+/*
+ * The title, stamped into the cloth in gold foil inside a double ruled frame:
+ * "Reading journal", the book's title, a small rule, the author.
+ * Sized off the notebook's width (cqw) so it reads the same on a phone.
+ */
+.stamp {
+  position: absolute;
+  top: 9%;
+  bottom: 9%;
+  left: 23%;
+  right: 22%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3.4cqw;
+  padding: 8cqw 3cqw;
   text-align: center;
 }
 
-.plateCover {
-  display: block;
-  width: 46%;
-  min-width: 44px;
+/* The double frame, pressed in: a fine gold line and a fainter one inside it */
+.stamp::before,
+.stamp::after {
+  content: "";
+  position: absolute;
   border-radius: 2px;
-  box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
 }
 
-.plateTitle {
+.stamp::before {
+  inset: 0;
+  border: 1px solid rgba(222, 196, 132, 0.7);
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+
+.stamp::after {
+  inset: 2.4cqw;
+  border: 1px solid rgba(222, 196, 132, 0.28);
+}
+
+.stampKicker,
+.stampTitle,
+.stampBy {
+  max-width: 100%;
+  background: var(--foil);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* Pressed into the cloth: a dark edge above, a faint shine below */
+  filter: drop-shadow(0 -0.5px 0 rgba(0, 0, 0, 0.35)) drop-shadow(0 0.5px 0 rgba(255, 240, 200, 0.12));
+}
+
+.stampKicker {
+  font-family: var(--ax-font-text);
+  font-size: max(7.5px, 3.6cqw);
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.stampTitle {
   display: -webkit-box;
   overflow: hidden;
   font-family: var(--ax-font-display);
-  font-size: 1.02rem;
-  line-height: 1.12;
+  font-size: max(15px, 10.5cqw);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.005em;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
-.plateBy {
+/* A short rule with a diamond in the middle */
+.stampRule {
+  position: relative;
+  width: 38%;
+  height: 1px;
+  flex: none;
+  background: linear-gradient(to right, transparent, rgba(222, 196, 132, 0.8), transparent);
+}
+
+.stampRule::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  background: #e2c88a;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.stampBy {
   display: block;
-  max-width: 100%;
   overflow: hidden;
-  color: #5b6457;
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
+  font-family: var(--ax-font-display);
+  font-style: italic;
+  font-size: max(10.5px, 6cqw);
+  line-height: 1.2;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Light catches the foil as the cover opens */
+.card:hover .stampTitle,
+.card:focus-visible .stampTitle {
+  animation: foil-glint 900ms var(--ease);
+}
+
+@keyframes foil-glint {
+  50% {
+    filter: drop-shadow(0 -0.5px 0 rgba(0, 0, 0, 0.35)) drop-shadow(0 0 6px rgba(246, 231, 187, 0.35));
+  }
 }
 
 /* The red elastic strap that keeps it shut */
@@ -330,22 +403,66 @@
   transition: transform 420ms var(--spring);
 }
 
-.locked {
+/* A private journal: a little brass padlock on the strap */
+.clasp {
   position: absolute;
-  bottom: 12px;
-  left: 22%;
-  display: grid;
-  place-items: center;
+  top: 50%;
+  left: 50%;
   width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: rgba(242, 232, 213, 0.12);
+  height: 30px;
+  transform: translate(-50%, -38%);
+  transform-origin: 50% 0;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
 }
 
-.card .locked svg {
-  width: 12px;
-  height: 12px;
-  color: var(--ax-gold);
+.shackle {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  width: 14px;
+  height: 14px;
+  border: 3px solid #b48a40;
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+  background: none;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.45);
+}
+
+.lockBody {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 22px;
+  height: 18px;
+  border-radius: 4px 4px 6px 6px;
+  background: var(--brass);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 210, 0.7),
+    inset 0 -2px 2px rgba(80, 55, 15, 0.45);
+}
+
+/* The keyhole: a dot and a tapering slot */
+.keyhole {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #3a2a0e;
+  transform: translateX(-50%);
+}
+
+.keyhole::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 3px;
+  height: 6px;
+  background: #3a2a0e;
+  clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+  transform: translateX(-50%);
 }
 
 /* The ribbon bookmark hanging out of the bottom */
@@ -386,6 +503,32 @@
     inset 0 0 0 1px rgba(255, 255, 255, 0.05),
     inset -3px 0 6px rgba(0, 0, 0, 0.18),
     18px 22px 30px -18px rgba(0, 0, 0, 0.55);
+}
+
+/* Locked: the cover only strains a little against the lock, and the lock rattles */
+.card[data-locked]:hover .cover,
+.card[data-locked]:focus-visible .cover {
+  transform: rotateY(-7deg);
+}
+
+.card[data-locked]:hover .clasp,
+.card[data-locked]:focus-visible .clasp {
+  animation: rattle 620ms var(--ease) 80ms;
+}
+
+@keyframes rattle {
+  20% {
+    transform: translate(-50%, -38%) rotate(-9deg);
+  }
+  45% {
+    transform: translate(-50%, -38%) rotate(7deg);
+  }
+  70% {
+    transform: translate(-50%, -38%) rotate(-4deg);
+  }
+  88% {
+    transform: translate(-50%, -38%) rotate(2deg);
+  }
 }
 
 .card:hover .firstLine,
@@ -541,14 +684,8 @@
     gap: 34px 18px;
   }
 
-  .plate {
-    width: 60%;
-    margin-left: 10%;
-    padding: 9px 7px 10px;
-  }
-
-  .plateTitle {
-    font-size: 0.9rem;
+  .clasp {
+    scale: 0.85;
   }
 
   .deskNote {
@@ -600,5 +737,12 @@
   .card:hover .cover,
   .card:focus-visible .cover {
     transform: none;
+  }
+
+  .card:hover .clasp,
+  .card:focus-visible .clasp,
+  .card:hover .stampTitle,
+  .card:focus-visible .stampTitle {
+    animation: none;
   }
 }

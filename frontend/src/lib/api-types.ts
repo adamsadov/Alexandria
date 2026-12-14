@@ -1945,7 +1945,6 @@ export interface components {
             /** Format: date-time */
             readonly updated_on: string;
             page_num?: number | null;
-            is_private?: boolean;
             readonly user_username: string;
             readonly book_title: string;
             /** @description Calculate word count for the entry content */
@@ -1960,7 +1959,6 @@ export interface components {
             title?: string | null;
             content: string;
             page_num?: number | null;
-            is_private?: boolean;
         };
         /** @description Simplified serializer for listing journals without including entries */
         JournalList: {
@@ -1994,7 +1992,6 @@ export interface components {
             title: string;
             /** Format: date-time */
             updated_on: string;
-            is_private: boolean;
         };
         LikeToggled: {
             like_count: number;
@@ -2057,7 +2054,6 @@ export interface components {
             title?: string | null;
             content?: string;
             page_num?: number | null;
-            is_private?: boolean;
         };
         /**
          * @description Serializer for journals.
@@ -3823,7 +3819,6 @@ export interface operations {
     journal_entries_list: {
         parameters: {
             query?: {
-                is_private?: boolean;
                 journal?: number;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;

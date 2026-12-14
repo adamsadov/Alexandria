@@ -22,7 +22,7 @@ class IsJournalOwnerOrReadOnlyIfPublic(permissions.BasePermission):
 class IsEntryOwnerOrReadOnlyIfPublic(permissions.BasePermission):
     """
     Custom permission to only allow owners of an entry to edit it.
-    Others can only view if both the journal and entry are public.
+    Others can only view entries of a public journal.
     """
     
     def has_permission(self, request, view):
@@ -30,8 +30,8 @@ class IsEntryOwnerOrReadOnlyIfPublic(permissions.BasePermission):
         return request.user and request.user.is_authenticated
     
     def has_object_permission(self, request, view, obj):
-        # Allow GET, HEAD or OPTIONS requests if both journal and entry are public
-        if request.method in permissions.SAFE_METHODS and not obj.is_private and not obj.journal.is_private:
+        # Allow GET, HEAD or OPTIONS requests if the journal is public
+        if request.method in permissions.SAFE_METHODS and not obj.journal.is_private:
             return True
         
         # Write permissions are only allowed to the owner

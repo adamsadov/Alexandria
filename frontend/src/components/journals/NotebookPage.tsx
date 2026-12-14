@@ -24,7 +24,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Lock, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
 import { BookCover } from "@/components/books/BookCover";
@@ -344,7 +344,6 @@ function Notebook({ journal: initialJournal, initialEntries }: { journal: Journa
                       >
                         <span className={styles.tabPage}>{entry.page_num ? `p. ${entry.page_num}` : "—"}</span>
                         <span className={styles.tabTitle}>{entry.title || "Untitled"}</span>
-                        {entry.is_private && <Lock className={styles.tabLock} aria-label="Private" />}
                       </button>
                     </li>
                   );
@@ -375,7 +374,6 @@ function Notebook({ journal: initialJournal, initialEntries }: { journal: Journa
               data-writing={writing || undefined}
               aria-live="polite"
             >
-              <span className={styles.ribbon} aria-hidden />
               {sheet.kind === "blank" ? (
                 <BlankPage isOwner={isOwner} onWrite={() => turnTo({ kind: "new" }, "forward")} />
               ) : writing ? (
@@ -472,12 +470,6 @@ function ReadPage({
       </div>
       <footer className={styles.sheetFoot}>
         <div className={styles.footInfo}>
-          {entry.is_private && (
-            <span className={styles.privateNote}>
-              <Lock aria-hidden />
-              Only you can read this
-            </span>
-          )}
           <span className={styles.wordCount}>
             {entry.word_count} {entry.word_count === 1 ? "word" : "words"}
           </span>
@@ -530,6 +522,9 @@ function ReadPage({
  * A textarea that grows a whole ruled line at a time, so the words never
  * leave the lines. The line is the field's own line-height (--line in CSS).
  */
+/** A fresh page offers this many empty lines to write on */
+const WRITE_LINES = 18;
+
 function useRuledGrow(value: string, minLines: number) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -562,17 +557,17 @@ function WritePage({
   const [title, setTitle] = useState(entry?.title ?? "");
   const [content, setContent] = useState(entry?.content ?? "");
   const [page, setPage] = useState(entry?.page_num ? String(entry.page_num) : defaultPage ? String(defaultPage) : "");
-  const [isPrivate, setIsPrivate] = useState(entry?.is_private ?? false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const titleRef = useRuledGrow(title, 1);
-  const textRef = useRuledGrow(content, 8);
+  const textRef = useRuledGrow(content, WRITE_LINES);
+  const words = content.trim() ? content.trim().split(/\s+/).length : 0;
 
-  const original = useRef({ title, content, page, isPrivate });
+  const original = useRef({ title, content, page });
   useEffect(() => {
     const o = original.current;
-    onDirty(title !== o.title || content !== o.content || page !== o.page || isPrivate !== o.isPrivate);
-  }, [title, content, page, isPrivate, onDirty]);
+    onDirty(title !== o.title || content !== o.content || page !== o.page);
+  }, [title, content, page, onDirty]);
 
   useEffect(() => {
     (entry ? textRef : titleRef).current?.focus();
@@ -598,7 +593,7 @@ function WritePage({
     setBusy(true);
     setError(null);
     try {
-      await onSave({ title: title.trim(), content, page_num: pageNum, is_private: isPrivate });
+      await onSave({ title: title.trim(), content, page_num: pageNum });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save the entry.");
       setBusy(false);
@@ -655,21 +650,9 @@ function WritePage({
         />
       </div>
       <footer className={styles.sheetFoot}>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isPrivate}
-          className={styles.lockSwitch}
-          data-on={isPrivate || undefined}
-          onClick={() => setIsPrivate((v) => !v)}
-        >
-          <span className={styles.lockTrack} aria-hidden>
-            <span className={styles.lockKnob}>
-              <Lock />
-            </span>
-          </span>
-          {isPrivate ? "Only you can read this entry" : "Shown with the journal"}
-        </button>
+        <span className={`${styles.footInfo} ${styles.wordCount}`} aria-live="polite">
+          {words} {words === 1 ? "word" : "words"}
+        </span>
         {error && (
           <p className={styles.error} role="alert">
             {error}

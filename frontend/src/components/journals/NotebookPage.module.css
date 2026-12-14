@@ -359,8 +359,7 @@
 .ghost:focus-visible,
 .tearButton:focus-visible,
 .saveButton:focus-visible,
-.turnButton:focus-visible,
-.lockSwitch:focus-visible {
+.turnButton:focus-visible {
   outline: 2px solid var(--cloth);
   outline-offset: 2px;
 }
@@ -530,15 +529,6 @@
   opacity: 0.85;
 }
 
-.page .tab .tabLock {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  width: 12px;
-  height: 12px;
-  color: currentColor;
-  opacity: 0.8;
-}
-
 .newTab {
   --ink: transparent;
   --ink-text: var(--ax-accent);
@@ -575,8 +565,9 @@
   position: relative;
   z-index: 1;
   display: grid;
-  align-content: start;
-  min-height: 560px;
+  /* head, the ruled lines (taking up the rest of the page), foot */
+  grid-template-rows: auto 1fr auto;
+  min-height: 860px;
   padding: 0 clamp(20px, 3vw, 40px) 0 var(--margin-x);
   border-radius: 4px 6px 6px 4px;
   background:
@@ -602,19 +593,6 @@
   width: 12px;
   background: radial-gradient(circle at 6px 6px, rgba(28, 42, 34, 0.18) 0 4.5px, rgba(255, 255, 255, 0.7) 5px, transparent 6px) 0 0 / 12px 64px repeat-y;
   pointer-events: none;
-}
-
-/* A red ribbon bookmark hanging over the top edge */
-.ribbon {
-  position: absolute;
-  top: -6px;
-  left: 58%;
-  width: 14px;
-  height: 64px;
-  background: linear-gradient(to right, var(--oxblood-deep), var(--oxblood) 55%, var(--oxblood-deep));
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
-  animation: ribbon-drop 700ms var(--spring) 300ms both;
 }
 
 /* Page turns: forward lifts in from the right, back from the left, with a shadow sweeping across */
@@ -680,12 +658,13 @@
 .lines {
   display: grid;
   align-content: start;
-  min-height: calc(var(--line) * 12);
+  min-height: calc(var(--line) * 20);
   padding-bottom: var(--line);
   background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 5px), var(--rule) calc(var(--line) - 5px) calc(var(--line) - 4px), transparent calc(var(--line) - 4px) var(--line));
 }
 
-.entryTitle {
+/* (.sheet doubles the class so the site's dark heading colour can't win on the paper) */
+.sheet .entryTitle {
   margin: 0;
   color: var(--cloth-deep);
   font-family: var(--ax-font-display);
@@ -733,7 +712,7 @@
 }
 
 .textInput {
-  min-height: calc(var(--line) * 8);
+  min-height: calc(var(--line) * 18);
   caret-color: var(--oxblood);
 }
 
@@ -790,20 +769,6 @@
   gap: 6px 14px;
   color: var(--leaf-muted);
   font-size: 0.8rem;
-}
-
-.privateNote {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--oxblood);
-  font-weight: 500;
-}
-
-.page .privateNote svg {
-  width: 12px;
-  height: 12px;
-  color: currentColor;
 }
 
 .wordCount {
@@ -872,64 +837,6 @@
   cursor: default;
 }
 
-/* The privacy padlock for one entry, in the notebook's red */
-.lockSwitch {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 34px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--leaf-ink);
-  font: inherit;
-  font-size: 0.84rem;
-  cursor: pointer;
-}
-
-.lockTrack {
-  position: relative;
-  width: 44px;
-  height: 24px;
-  border-radius: 999px;
-  background: rgba(44, 90, 67, 0.16);
-  transition: background 220ms ease;
-}
-
-.lockKnob {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-  transition: transform 320ms var(--spring);
-}
-
-.page .lockKnob svg {
-  width: 10px;
-  height: 10px;
-  color: var(--leaf-muted);
-  transition: color 200ms ease;
-}
-
-.lockSwitch[data-on] .lockTrack {
-  background: var(--oxblood);
-}
-
-.lockSwitch[data-on] .lockKnob {
-  transform: translateX(20px);
-}
-
-.page .lockSwitch[data-on] .lockKnob svg {
-  color: var(--oxblood);
-}
-
 .writeActions {
   display: flex;
   flex-wrap: wrap;
@@ -982,7 +889,7 @@
 }
 
 /* An empty notebook: an invitation, still on the lines */
-.blankTitle {
+.sheet .blankTitle {
   margin: 0;
   color: var(--cloth-deep);
   font-family: var(--ax-font-display);
@@ -1088,7 +995,7 @@
 
   .sheet {
     grid-row: 2;
-    min-height: 480px;
+    min-height: 720px;
     padding: 0 16px 0 var(--margin-x);
   }
 
@@ -1098,8 +1005,8 @@
     background-size: 10px 56px;
   }
 
-  .entryTitle,
-  .blankTitle {
+  .sheet .entryTitle,
+  .sheet .blankTitle {
     font-size: 1.4rem;
   }
 
@@ -1161,12 +1068,6 @@
   }
 }
 
-@keyframes ribbon-drop {
-  from {
-    transform: translateY(-40px);
-  }
-}
-
 @keyframes stamp {
   from {
     opacity: 0;
@@ -1206,7 +1107,6 @@
   .aside,
   .binder,
   .tabs li,
-  .ribbon,
   .pageStamp,
   .reachBar span,
   .reachBar i,
@@ -1218,8 +1118,7 @@
 
   .tab,
   .bookCover,
-  .saveButton,
-  .lockKnob {
+  .saveButton {
     transition: none;
   }
 }

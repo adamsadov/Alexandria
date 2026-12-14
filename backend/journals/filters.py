@@ -33,7 +33,7 @@ class JournalEntryFilter(django_filters.FilterSet):
     class Meta:
         model = JournalEntry
         fields = [
-            'journal', 'is_private', 'min_word_count', 'max_word_count', 
+            'journal', 'min_word_count', 'max_word_count', 
             'content_contains', 'min_page', 'max_page'
         ]
     

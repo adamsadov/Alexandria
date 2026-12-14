@@ -194,9 +194,9 @@ class JournalAdmin(admin.ModelAdmin):
 
 @admin.register(JournalEntry)
 class JournalEntryAdmin(admin.ModelAdmin):
-    list_display = ("journal", "title", "created_on", "is_private")
+    list_display = ("journal", "title", "page_num", "created_on")
     search_fields = ('title', 'journal__book__title', 'journal__user__username')
-    list_filter = ('created_on', 'is_private')
+    list_filter = ("created_on",)
     
 @admin.register(Community)
 class CommunityAdmin(admin.ModelAdmin):

@@ -5,10 +5,11 @@
  *
  *   ┌──────── green band: "Your journals", how much you've written, [New journal] ───┐
  *   ┌─────────┐ ┌─────────┐ ┌─────────┐
- *   │ ▌┌────┐ │ │ ▌┌────┐ │ │ ▌┌────┐ │   green cloth notebooks: the book's plate on
- *   │ ▌│Dune│ │ │ ▌│ .. │ │ │ ▌│ .. │ │   the cover, a red strap, a ribbon hanging out.
- *   │ ▌└────┘ │ │ ▌└────┘ │ │ ▌└────┘ │   Hovering lifts the cover to show the ruled page.
- *   └──────┬──┘ └─────────┘ └─────────┘
+ *   │ ▌┌───┐║ │ │ ▌┌───┐║ │ │ ▌┌───┐║ │   green cloth notebooks: the title and author stamped
+ *   │ ▌│Dune▣ │ │ ▌│ ..║ │ │ ▌│ ..║ │   in gold foil, a red strap (with a brass lock when
+ *   │ ▌└───┘║ │ │ ▌└───┘║ │ │ ▌└───┘║ │   the journal is private) and a ribbon hanging out.
+ *   └──────┬──┘ └─────────┘ └─────────┘   Hovering opens the cover to show the ruled page;
+ *                                          a locked one only rattles its lock.
  *   4 entries · written 2 days ago
  *
  * Every notebook opens the journal (/journals/journal/<id>).
@@ -16,10 +17,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Lock, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
-import { BookCover } from "@/components/books/BookCover";
 import { joinAuthors } from "@/lib/books";
 import { fetchMyJournals, SignedOutError, sinceWritten, type JournalSummary } from "@/lib/journals";
 import { NewJournalDialog } from "./NewJournalDialog";
@@ -170,8 +170,14 @@ function NotebookCard({ journal }: { journal: JournalSummary }) {
   const book = journal.book_details;
   const authors = book?.authors?.length ? joinAuthors(book.authors) : null;
   const latest = journal.latest_entry;
+  const title = book?.title ?? journal.book_title;
   return (
-    <Link href={`/journals/journal/${journal.id}`} className={styles.card} aria-label={`${book?.title ?? journal.book_title} journal`}>
+    <Link
+      href={`/journals/journal/${journal.id}`}
+      className={styles.card}
+      data-locked={journal.is_private || undefined}
+      aria-label={`${title} journal${journal.is_private ? ", private" : ""}`}
+    >
       <span className={styles.notebook} aria-hidden>
         <span className={styles.leaves}>
           <span className={styles.firstPage}>
@@ -180,19 +186,23 @@ function NotebookCard({ journal }: { journal: JournalSummary }) {
         </span>
         <span className={styles.cover}>
           <span className={styles.spine} />
-          <span className={styles.plate}>
-            <span className={styles.plateCover}>
-              <BookCover src={book?.cover_url} title={book?.title} author={authors ?? undefined} />
-            </span>
-            <span className={styles.plateTitle}>{book?.title ?? journal.book_title}</span>
-            {authors && <span className={styles.plateBy}>{authors}</span>}
+          {/* Stamped in gold foil, the way a cloth-bound notebook is titled */}
+          <span className={styles.stamp}>
+            <span className={styles.stampKicker}>Reading journal</span>
+            <span className={styles.stampTitle}>{title}</span>
+            <span className={styles.stampRule} />
+            {authors && <span className={styles.stampBy}>{authors}</span>}
           </span>
-          <span className={styles.strap} />
-          {journal.is_private && (
-            <span className={styles.locked}>
-              <Lock />
-            </span>
-          )}
+          <span className={styles.strap}>
+            {journal.is_private && (
+              <span className={styles.clasp}>
+                <span className={styles.shackle} />
+                <span className={styles.lockBody}>
+                  <span className={styles.keyhole} />
+                </span>
+              </span>
+            )}
+          </span>
         </span>
         <span className={styles.ribbon} />
       </span>

@@ -644,8 +644,7 @@ class JournalEntryCreateTests(TestCase):
             'journal': self.journal.id,
             'title': 'Test Entry',
             'content': 'This is a test entry content.',
-            'page_num': 42,
-            'is_private': False
+            'page_num': 42
         }
 
         # Get response with given data
@@ -670,8 +669,7 @@ class JournalEntryCreateTests(TestCase):
             'journal': self.journal.id,
             'title': 'Test Entry',
             'content': 'This is a test entry content.',
-            'page_num': 42,
-            'is_private': False
+            'page_num': 42
         }
         
         # Get response
@@ -697,8 +695,7 @@ class JournalEntryCreateTests(TestCase):
             'journal': self.journal.id,
             'title': 'Own Journal Entry',
             'content': 'This is an entry in my own journal.',
-            'page_num': 100,
-            'is_private': False
+            'page_num': 100
         }
         
         response = self.client.post(self.url, data, format='json')
@@ -715,8 +712,7 @@ class JournalEntryCreateTests(TestCase):
             'journal': self.other_journal.id,
             'title': 'Other Journal Entry',
             'content': 'Trying to add to someone else\'s journal.',
-            'page_num': 50,
-            'is_private': False
+            'page_num': 50
         }
         
         response = self.client.post(self.url, data, format='json')
@@ -732,8 +728,7 @@ class JournalEntryCreateTests(TestCase):
         data = {
             'journal': self.journal.id,
             'title': 'Valid Content Entry',
-            'content': 'This is a valid content for an entry.',
-            'is_private': False
+            'content': 'This is a valid content for an entry.'
         }
         
         response = self.client.post(self.url, data, format='json')
@@ -749,8 +744,7 @@ class JournalEntryCreateTests(TestCase):
         data = {
             'journal': self.journal.id,
             'title': 'Empty Content Entry',
-            'content': '',
-            'is_private': False
+            'content': ''
         }
         
         response = self.client.post(self.url, data, format='json')
@@ -767,8 +761,7 @@ class JournalEntryCreateTests(TestCase):
             'journal': self.journal.id,
             'title': 'Valid Page Entry',
             'content': 'This entry has a valid page number.',
-            'page_num': 1,
-            'is_private': False
+            'page_num': 1
         }
         
         response = self.client.post(self.url, data, format='json')
@@ -785,8 +778,7 @@ class JournalEntryCreateTests(TestCase):
             'journal': self.journal.id,
             'title': 'Invalid Page Entry',
             'content': 'This entry has an invalid page number.',
-            'page_num': -1,
-            'is_private': False
+            'page_num': -1
         }
         
         response = self.client.post(self.url, data, format='json')
@@ -794,52 +786,6 @@ class JournalEntryCreateTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('page_num', response.data)
     
-    # Valid privacy setting (valid)
-    def test_create_entry_valid_privacy(self):
-        """Test creating entries with valid privacy settings"""
-        self.client.force_authenticate(user=self.user)
-        
-        # Test private entry
-        data_private = {
-            'journal': self.journal.id,
-            'title': 'Private Entry',
-            'content': 'This is a private entry.',
-            'is_private': True
-        }
-        
-        response_private = self.client.post(self.url, data_private, format='json')
-        self.assertEqual(response_private.status_code, status.HTTP_201_CREATED)
-        self.assertTrue(response_private.data['is_private'])
-        
-        # Test public entry
-        data_public = {
-            'journal': self.journal.id,
-            'title': 'Public Entry',
-            'content': 'This is a public entry.',
-            'is_private': False
-        }
-        
-        response_public = self.client.post(self.url, data_public, format='json')
-        self.assertEqual(response_public.status_code, status.HTTP_201_CREATED)
-        self.assertFalse(response_public.data['is_private'])
-    
-    # Invalid privacy setting (invalid)
-    def test_create_entry_invalid_privacy(self):
-        """Test creating an entry with an invalid privacy setting"""
-        self.client.force_authenticate(user=self.user)
-        
-        data = {
-            'journal': self.journal.id,
-            'title': 'Invalid Privacy Entry',
-            'content': 'This entry has an invalid privacy setting.',
-            'is_private': "not_a_boolean"
-        }
-        
-        response = self.client.post(self.url, data, format='json')
-        
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('is_private', response.data)
-
 
 ### Equivalent Classes ###
 ##  Authentication Status ##
@@ -848,11 +794,9 @@ class JournalEntryCreateTests(TestCase):
 ##  Entry Access ##
 #       Owner accessing own entry           (valid)
 #       User accessing public entry in public journal   (valid)
-#       User accessing private entry in public journal  (invalid)
 #       User accessing any entry in private journal     (invalid)
 ##  List Filtering ##
 #       Filter by journal                   (valid)
-#       Filter by privacy                   (valid)
 #       Filter by page number               (valid)
 #       Filter by word count                (valid)
 ##  List Sorting ##
@@ -868,7 +812,7 @@ class JournalEntryListTests(TestCase):
     def setUp(self):
         """
         Create test (mock) data for class.
-        Test users, journals, entries with different privacy settings.
+        Test users, a public and a private journal, and entries.
         """  
         # Create test users
         self.user = User.objects.create_user(
@@ -930,24 +874,21 @@ class JournalEntryListTests(TestCase):
             journal=self.public_journal,
             title="Public Entry",
             content="This is a public entry in a public journal.",
-            page_num=1,
-            is_private=False
+            page_num=1
         )
         
         self.private_entry = JournalEntry.objects.create(
             journal=self.public_journal,
-            title="Private Entry",
-            content="This is a private entry in a public journal.",
-            page_num=2,
-            is_private=True
+            title="Middle Entry",
+            content="This is another entry in a public journal.",
+            page_num=2
         )
         
         self.long_entry = JournalEntry.objects.create(
             journal=self.public_journal,
             title="Long Entry",
             content="This is a longer entry with more words to test sorting by word count. It should have significantly more words than the other entries in order to properly test the sorting functionality.",
-            page_num=3,
-            is_private=False
+            page_num=3
         )
         
         # Create entry for private journal
@@ -955,8 +896,7 @@ class JournalEntryListTests(TestCase):
             journal=self.private_journal,
             title="Entry in Private Journal",
             content="This entry is in a private journal.",
-            page_num=1,
-            is_private=False  # Even though the entry is marked public, the journal is private
+            page_num=1
         )
         
         # Create entries for other user's journal
@@ -964,8 +904,7 @@ class JournalEntryListTests(TestCase):
             journal=self.other_public_journal,
             title="Other User Entry",
             content="This entry belongs to another user.",
-            page_num=10,
-            is_private=False
+            page_num=10
         )
         
         # Set up API client
@@ -1023,7 +962,7 @@ class JournalEntryListTests(TestCase):
         # Check that both public and private entries are included
         entry_titles = [e['title'] for e in response.data]
         self.assertIn('Public Entry', entry_titles)
-        self.assertIn('Private Entry', entry_titles)
+        self.assertIn('Middle Entry', entry_titles)
         self.assertIn('Long Entry', entry_titles)
     
     # User accessing public entry in public journal (valid)
@@ -1034,30 +973,14 @@ class JournalEntryListTests(TestCase):
         # Get response
         response = self.client.get(self.journal_entries_url)
         
-        # Should only see public entries
+        # A public journal shows all of its entries
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 2)  # Only the 2 public entries
+        self.assertEqual(len(response.data), 3)
         
-        # Check that only public entries are included
         entry_titles = [e['title'] for e in response.data]
         self.assertIn('Public Entry', entry_titles)
+        self.assertIn('Middle Entry', entry_titles)
         self.assertIn('Long Entry', entry_titles)
-        self.assertNotIn('Private Entry', entry_titles)
-    
-    # User accessing private entry in public journal (invalid)
-    def test_user_accessing_private_entries(self):
-        """Test other user cannot access private entries in public journal"""
-        self.client.force_authenticate(user=self.user_other)
-        
-        # Get response
-        response = self.client.get(f"{self.url}?journal={self.public_journal.id}")
-        
-        # Should only see public entries
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        
-        # Check that private entries are not included
-        for entry in response.data:
-            self.assertFalse(entry['is_private'])
     
     def test_user_accessing_entries_in_private_journal(self):
         """Test other user cannot access any entry in private journal"""
@@ -1088,22 +1011,6 @@ class JournalEntryListTests(TestCase):
         # All entries should be for public journal
         for entry in response.data:
             self.assertEqual(entry['journal'], self.public_journal.id)
-    
-    # Filter by privacy (valid)
-    def test_filter_entries_by_privacy(self):
-        """Test filtering entries by privacy setting"""
-        self.client.force_authenticate(user=self.user)
-        
-        # Filter for private entries
-        filter_url = f"{self.url}?is_private=true"
-        response = self.client.get(filter_url)
-        
-        # Should only see private entries
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        
-        # Check that only private entries are included
-        for entry in response.data:
-            self.assertTrue(entry['is_private'])
     
     # Filter by page number (valid)
     def test_filter_entries_by_page(self):
@@ -1277,14 +1184,12 @@ class JournalDeleteTests(TestCase):
         self.entry1 = JournalEntry.objects.create(
             journal=self.own_journal,
             title="Entry 1",
-            content="This is the first entry.",
-            is_private=False
+            content="This is the first entry."
         )
         self.entry2 = JournalEntry.objects.create(
             journal=self.own_journal,
             title="Entry 2",
-            content="This is the second entry.",
-            is_private=True
+            content="This is the second entry."
         )
         
         # API client
@@ -1460,14 +1365,12 @@ class JournalEntryDeleteTests(TestCase):
         self.entry = JournalEntry.objects.create(
             journal=self.journal,
             title="Test Entry",
-            content="This is a test entry.",
-            is_private=False
+            content="This is a test entry."
         )
         self.other_entry = JournalEntry.objects.create(
             journal=self.other_journal,
             title="Other User Entry",
-            content="This is another user's entry.",
-            is_private=False
+            content="This is another user's entry."
         )
         
         # API client
@@ -1570,8 +1473,6 @@ class JournalEntryDeleteTests(TestCase):
 ##  Journal Update ##
 #       User updates own journal                            (valid)
 #       User updates other's journal                        (invalid)
-#       Valid privacy update                                (valid)
-#       Invalid privacy update                              (invalid)
 ##  Non-existent Journal ##
 #       Updating non-existent journal                       (invalid)
 
@@ -1731,16 +1632,15 @@ class JournalUpdateTests(TestCase):
 
 ### Equivalent Classes ###
 ##  Public vs Private ##
-#       Public journal, public entry       (visible to others)
-#       Public journal, private entry      (visible only to owner)
-#       Private journal, public entry      (visible only to owner)
-#       Private journal, private entry     (visible only to owner)
+#       Public journal: every entry visible to others
+#       Private journal: entries visible only to the owner
+#       (entries have no privacy of their own)
 ##  Journal-Entry Relationship ##
 #       Entry belongs to journal             (valid)
 #       Entry doesn't belong to journal      (invalid)
 ##  Accessibility ##
 #       Owner can see all entries         (valid)
-#       Other user can only see public entries in public journals (valid)
+#       Other user can see entries in public journals only (valid)
 
 class JournalEntryVisibilityTests(TestCase):
     """
@@ -1748,8 +1648,7 @@ class JournalEntryVisibilityTests(TestCase):
     """
     def setUp(self):
         """
-        Create test users, journals with different privacy settings, and entries
-        with different privacy settings.
+        Create test users, a public and a private journal, and two entries in each.
         """
         # Create users
         self.user = User.objects.create_user(
@@ -1796,37 +1695,29 @@ class JournalEntryVisibilityTests(TestCase):
             is_private=True
         )
 
-        # Create entries with different privacy settings
-        # Public journal, public entry
+        # Two entries in each journal
         self.public_journal_public_entry = JournalEntry.objects.create(
             journal=self.public_journal,
             title="Public Journal, Public Entry",
-            content="This is a public entry in a public journal.",
-            is_private=False
+            content="This is a public entry in a public journal."
         )
         
-        # Public journal, private entry
-        self.public_journal_private_entry = JournalEntry.objects.create(
+        self.public_journal_second_entry = JournalEntry.objects.create(
             journal=self.public_journal,
-            title="Public Journal, Private Entry",
-            content="This is a private entry in a public journal.",
-            is_private=True
+            title="Public Journal, Second Entry",
+            content="This is another entry in a public journal."
         )
         
-        # Private journal, public entry
-        self.private_journal_public_entry = JournalEntry.objects.create(
+        self.private_journal_entry = JournalEntry.objects.create(
             journal=self.private_journal,
             title="Private Journal, Public Entry",
-            content="This is a public entry in a private journal.",
-            is_private=False
+            content="This is a public entry in a private journal."
         )
         
-        # Private journal, private entry
-        self.private_journal_private_entry = JournalEntry.objects.create(
+        self.private_journal_second_entry = JournalEntry.objects.create(
             journal=self.private_journal,
             title="Private Journal, Private Entry",
-            content="This is a private entry in a private journal.",
-            is_private=True
+            content="This is a private entry in a private journal."
         )
 
         # API client
@@ -1861,21 +1752,21 @@ class JournalEntryVisibilityTests(TestCase):
         self.assertEqual(public_journal_entries_response.status_code, status.HTTP_200_OK)
         entry_ids = [e['id'] for e in public_journal_entries_response.data]
         self.assertIn(self.public_journal_public_entry.id, entry_ids)
-        self.assertIn(self.public_journal_private_entry.id, entry_ids)
+        self.assertIn(self.public_journal_second_entry.id, entry_ids)
         
         # Check entries in private journal
         private_journal_entries_response = self.client.get(self.private_journal_entries_url)
         self.assertEqual(private_journal_entries_response.status_code, status.HTTP_200_OK)
         entry_ids = [e['id'] for e in private_journal_entries_response.data]
-        self.assertIn(self.private_journal_public_entry.id, entry_ids)
-        self.assertIn(self.private_journal_private_entry.id, entry_ids)
+        self.assertIn(self.private_journal_entry.id, entry_ids)
+        self.assertIn(self.private_journal_second_entry.id, entry_ids)
 
     ## Other user visibility tests
 
-    # Other user can only see public journals and public entries in public journals
+    # Other user can only see public journals and their entries
     def test_other_user_visibility(self):
         """
-        Test that other users can only see public journals and public entries in those journals.
+        Test that other users can only see public journals and the entries in them.
         """
         self.client.force_authenticate(user=self.other_user)
         
@@ -1890,8 +1781,8 @@ class JournalEntryVisibilityTests(TestCase):
         public_journal_entries_response = self.client.get(self.public_journal_entries_url)
         self.assertEqual(public_journal_entries_response.status_code, status.HTTP_200_OK)
         entry_ids = [e['id'] for e in public_journal_entries_response.data]
-        self.assertIn(self.public_journal_public_entry.id, entry_ids)  # Can see public entry
-        self.assertNotIn(self.public_journal_private_entry.id, entry_ids)  # Cannot see private entry
+        self.assertIn(self.public_journal_public_entry.id, entry_ids)
+        self.assertIn(self.public_journal_second_entry.id, entry_ids)  # Every entry of a public journal
         
         # Check entries in private journal - should be forbidden or not found
         private_journal_entries_response = self.client.get(self.private_journal_entries_url)
@@ -1909,24 +1800,24 @@ class JournalEntryVisibilityTests(TestCase):
         
         # Try to access each entry directly
         public_journal_public_entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.public_journal_public_entry.pk})
-        public_journal_private_entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.public_journal_private_entry.pk})
-        private_journal_public_entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.private_journal_public_entry.pk})
-        private_journal_private_entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.private_journal_private_entry.pk})
+        public_journal_second_entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.public_journal_second_entry.pk})
+        private_journal_entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.private_journal_entry.pk})
+        private_journal_second_entry_url = reverse("journal-entries:entry-detail", kwargs={"pk": self.private_journal_second_entry.pk})
         
         # Public journal, public entry - Accessible
         response1 = self.client.get(public_journal_public_entry_url)
         self.assertEqual(response1.status_code, status.HTTP_200_OK)
         
-        # Public journal, private entry - Either Forbidden or Not Found
-        response2 = self.client.get(public_journal_private_entry_url)
-        self.assertIn(response2.status_code, [status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND])
+        # Public journal, second entry - Accessible too
+        response2 = self.client.get(public_journal_second_entry_url)
+        self.assertEqual(response2.status_code, status.HTTP_200_OK)
         
         # Private journal, public entry - Either Forbidden or Not Found
-        response3 = self.client.get(private_journal_public_entry_url)
+        response3 = self.client.get(private_journal_entry_url)
         self.assertIn(response3.status_code, [status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND])
         
         # Private journal, private entry - Either Forbidden or Not Found
-        response4 = self.client.get(private_journal_private_entry_url)
+        response4 = self.client.get(private_journal_second_entry_url)
         self.assertIn(response4.status_code, [status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND])
 
 
@@ -1941,8 +1832,6 @@ class JournalEntryVisibilityTests(TestCase):
 #       Empty content update                                (invalid)
 #       Valid page number update                            (valid)
 #       Invalid page number update                          (invalid)
-#       Valid privacy update                                (valid)
-#       Invalid privacy update                              (invalid)
 ##  Non-existent Entry ##
 #       Updating non-existent entry                         (invalid)
 
@@ -2002,15 +1891,13 @@ class JournalEntryUpdateTests(TestCase):
             journal=self.journal,
             title="Test Entry",
             content="This is a test entry.",
-            page_num=10,
-            is_private=False
+            page_num=10
         )
         self.other_entry = JournalEntry.objects.create(
             journal=self.other_journal,
             title="Other Entry",
             content="This is another user's entry.",
-            page_num=20,
-            is_private=False
+            page_num=20
         )
 
         # API client
@@ -2036,7 +1923,6 @@ class JournalEntryUpdateTests(TestCase):
             'title': 'Updated Title',
             'content': 'Updated content for this entry.',
             'page_num': 15,
-            'is_private': True
         }
         response = self.client.patch(self.entry_url, data, format='json')
         
@@ -2044,7 +1930,6 @@ class JournalEntryUpdateTests(TestCase):
         self.assertEqual(response.data['title'], 'Updated Title')
         self.assertEqual(response.data['content'], 'Updated content for this entry.')
         self.assertEqual(response.data['page_num'], 15)
-        self.assertTrue(response.data['is_private'])
 
     # Unauthenticated user (invalid)
     def test_update_entry_unauthenticated(self):
@@ -2129,39 +2014,6 @@ class JournalEntryUpdateTests(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('page_num', response.data)
-
-    # Valid privacy update
-    def test_update_entry_valid_privacy(self):
-        """
-        Updating privacy setting with valid value (valid).
-        """
-        self.client.force_authenticate(user=self.user)
-        
-        # Update to private
-        data = {'is_private': True}
-        response = self.client.patch(self.entry_url, data, format='json')
-        
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertTrue(response.data['is_private'])
-        
-        # Update back to public
-        data = {'is_private': False}
-        response = self.client.patch(self.entry_url, data, format='json')
-        
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertFalse(response.data['is_private'])
-
-    # Invalid privacy update
-    def test_update_entry_invalid_privacy(self):
-        """
-        Updating privacy setting with invalid value (invalid).
-        """
-        self.client.force_authenticate(user=self.user)
-        data = {'is_private': 'not_a_boolean'}
-        response = self.client.patch(self.entry_url, data, format='json')
-
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('is_private', response.data)
 
     ## Non-existent Entry
 
@@ -2261,16 +2113,14 @@ class JournalEndpointTests(TestCase):
             journal=self.journal1,
             title="Entry for Journal 1",
             content="Content for journal 1 entry",
-            page_num=5,
-            is_private=False
+            page_num=5
         )
         
         self.entry2 = JournalEntry.objects.create(
             journal=self.journal2,
             title="Entry for Journal 2",
             content="Content for journal 2 entry",
-            page_num=10,
-            is_private=True
+            page_num=10
         )
 
         # API client

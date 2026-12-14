@@ -37,7 +37,7 @@ class JournalEntrySerializer(serializers.ModelSerializer):
         model = JournalEntry
         fields = [
             'id', 'journal', 'title', 'content', 'created_on', 'updated_on', 
-            'page_num', 'is_private', 'user_username', 'book_title', 'word_count'
+            'page_num', 'user_username', 'book_title', 'word_count'
         ]
         read_only_fields = ['created_on', 'updated_on', 'user_username', 'book_title']
     
@@ -69,7 +69,6 @@ class LatestEntrySerializer(serializers.Serializer):
     id = serializers.IntegerField()
     title = serializers.CharField()
     updated_on = serializers.DateTimeField()
-    is_private = serializers.BooleanField()
 
 
 class JournalSerializer(serializers.ModelSerializer):
@@ -118,7 +117,6 @@ class JournalSerializer(serializers.ModelSerializer):
                 'id': latest.id,
                 'title': latest.title,
                 'updated_on': latest.updated_on,
-                'is_private': latest.is_private
             }
         return None
     
