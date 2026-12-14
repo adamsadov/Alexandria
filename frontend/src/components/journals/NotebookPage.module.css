@@ -529,14 +529,15 @@
   opacity: 0.85;
 }
 
+/* A blank tab of the same paper, so it reads over the green band and the desk alike */
 .newTab {
-  --ink: transparent;
-  --ink-text: var(--ax-accent);
+  --ink: var(--leaf);
+  --ink-text: var(--cloth);
   grid-template-columns: auto minmax(0, 1fr);
   min-height: 42px;
-  border: 1.5px dashed color-mix(in srgb, var(--ax-accent) 55%, transparent);
+  border: 1.5px dashed rgba(44, 90, 67, 0.45);
   border-left: 0;
-  box-shadow: none;
+  box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.45);
 }
 
 .newTab .tabTitle {
@@ -554,7 +555,8 @@
 
 .newTab:hover,
 .newTab[data-active] {
-  --ink: var(--ax-accent-tint);
+  --ink: #eef3ec;
+  border-style: solid;
 }
 
 /* ---------------------------------------------------------------- the sheet of paper */
@@ -985,7 +987,7 @@
   }
 
   .newTab {
-    border: 1.5px dashed color-mix(in srgb, var(--ax-accent) 55%, transparent);
+    border: 1.5px dashed rgba(44, 90, 67, 0.45);
     border-bottom: 0;
   }
 
