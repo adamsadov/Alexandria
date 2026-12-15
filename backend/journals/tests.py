@@ -2288,3 +2288,32 @@ class JournalEndpointTests(TestCase):
         
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data[0]['id'], self.journal2.id)  # Newest first
+
+class ReaderJournalsTests(TestCase):
+    """my_journals?user_id=: another reader's public journals, for their profile."""
+
+    def setUp(self):
+        self.me = User.objects.create_user(username="me", email="me@example.com", password="pw")
+        self.them = User.objects.create_user(username="them", email="them@example.com", password="pw")
+        for n, private in ((1, False), (2, True)):
+            book = Book.objects.create(title=f"Theirs {n}", book_id=f"theirs{n}")
+            Journal.objects.create(user_book=UserBook.objects.create(user=self.them, book=book), is_private=private)
+        mine = Book.objects.create(title="Mine", book_id="mine1")
+        Journal.objects.create(user_book=UserBook.objects.create(user=self.me, book=mine), is_private=True)
+        self.client = APIClient()
+        self.client.force_authenticate(self.me)
+        self.url = reverse("journals:journal-my-journals")
+
+    def titles(self, response):
+        data = response.json()
+        rows = data["results"] if isinstance(data, dict) else data
+        return sorted(row["book_title"] for row in rows)
+
+    def test_another_readers_public_journals_only(self):
+        self.assertEqual(self.titles(self.client.get(self.url, {"user_id": self.them.id})), ["Theirs 1"])
+
+    def test_your_own_id_shows_everything_of_yours(self):
+        self.assertEqual(self.titles(self.client.get(self.url, {"user_id": self.me.id})), ["Mine"])
+
+    def test_bad_user_id_is_refused(self):
+        self.assertEqual(self.client.get(self.url, {"user_id": "abc"}).status_code, 400)

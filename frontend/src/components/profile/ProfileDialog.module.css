@@ -1,0 +1,752 @@
+/* The profile's dialogs (edit profile, close account): the same frame as the
+   shelves and book page dialogs (components/shelves/ShelfFormDialog.module.css). */
+
+.dialog {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--ax-ink);
+  font-family: var(--ax-font-text);
+  overflow: visible;
+}
+
+.dialog::backdrop {
+  background: rgba(16, 28, 21, 0.5);
+  backdrop-filter: blur(3px);
+  animation: backdrop-in 260ms ease-out both;
+}
+
+.dialog[data-closing]::backdrop {
+  animation: backdrop-out 180ms ease-in both;
+}
+
+.panel {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border: 1px solid var(--ax-line);
+  border-radius: 18px;
+  background: var(--ax-paper-raised);
+  box-shadow: 0 30px 80px -30px rgba(16, 28, 21, 0.7);
+  animation: panel-in 440ms var(--ease) both;
+}
+
+.dialog[data-closing] .panel {
+  animation: panel-out 180ms ease-in both;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 18px 14px 24px;
+}
+
+.dialog .title {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-weight: 400;
+  font-size: 1.8rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ax-ink);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ax-muted);
+  cursor: pointer;
+  transition: background-color 160ms ease-out, transform 300ms var(--spring);
+}
+
+.close:hover:not(:disabled) {
+  background: var(--ax-surface);
+  transform: rotate(90deg);
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.dialog .close svg {
+  width: 20px;
+  height: 20px;
+  color: var(--ax-muted);
+}
+
+/* ------------------------------------------------------------ form */
+
+.form {
+  display: grid;
+  gap: 18px;
+  padding: 4px 24px 24px;
+}
+
+.form > * {
+  animation: row-in 520ms var(--ease) both;
+}
+.form > *:nth-child(1) { animation-delay: 60ms; }
+.form > *:nth-child(2) { animation-delay: 110ms; }
+.form > *:nth-child(3) { animation-delay: 160ms; }
+.form > *:nth-child(4) { animation-delay: 210ms; }
+.form > *:nth-child(5) { animation-delay: 260ms; }
+
+.field {
+  display: grid;
+  gap: 7px;
+}
+
+.label {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ax-ink);
+}
+
+.optional {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--ax-muted);
+}
+
+.inputWrap {
+  position: relative;
+}
+
+.inputWrap::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ax-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 460ms var(--ease);
+  pointer-events: none;
+}
+
+.inputWrap:focus-within::after {
+  transform: scaleX(1);
+}
+
+.field[data-invalid] .inputWrap::after {
+  background: var(--ax-heart);
+  transform: scaleX(1);
+}
+
+/* .inputWrap in front: globals.css styles every input and textarea */
+.inputWrap .input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--ax-line);
+  border-radius: 9px 9px 3px 3px;
+  background: color-mix(in srgb, var(--ax-surface) 55%, transparent);
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: vertical;
+  caret-color: var(--ax-accent);
+  transition: background 240ms var(--ease);
+}
+
+.inputWrap .input::placeholder {
+  color: color-mix(in srgb, var(--ax-muted) 75%, transparent);
+}
+
+.inputWrap .input:hover {
+  background: color-mix(in srgb, var(--ax-surface) 80%, transparent);
+}
+
+.inputWrap .input:focus {
+  outline: none;
+  background: var(--ax-surface);
+}
+
+.fieldError {
+  font-size: 0.84rem;
+  color: var(--ax-heart);
+  animation: row-in 320ms var(--ease) both;
+}
+
+.alert {
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--ax-heart) 35%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ax-heart) 8%, transparent);
+  color: var(--ax-heart);
+  font-size: 0.92rem;
+}
+
+:global([data-theme="dark"]) .fieldError,
+:global([data-theme="dark"]) .alert {
+  color: #e59a88;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.primary,
+.secondary,
+.remove,
+.danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  border-radius: 11px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 220ms var(--ease), border-color 220ms var(--ease), transform 160ms var(--ease);
+}
+
+.primary:active:not(:disabled),
+.secondary:active:not(:disabled),
+.danger:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.primary {
+  gap: 12px;
+  padding: 0 10px 0 18px;
+  border: 0;
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+  box-shadow: 0 10px 22px -12px rgba(28, 42, 34, 0.6);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--ax-accent-hover);
+}
+
+.primaryIcon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ax-accent-ink) 14%, transparent);
+  transition: transform 360ms var(--ease);
+}
+
+.dialog .primaryIcon svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ax-accent-ink);
+}
+
+.primary:hover:not(:disabled) .primaryIcon {
+  transform: translateX(3px);
+}
+
+.primary[data-state="done"] .primaryIcon {
+  background: var(--ax-accent-ink);
+  animation: pop 420ms var(--ease) both;
+}
+
+.dialog .primary[data-state="done"] .primaryIcon svg {
+  color: var(--ax-accent);
+}
+
+.dots {
+  display: flex;
+  gap: 3px;
+}
+
+.dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ax-accent-ink);
+  animation: breathe 900ms ease-in-out infinite;
+}
+.dots i:nth-child(2) { animation-delay: 150ms; }
+.dots i:nth-child(3) { animation-delay: 300ms; }
+
+.secondary {
+  padding: 0 16px;
+  border: 1px solid var(--ax-line);
+  background: transparent;
+  color: var(--ax-ink);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--ax-surface);
+}
+
+/* Quiet until you mean it */
+.remove {
+  margin-right: auto;
+  padding: 0 12px 0 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ax-heart);
+}
+
+.remove:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ax-heart) 30%, transparent);
+  background: color-mix(in srgb, var(--ax-heart) 7%, transparent);
+}
+
+.danger {
+  padding: 0 16px 0 14px;
+  border: 0;
+  background: var(--ax-heart);
+  color: #fbf3ec;
+}
+
+.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ax-heart) 88%, black);
+}
+
+.dialog .remove svg,
+.dialog .danger svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+:global([data-theme="dark"]) .remove {
+  color: #e59a88;
+}
+
+.primary:disabled,
+.secondary:disabled,
+.remove:disabled,
+.danger:disabled {
+  cursor: default;
+}
+
+.secondary:disabled,
+.remove:disabled {
+  opacity: 0.55;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.remove:focus-visible,
+.danger:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.confirm {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--ax-heart) 30%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ax-heart) 6%, transparent);
+  animation: row-in 360ms var(--ease) both;
+}
+
+.confirmText {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--ax-ink);
+}
+
+.confirmText strong {
+  font-weight: 600;
+}
+
+.confirm .actions {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------ motion */
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes backdrop-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+    filter: blur(4px);
+  }
+}
+
+@keyframes panel-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+
+
+@keyframes ring {
+  from {
+    opacity: 0.8;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@media (max-width: 480px) {
+  .actions {
+    flex-wrap: wrap;
+  }
+
+  .primary {
+    flex: 1;
+    justify-content: space-between;
+  }
+}
+
+/* ------------------------------------------------------------ edit profile */
+
+/* The picture: a round preview with a camera badge; the whole thing is the file button */
+.picture {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.avatarButton {
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 84px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ax-deep);
+  cursor: pointer;
+  box-shadow: 0 0 0 2px var(--ax-gold), 0 0 0 5px var(--ax-paper-raised), 0 0 0 6px color-mix(in srgb, var(--ax-gold) 40%, transparent);
+  transition: transform 320ms var(--spring);
+}
+
+.avatarButton:hover:not(:disabled) {
+  transform: scale(1.04) rotate(-2deg);
+}
+
+.avatarButton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.avatarButton:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 7px;
+}
+
+.avatarButton img,
+.avatarButton .monogram {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatarButton img {
+  animation: develop 620ms var(--ease) both;
+}
+
+.monogram {
+  display: grid;
+  place-items: center;
+  font-family: var(--ax-font-display);
+  font-size: 2.1rem;
+  color: var(--ax-gold);
+}
+
+.camera {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ax-accent);
+  box-shadow: 0 0 0 3px var(--ax-paper-raised);
+  transition: transform 320ms var(--spring);
+}
+
+.avatarButton:hover:not(:disabled) .camera {
+  transform: rotate(12deg) scale(1.08);
+}
+
+.dialog .camera svg {
+  width: 15px;
+  height: 15px;
+  color: var(--ax-accent-ink);
+}
+
+.pictureText {
+  display: grid;
+  gap: 3px;
+  font-size: 0.9rem;
+  color: var(--ax-muted);
+}
+
+.pictureText strong {
+  font-weight: 500;
+  color: var(--ax-ink);
+}
+
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.counter {
+  font-size: 0.8rem;
+  color: var(--ax-muted);
+  font-variant-numeric: tabular-nums;
+  transition: color 200ms ease-out;
+}
+
+.counter[data-near] {
+  color: var(--ax-brass);
+}
+
+.counter[data-over] {
+  color: var(--ax-heart);
+  animation: nudge 360ms var(--ease);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ax-muted);
+}
+
+/* ------------------------------------------------------------ close account */
+
+.farewell {
+  display: grid;
+  gap: 16px;
+}
+
+.farewellText {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.losses {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 16px 12px 34px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ax-heart) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ax-heart) 22%, transparent);
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+
+.losses li::marker {
+  color: var(--ax-heart);
+}
+
+.word {
+  font-family: var(--ax-font-display);
+  font-style: italic;
+  font-size: 1.15em;
+  color: var(--ax-heart);
+}
+
+:global([data-theme="dark"]) .word {
+  color: #e59a88;
+}
+
+/* The word you have to type, drawn letter by letter as you type it */
+.ghostWrap {
+  position: relative;
+}
+
+.ghostWrap .input {
+  font-family: var(--ax-font-display);
+  font-size: 1.35rem;
+  letter-spacing: 0.06em;
+}
+
+.letters {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.letters i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ax-line);
+  transition: background 260ms var(--ease), transform 360ms var(--spring);
+}
+
+.letters i[data-on] {
+  background: var(--ax-heart);
+  transform: scaleY(1.5);
+}
+
+/* The button fills up with red as the word gets typed; it only works when full.
+   The red is a copy of the button (light label and all) clipped to the typed share. */
+.danger[data-fill] {
+  position: relative;
+  background: color-mix(in srgb, var(--ax-heart) 14%, var(--ax-paper-raised));
+  color: var(--ax-heart);
+}
+
+.danger[data-fill]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ax-heart) 14%, var(--ax-paper-raised));
+}
+
+.ink {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 0 14px;
+  border-radius: inherit;
+  background: var(--ax-heart);
+  color: #fbf3ec;
+  clip-path: inset(0 calc((1 - var(--fill, 0)) * 100%) 0 0);
+  transition: clip-path 340ms var(--ease);
+}
+
+.dialog .ink svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+.danger[data-ready] .ink {
+  clip-path: inset(0);
+}
+
+.danger[data-ready]:hover:not(:disabled) .ink {
+  background: color-mix(in srgb, var(--ax-heart) 88%, black);
+}
+
+:global([data-theme="dark"]) .danger[data-fill] {
+  color: #e59a88;
+}
+
+.danger:disabled:not([data-ready]) {
+  cursor: not-allowed;
+}
+
+@keyframes develop {
+  from {
+    opacity: 0;
+    filter: blur(6px) saturate(0.2);
+    transform: scale(1.08);
+  }
+}
+
+@keyframes nudge {
+  40% {
+    transform: translateX(-2px);
+  }
+  70% {
+    transform: translateX(2px);
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog::backdrop,
+  .panel,
+  .form > *,
+  .fieldError,
+  .confirm,
+  .primary[data-state="done"] .primaryIcon,
+  .dots i,
+  .avatarButton img,
+  .counter[data-over] {
+    animation: none;
+  }
+
+  .inputWrap::after,
+  .avatarButton,
+  .camera,
+  .letters i,
+  .ink {
+    transition: none;
+  }
+}

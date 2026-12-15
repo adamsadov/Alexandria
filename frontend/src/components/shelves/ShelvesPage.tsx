@@ -32,6 +32,7 @@ import {
   isOwnShelf,
   isStatusType,
   KEPT_NOTES,
+  ReaderNotFoundError,
   removeFromShelf,
   SignedOutError,
   sortShelves,
@@ -48,24 +49,28 @@ import styles from "./ShelvesPage.module.css";
 type Load =
   | { state: "loading" }
   | { state: "signed-out" }
+  | { state: "missing" }
   | { state: "failed" }
   | { state: "ready"; shelves: ShelfWithBooks[] };
 
-export function ShelvesRoute() {
+/** Your shelves; or, with `reader`, a read-only view of that reader's public ones */
+export function ShelvesRoute({ reader }: { reader?: string } = {}) {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     setLoad({ state: "loading" });
-    fetchShelves(controller.signal)
+    fetchShelves(controller.signal, reader)
       .then((shelves) => setLoad({ state: "ready", shelves }))
       .catch((error) => {
         if (controller.signal.aborted) return;
-        setLoad({ state: error instanceof SignedOutError ? "signed-out" : "failed" });
+        setLoad({
+          state: error instanceof SignedOutError ? "signed-out" : error instanceof ReaderNotFoundError ? "missing" : "failed",
+        });
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, reader]);
 
   if (load.state === "loading") {
     return (
@@ -81,9 +86,29 @@ export function ShelvesRoute() {
         <SiteHeader />
         <LostInStacks
           kicker="Members only"
-          title="Your shelves are behind the reading-room door"
-          body="Sign in to see the books you're reading, the ones you've finished and the shelves you've made."
-          action={{ label: "Sign in", href: "/auth/sign-in?next=/shelves" }}
+          title={reader ? `${reader}'s shelves are behind the reading-room door` : "Your shelves are behind the reading-room door"}
+          body={
+            reader
+              ? "Sign in to browse other readers' shelves."
+              : "Sign in to see the books you're reading, the ones you've finished and the shelves you've made."
+          }
+          action={{
+            label: "Sign in",
+            href: `/auth/sign-in?next=${encodeURIComponent(reader ? `/shelves/${reader}` : "/shelves")}`,
+          }}
+        />
+      </>
+    );
+  }
+  if (load.state === "missing") {
+    return (
+      <>
+        <SiteHeader />
+        <LostInStacks
+          kicker="No such reader"
+          title="These shelves aren't in the register"
+          body="There's no reader by that name. The link may have a typo in it."
+          action={{ label: "Back to Discover", href: "/discovery" }}
         />
       </>
     );
@@ -101,7 +126,7 @@ export function ShelvesRoute() {
       </>
     );
   }
-  return <ShelvesPage initial={load.shelves} />;
+  return <ShelvesPage initial={load.shelves} reader={reader} />;
 }
 
 type DialogState = { mode: "create" } | { mode: "edit"; shelf: ShelfWithBooks } | null;
@@ -131,7 +156,9 @@ function withAdded(list: ShelfWithBooks[], shelfId: number, item: ShelfItem, at 
 const withoutBook = (list: ShelfWithBooks[], shelfId: number, key: string) =>
   list.map((s) => (s.id === shelfId ? { ...s, books: s.books.filter((b) => b.key !== key) } : s));
 
-export function ShelvesPage({ initial }: { initial: ShelfWithBooks[] }) {
+export function ShelvesPage({ initial, reader }: { initial: ShelfWithBooks[]; reader?: string }) {
+  // Someone else's library: look, don't touch
+  const readOnly = !!reader;
   const [shelves, setShelves] = useState(initial);
   const [dialog, setDialog] = useState<DialogState>(null);
   const [leaving, setLeaving] = useState<number | null>(null);
@@ -235,17 +262,19 @@ export function ShelvesPage({ initial }: { initial: ShelfWithBooks[] }) {
           <Image src="/alexandria-library.jpg" alt="" aria-hidden fill priority sizes="100vw" className={styles.bandArt} />
           <div className={styles.bandInner}>
             <div>
-              <h1 className={styles.title}>Your library</h1>
+              <h1 className={styles.title}>{readOnly ? `${reader}'s library` : "Your library"}</h1>
               <p className={styles.counts}>
                 {bookCount === 0
                   ? "Not a book on the shelves yet"
                   : `${bookCount} ${bookCount === 1 ? "book" : "books"} on ${shelves.length} ${shelves.length === 1 ? "shelf" : "shelves"}`}
               </p>
             </div>
-            <button data-action="add" type="button" className={styles.newButton} onClick={openCreate}>
-              <Plus aria-hidden />
-              <span>New shelf</span>
-            </button>
+            {!readOnly && (
+              <button data-action="add" type="button" className={styles.newButton} onClick={openCreate}>
+                <Plus aria-hidden />
+                <span>New shelf</span>
+              </button>
+            )}
           </div>
         </header>
 
@@ -254,15 +283,20 @@ export function ShelvesPage({ initial }: { initial: ShelfWithBooks[] }) {
             <div className={styles.roomHead}>
               <div>
                 <h2 id="own-heading" className={styles.roomTitle}>
-                  Shelves you made
+                  {readOnly ? `Shelves ${reader} made` : "Shelves you made"}
                 </h2>
                 <p className={styles.roomNote}>
-                  {own.length
-                    ? "Yours to name, describe, keep private or take down."
-                    : "Make one for a theme, a mood, a year of reading: anything you like."}
+                  {readOnly
+                    ? own.length
+                      ? "Their own collections, named and arranged by them."
+                      : `${reader} hasn't made a public shelf of their own yet.`
+                    : own.length
+                      ? "Yours to name, describe, keep private or take down."
+                      : "Make one for a theme, a mood, a year of reading: anything you like."}
                 </p>
               </div>
             </div>
+            {(own.length > 0 || !readOnly) && (
             <Bookcase>
               {own.length ? (
                 own.map((shelf, i) => (
@@ -271,9 +305,9 @@ export function ShelvesPage({ initial }: { initial: ShelfWithBooks[] }) {
                     shelf={shelf}
                     index={i}
                     peek={peek}
-                    onEdit={() => setDialog({ mode: "edit", shelf })}
-                    onAdd={() => setAdding(shelf)}
-                    onRemove={(book) => onRemove(shelf, book)}
+                    onEdit={readOnly ? undefined : () => setDialog({ mode: "edit", shelf })}
+                    onAdd={readOnly ? undefined : () => setAdding(shelf)}
+                    onRemove={readOnly ? undefined : (book) => onRemove(shelf, book)}
                     leavingBooks={leavingBooks}
                     leaving={leaving === shelf.id}
                     fresh={fresh === shelf.id}
@@ -283,6 +317,7 @@ export function ShelvesPage({ initial }: { initial: ShelfWithBooks[] }) {
                 <EmptyCase onCreate={openCreate} />
               )}
             </Bookcase>
+            )}
           </section>
 
           <section className={styles.room} aria-labelledby="kept-heading">
@@ -292,8 +327,9 @@ export function ShelvesPage({ initial }: { initial: ShelfWithBooks[] }) {
                   Kept by Alexandria
                 </h2>
                 <p className={styles.roomNote}>
-                  These fill themselves as you mark books as reading, read, owned or loved. You can add to them here
-                  too.
+                  {readOnly
+                    ? `These fill themselves as ${reader} marks books as reading, read, owned or loved.`
+                    : "These fill themselves as you mark books as reading, read, owned or loved. You can add to them here too."}
                 </p>
               </div>
             </div>
@@ -304,8 +340,8 @@ export function ShelvesPage({ initial }: { initial: ShelfWithBooks[] }) {
                   shelf={shelf}
                   index={own.length + i}
                   peek={peek}
-                  onAdd={() => setAdding(shelf)}
-                  onRemove={(book) => onRemove(shelf, book)}
+                  onAdd={readOnly ? undefined : () => setAdding(shelf)}
+                  onRemove={readOnly ? undefined : (book) => onRemove(shelf, book)}
                   leavingBooks={leavingBooks}
                 />
               ))}
@@ -354,8 +390,9 @@ function ShelfRow({
   index: number;
   peek: BookPeekControls;
   onEdit?: () => void;
-  onAdd: () => void;
-  onRemove: (book: ShelfItem) => void;
+  /** Left out on someone else's shelves */
+  onAdd?: () => void;
+  onRemove?: (book: ShelfItem) => void;
   leavingBooks: string[];
   leaving?: boolean;
   fresh?: boolean;
@@ -427,15 +464,17 @@ function ShelfRow({
                     data-leaving={leavingBooks.includes(book.key) || undefined}
                   >
                     <ShelfBook book={book} peek={peek} caption={false} priority={index < 2 && i < 6} />
-                    <button
-                      type="button"
-                      className={styles.remove}
-                      onClick={() => onRemove(book)}
-                      aria-label={`Take ${book.title} off ${shelf.name}`}
-                      title="Take off this shelf"
-                    >
-                      <X aria-hidden />
-                    </button>
+                    {onRemove && (
+                      <button
+                        type="button"
+                        className={styles.remove}
+                        onClick={() => onRemove(book)}
+                        aria-label={`Take ${book.title} off ${shelf.name}`}
+                        title="Take off this shelf"
+                      >
+                        <X aria-hidden />
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -462,10 +501,12 @@ function ShelfRow({
             {note && <span className={styles.note}>{note}</span>}
           </div>
           <div className={styles.tools}>
-            <button data-action="add" type="button" className={styles.edit} onClick={onAdd} aria-label={`Add books to ${shelf.name}`}>
-              <Plus aria-hidden />
-              <span>Add</span>
-            </button>
+            {onAdd && (
+              <button data-action="add" type="button" className={styles.edit} onClick={onAdd} aria-label={`Add books to ${shelf.name}`}>
+                <Plus aria-hidden />
+                <span>Add</span>
+              </button>
+            )}
             {onEdit && (
               <button data-action="edit" type="button" className={styles.edit} onClick={onEdit} aria-label={`Edit ${shelf.name}`}>
                 <Pencil aria-hidden />

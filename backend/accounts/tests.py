@@ -118,3 +118,117 @@ class AllauthSessionFlowTests(TestCase):
         resp = self.client.get(f"{AUTH}/session")
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json()["data"]["user"]["email"], self.email)
+
+
+class ProfilePageTests(TestCase):
+    """GET /api/auth/users/<id>/: what the profile page shows, and to whom."""
+
+    def setUp(self):
+        from rest_framework.test import APIClient
+        from library.models import Book, BookClub, ClubMember, CoverImage, Edition, Journal, Review, ShelfEdition, UserBook
+
+        self.reader = User.objects.create_user("reader", "reader@example.com", "pw-123456!")
+        self.reader.related_user_profile.bio = "Reads in the bath."
+        self.reader.related_user_profile.save()
+        self.other = User.objects.create_user("visitor", "visitor@example.com", "pw-123456!")
+
+        def book(n, pages=300):
+            b = Book.objects.create(title=f"Book {n}", book_id=f"profile-{n}")
+            e = Edition.objects.create(book=b, isbn=f"97800000000{n:02d}", kind="Paperback", page_count=pages)
+            CoverImage.objects.create(edition=e, image_url=f"https://covers.test/{n}.jpg", is_primary=True)
+            return b, e
+
+        shelves = {s.shelf_type: s for s in Shelf.objects.filter(user=self.reader)}
+        self.books = [book(n) for n in range(1, 6)]
+        for b, e in self.books[:3]:
+            ShelfEdition.objects.create(shelf=shelves["Read"], edition=e)
+        ShelfEdition.objects.create(shelf=shelves["Reading"], edition=self.books[3][1])
+        self.secret = Shelf.objects.create(user=self.reader, name="Guilty pleasures", shelf_type="Custom", is_private=True)
+        ShelfEdition.objects.create(shelf=self.secret, edition=self.books[4][1])
+
+        # A club reading book 4 (on the Reading shelf) and a private club reading book 5
+        club = BookClub.objects.create(name="Bath readers", book=self.books[3][0])
+        ClubMember.objects.create(club=club, user=self.reader, current_page=120, reading_status="Reading")
+        hidden = BookClub.objects.create(name="Secret society", is_private=True, book=self.books[4][0])
+        ClubMember.objects.create(club=hidden, user=self.reader, current_page=10, reading_status="Reading")
+
+        Journal.objects.create(user_book=UserBook.objects.create(user=self.reader, book=self.books[0][0]), is_private=False)
+        Journal.objects.create(user_book=UserBook.objects.create(user=self.reader, book=self.books[1][0]), is_private=True)
+        Review.objects.create(user=self.reader, book=self.books[0][0], rating=4, content="Lovely")
+
+        self.api = APIClient()
+        self.url = f"/api/auth/users/{self.reader.id}/"
+
+    def test_your_own_profile_counts_everything(self):
+        self.api.force_authenticate(self.reader)
+        data = self.api.get(self.url).json()
+        self.assertTrue(data["is_you"])
+        self.assertEqual(data["bio"], "Reads in the bath.")
+        self.assertEqual(data["counts"], {"books_read": 3, "shelves": 6, "journals": 2, "reviews": 1, "clubs": 2})
+        self.assertIn("Guilty pleasures", [s["name"] for s in data["shelves"]])
+
+    def test_others_see_only_what_is_public(self):
+        self.api.force_authenticate(self.other)
+        data = self.api.get(self.url).json()
+        self.assertFalse(data["is_you"])
+        self.assertFalse(data["need_setup"])
+        self.assertEqual(data["counts"], {"books_read": 3, "shelves": 5, "journals": 1, "reviews": 1, "clubs": 1})
+        self.assertNotIn("Guilty pleasures", [s["name"] for s in data["shelves"]])
+        self.assertEqual([b["title"] for b in data["currently_reading"]], ["Book 4"])
+
+    def test_shelves_carry_counts_and_newest_covers(self):
+        self.api.force_authenticate(self.other)
+        read = next(s for s in self.api.get(self.url).json()["shelves"] if s["shelf_type"] == "Read")
+        self.assertEqual(read["book_count"], 3)
+        self.assertEqual(read["covers"], [f"https://covers.test/{n}.jpg" for n in (3, 2, 1)])
+
+    def test_currently_reading_has_the_club_page(self):
+        self.api.force_authenticate(self.reader)
+        reading = self.api.get(self.url).json()["currently_reading"]
+        self.assertEqual([b["title"] for b in reading], ["Book 4", "Book 5"])
+        self.assertEqual(reading[0]["current_page"], 120)
+        self.assertEqual(reading[0]["total_pages"], 300)
+        self.assertEqual(reading[0]["club"]["name"], "Bath readers")
+
+    def test_signed_out_visitors_see_the_public_profile(self):
+        data = self.api.get(self.url).json()
+        self.assertEqual(data["counts"]["clubs"], 1)
+        self.assertEqual(data["counts"]["journals"], 1)
+
+    def test_new_accounts_are_asked_for_a_username(self):
+        self.api.force_authenticate(self.other)
+        self.other.username = self.other.email
+        self.other.save()
+        self.assertTrue(self.api.get(f"/api/auth/users/{self.other.id}/").json()["need_setup"])
+
+    def test_unknown_reader_is_404(self):
+        self.assertEqual(self.api.get("/api/auth/users/999999/").status_code, 404)
+
+
+class ProfileEditAndCloseTests(TestCase):
+    def setUp(self):
+        from rest_framework.test import APIClient
+        self.reader = User.objects.create_user("closer", "closer@example.com", "pw-123456!")
+        self.api = APIClient()
+        self.api.force_authenticate(self.reader)
+
+    def test_bio_is_saved_trimmed(self):
+        response = self.api.post("/api/auth/user/profile/update/", {"bio": "  Mostly Russians.  "}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.reader.related_user_profile.refresh_from_db()
+        self.assertEqual(self.reader.related_user_profile.bio, "Mostly Russians.")
+
+    def test_long_bio_is_refused(self):
+        response = self.api.post("/api/auth/user/profile/update/", {"bio": "x" * 301}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["field"], "bio")
+
+    def test_closing_needs_the_word(self):
+        for body in ({}, {"confirm": "delete"}, {"confirm": "fare well"}):
+            self.assertEqual(self.api.delete("/api/auth/user/delete/", body, format="json").status_code, 400)
+        self.assertTrue(User.objects.filter(pk=self.reader.pk).exists())
+
+    def test_closing_with_the_word_deletes_the_account(self):
+        response = self.api.delete("/api/auth/user/delete/", {"confirm": " Farewell "}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(pk=self.reader.pk).exists())

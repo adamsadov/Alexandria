@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { ProfileSkeleton } from "@/components/profile/ProfilePage";
 import { useSession } from "@/lib/session";
 
 /** /profile -> /profile/<your user id> */
@@ -16,8 +18,9 @@ export default function ProfileRedirect() {
   }, [user, isLoaded, router]);
 
   return (
-    <div className="min-h-screen bg-amber-50 flex items-center justify-center">
-      <div className="text-amber-800 text-xl">Loading your profile...</div>
-    </div>
+    <>
+      <SiteHeader />
+      <ProfileSkeleton />
+    </>
   );
 }

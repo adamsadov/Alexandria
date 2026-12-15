@@ -125,6 +125,7 @@ class JournalViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
     
     @extend_schema(parameters=[
+        OpenApiParameter("user_id", int, description="Another reader: their public journals"),
         OpenApiParameter("book_id", str),
         OpenApiParameter("is_private", bool),
         OpenApiParameter("sort_by", str, enum=["created_on", "updated_on", "book_title"], description="Default updated_on"),
@@ -133,9 +134,16 @@ class JournalViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'])
     def my_journals(self, request):
         """
-        Get only the current user's journals
+        Your journals; or, with ?user_id=, another reader's public ones (the
+        profile page's Journals link opens those).
         """
-        journals = Journal.objects.filter(user_book__user=request.user)
+        user_id = request.query_params.get('user_id')
+        if user_id and str(user_id) != str(request.user.id):
+            if not str(user_id).isdigit():
+                return Response({"detail": "user_id must be a number"}, status=status.HTTP_400_BAD_REQUEST)
+            journals = Journal.objects.filter(user_book__user_id=user_id, is_private=False)
+        else:
+            journals = Journal.objects.filter(user_book__user=request.user)
         
         # Apply filters
         book_id = request.query_params.get('book_id')

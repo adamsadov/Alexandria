@@ -66,10 +66,18 @@ async function fetchBooks(shelf: Shelf, signal?: AbortSignal): Promise<ShelfItem
   return ((await response.json()) as ShelfEntry[]).map(fromEntry);
 }
 
-/** All your shelves with their books: Alexandria's first, in a fixed order, then yours, oldest first */
-export async function fetchShelves(signal?: AbortSignal): Promise<ShelfWithBooks[]> {
-  const response = await apiFetch("/api/shelves/", { signal });
+/** There's no reader by that name */
+export class ReaderNotFoundError extends Error {}
+
+/**
+ * All your shelves with their books: Alexandria's first, in a fixed order,
+ * then yours, oldest first. With a username, that reader's public shelves.
+ */
+export async function fetchShelves(signal?: AbortSignal, username?: string): Promise<ShelfWithBooks[]> {
+  const url = username ? `/api/shelves/?username=${encodeURIComponent(username)}` : "/api/shelves/";
+  const response = await apiFetch(url, { signal });
   if (response.status === 401 || response.status === 403) throw new SignedOutError();
+  if (response.status === 404) throw new ReaderNotFoundError();
   if (!response.ok) throw new Error(`Shelves failed (${response.status})`);
   const shelves = (await response.json()) as Shelf[];
   const withBooks = await Promise.all(
