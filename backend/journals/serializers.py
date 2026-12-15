@@ -92,7 +92,7 @@ class JournalSerializer(serializers.ModelSerializer):
         model = Journal
         fields = [
             'id', 'user_book', 'user_id', 'book_id', 'book', 'created_on', 'updated_on', 'is_private',
-            'user_username', 'book_title', 'book_details', 'entry_count', 'latest_entry', 'entries'
+            'color', 'user_username', 'book_title', 'book_details', 'entry_count', 'latest_entry', 'entries'
         ]
         read_only_fields = ['created_on', 'updated_on', 'user_username', 'book_title', 'user_id', 'book_id']
         extra_kwargs = {
@@ -174,6 +174,6 @@ class JournalListSerializer(JournalSerializer):
     class Meta(JournalSerializer.Meta):
         fields = [
             'id', 'user_book', 'user_id', 'book_id', 'created_on', 'updated_on', 'is_private',
-            'user_username', 'book_title', 'book_details', 'entry_count', 'latest_entry'
+            'color', 'user_username', 'book_title', 'book_details', 'entry_count', 'latest_entry'
         ]
 

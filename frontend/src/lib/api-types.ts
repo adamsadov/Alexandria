@@ -1919,6 +1919,7 @@ export interface components {
             /** Format: date-time */
             readonly updated_on: string;
             is_private?: boolean;
+            color?: components["schemas"]["JournalColor"];
             readonly user_username: string;
             readonly book_title: string;
             readonly book_details: components["schemas"]["JournalBook"];
@@ -1943,6 +1944,17 @@ export interface components {
             title: string;
             year_published?: number | null;
         };
+        /**
+         * @description * `green` - Alexandria green
+         *     * `rose` - Rose
+         *     * `lavender` - Lavender
+         *     * `sky` - Sky
+         *     * `mint` - Mint
+         *     * `butter` - Butter
+         *     * `peach` - Peach
+         * @enum {string}
+         */
+        JournalColor: "green" | "rose" | "lavender" | "sky" | "mint" | "butter" | "peach";
         /**
          * @description Serializer for journal entries.
          *     Handles validation, creation, and updating of entries.
@@ -1983,6 +1995,7 @@ export interface components {
             /** Format: date-time */
             readonly updated_on: string;
             is_private?: boolean;
+            color?: components["schemas"]["JournalColor"];
             readonly user_username: string;
             readonly book_title: string;
             readonly book_details: components["schemas"]["JournalBook"];
@@ -1998,6 +2011,7 @@ export interface components {
             user_book?: number | null;
             book?: string;
             is_private?: boolean;
+            color?: components["schemas"]["JournalColor"];
         };
         LatestEntry: {
             id: number;
@@ -2075,6 +2089,7 @@ export interface components {
             user_book?: number | null;
             book?: string;
             is_private?: boolean;
+            color?: components["schemas"]["JournalColor"];
         };
         /** @description An owner changing a member: make them an owner too, or not. */
         PatchedMemberManageRequest: {

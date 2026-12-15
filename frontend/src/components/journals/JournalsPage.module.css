@@ -12,7 +12,6 @@
   --leaf-edge: #e9e0cb;
   --rule: rgba(44, 90, 67, 0.17);
   --margin: rgba(176, 64, 52, 0.5);
-  --foil: linear-gradient(170deg, #f3e2b0 0%, #cfa95e 38%, #f6e7bb 55%, #b98f45 80%, #e6cd8e 100%);
   --brass: linear-gradient(160deg, #f4dc9a 0%, #c99a46 40%, #8f6a2a 75%, #d9b468 100%);
   min-height: calc(100vh - var(--nav-h, 72px));
   background: var(--ax-paper);
@@ -198,8 +197,8 @@
 /* The leaves behind the cover: page edges at the side, a ruled first page */
 .leaves {
   position: absolute;
-  inset: 3px 0 3px 6px;
-  border-radius: 3px 8px 8px 3px;
+  inset: 4px 4px 4px 6px;
+  border-radius: 2px 6px 6px 2px;
   background:
     repeating-linear-gradient(to right, transparent 0 2px, rgba(120, 100, 60, 0.13) 2px 3px) right / 7px 100% no-repeat,
     var(--leaf);
@@ -236,17 +235,35 @@
   transition: opacity 300ms ease 120ms;
 }
 
+/*
+ * The back board: the same cloth as the cover, a shade darker. It sits behind
+ * the pages and shows as a thin edge to their right, top and bottom, so the
+ * notebook reads as covers with paper in between. (It shows fully when the
+ * front cover swings open.)
+ */
+.backBoard {
+  position: absolute;
+  inset: 0 0 0 2px;
+  border-radius: 3px 9px 9px 3px;
+  background:
+    linear-gradient(to right, rgba(0, 0, 0, 0.16), transparent 30%),
+    linear-gradient(var(--bind-deep), color-mix(in srgb, var(--bind-deep) 82%, #000));
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.12),
+    0 22px 34px -22px rgba(0, 0, 0, 0.55);
+}
+
 /* The cloth cover, hinged at the spine */
 .cover {
   position: absolute;
-  inset: 0 6px 0 0;
+  inset: 0 9px 0 0;
   display: grid;
   place-items: center;
   border-radius: 3px 9px 9px 3px;
   background:
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 4px),
     repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 4px),
-    radial-gradient(120% 90% at 30% 20%, #34684f, var(--cloth) 55%, var(--cloth-deep));
+    radial-gradient(120% 90% at 30% 20%, var(--bind-hi), var(--bind) 55%, var(--bind-deep));
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.05),
     inset -3px 0 6px rgba(0, 0, 0, 0.18),
@@ -266,8 +283,8 @@
   width: 16%;
   border-radius: 3px 0 0 3px;
   background:
-    radial-gradient(circle, rgba(242, 232, 213, 0.35) 1px, transparent 1.6px) 100% 0 / 6px 10px repeat-y,
-    linear-gradient(to right, rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0.12) 70%, rgba(255, 255, 255, 0.06));
+    radial-gradient(circle, var(--stitch) 1px, transparent 1.6px) 100% 0 / 6px 10px repeat-y,
+    linear-gradient(to right, var(--spine-shade), color-mix(in srgb, var(--spine-shade) 38%, transparent) 70%, rgba(255, 255, 255, 0.06));
   box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.25);
 }
 
@@ -302,7 +319,7 @@
 
 .stamp::before {
   inset: 0;
-  border: 1px solid rgba(222, 196, 132, 0.7);
+  border: 1px solid var(--foil-line);
   box-shadow:
     0 1px 0 rgba(0, 0, 0, 0.25),
     inset 0 1px 0 rgba(0, 0, 0, 0.25);
@@ -310,7 +327,7 @@
 
 .stamp::after {
   inset: 2.4cqw;
-  border: 1px solid rgba(222, 196, 132, 0.28);
+  border: 1px solid var(--foil-faint);
 }
 
 .stampKicker,
@@ -322,7 +339,7 @@
   background-clip: text;
   color: transparent;
   /* Pressed into the cloth: a dark edge above, a faint shine below */
-  filter: drop-shadow(0 -0.5px 0 rgba(0, 0, 0, 0.35)) drop-shadow(0 0.5px 0 rgba(255, 240, 200, 0.12));
+  filter: var(--emboss);
 }
 
 .stampKicker {
@@ -353,7 +370,7 @@
   width: 38%;
   height: 1px;
   flex: none;
-  background: linear-gradient(to right, transparent, rgba(222, 196, 132, 0.8), transparent);
+  background: linear-gradient(to right, transparent, var(--foil-line), transparent);
 }
 
 .stampRule::after {
@@ -363,7 +380,7 @@
   left: 50%;
   width: 4px;
   height: 4px;
-  background: #e2c88a;
+  background: var(--foil-solid);
   transform: translate(-50%, -50%) rotate(45deg);
 }
 
@@ -386,7 +403,7 @@
 
 @keyframes foil-glint {
   50% {
-    filter: drop-shadow(0 -0.5px 0 rgba(0, 0, 0, 0.35)) drop-shadow(0 0 6px rgba(246, 231, 187, 0.35));
+    filter: var(--emboss) drop-shadow(0 0 6px rgba(246, 231, 187, 0.35));
   }
 }
 
@@ -486,10 +503,6 @@
 }
 
 [data-theme="dark"] .cover {
-  background:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 4px),
-    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 4px),
-    radial-gradient(120% 90% at 30% 20%, #3f7a5d, #2f6149 55%, #24503b);
   box-shadow:
     inset 0 0 0 1px rgba(242, 232, 213, 0.12),
     inset -3px 0 6px rgba(0, 0, 0, 0.18),
