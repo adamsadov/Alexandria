@@ -25,6 +25,7 @@ import { fetchMyJournals, SignedOutError, sinceWritten, type JournalSummary } fr
 import { NewJournalDialog } from "./NewJournalDialog";
 import { JournalsSkeleton } from "./JournalsSkeleton";
 import styles from "./JournalsPage.module.css";
+import covers from "./covers.module.css";
 
 type Load = { state: "loading" } | { state: "signed-out" } | { state: "failed" } | { state: "ready"; journals: JournalSummary[] };
 
@@ -178,7 +179,9 @@ function NotebookCard({ journal }: { journal: JournalSummary }) {
       data-locked={journal.is_private || undefined}
       aria-label={`${title} journal${journal.is_private ? ", private" : ""}`}
     >
-      <span className={styles.notebook} aria-hidden>
+      <span className={`${styles.notebook} ${covers.cloth}`} data-color={journal.color ?? "green"} aria-hidden>
+        {/* The back board, showing as a thin edge around the pages */}
+        <span className={styles.backBoard} />
         <span className={styles.leaves}>
           <span className={styles.firstPage}>
             <span className={styles.firstLine}>{latest?.title || book?.title}</span>

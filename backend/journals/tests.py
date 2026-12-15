@@ -2288,3 +2288,60 @@ class JournalEndpointTests(TestCase):
         
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data[0]['id'], self.journal2.id)  # Newest first
+
+
+class JournalColorTests(TestCase):
+    """A journal's notebook colour: green unless you pick one of the pastels"""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="colour_user", email="colour@example.com", password="testpassword")
+        self.other_user = User.objects.create_user(username="colour_other", email="colour_other@example.com", password="testpassword")
+        self.book = Book.objects.create(title="Colour Book", book_id="colour123")
+        self.journal = Journal.objects.create(user_book=UserBook.objects.create(user=self.user, book=self.book))
+        self.other_journal = Journal.objects.create(
+            user_book=UserBook.objects.create(user=self.other_user, book=self.book), is_private=False
+        )
+        self.client = APIClient()
+        self.url = reverse("journals:journal-detail", kwargs={"pk": self.journal.pk})
+
+    def test_new_journals_are_green_and_private(self):
+        self.assertEqual(self.journal.color, "green")
+        self.assertTrue(self.journal.is_private)
+
+    def test_create_with_a_colour(self):
+        self.client.force_authenticate(user=self.user)
+        Book.objects.create(title="Another", book_id="colour456")
+        response = self.client.post(reverse("journals:journal-list"), {"book": "colour456", "color": "lavender"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(response.data["color"], "lavender")
+
+    def test_change_the_colour(self):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.patch(self.url, {"color": "butter"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["color"], "butter")
+        self.journal.refresh_from_db()
+        self.assertEqual(self.journal.color, "butter")
+
+    def test_unknown_colour_is_refused(self):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.patch(self.url, {"color": "neon"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("color", response.data)
+
+    def test_others_cannot_recolour_your_journal(self):
+        self.client.force_authenticate(user=self.user)
+        url = reverse("journals:journal-detail", kwargs={"pk": self.other_journal.pk})
+        response = self.client.patch(url, {"color": "rose"}, format="json")
+        self.assertIn(response.status_code, [status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND])
+        self.other_journal.refresh_from_db()
+        self.assertEqual(self.other_journal.color, "green")
+
+    def test_my_journals_carries_the_colour(self):
+        self.client.force_authenticate(user=self.user)
+        self.journal.color = "mint"
+        self.journal.save()
+        response = self.client.get(reverse("journals:journal-my-journals"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        rows = response.data["results"] if isinstance(response.data, dict) else response.data
+        self.assertEqual(rows[0]["color"], "mint")

@@ -19,7 +19,8 @@ import { useModalDialog } from "@/components/ui/useModalDialog";
 import { BookSearch } from "@/components/search/BookSearch";
 import { PrivacySwitch } from "@/components/shelves/ShelfFormDialog";
 import type { BookResult } from "@/lib/search";
-import { createJournal, type JournalSummary } from "@/lib/journals";
+import { createJournal, type JournalColor, type JournalSummary } from "@/lib/journals";
+import { CoverPicker } from "./CoverPicker";
 import form from "@/components/shelves/ShelfFormDialog.module.css";
 import styles from "./NewJournalDialog.module.css";
 
@@ -48,6 +49,7 @@ export function NewJournalDialog({
   const [book, setBook] = useState<BookResult | null>(null);
   // Journals start private; sharing one is a choice
   const [isPrivate, setIsPrivate] = useState(true);
+  const [color, setColor] = useState<JournalColor>("green");
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [shake, setShake] = useState(0);
@@ -60,7 +62,8 @@ export function NewJournalDialog({
     focus: "input",
     onOpen: () => {
       setBook(null);
-      setIsPrivate(false);
+      setIsPrivate(true);
+      setColor("green");
       setError(null);
       setPhase("idle");
     },
@@ -97,7 +100,7 @@ export function NewJournalDialog({
     setPhase("saving");
     setError(null);
     try {
-      const journal = await createJournal(book.book_id, isPrivate);
+      const journal = await createJournal(book.book_id, isPrivate, color);
       setPhase("saved");
       window.setTimeout(() => router.push(`/journals/journal/${journal.id}?write=1`), 380);
     } catch (err) {
@@ -147,7 +150,10 @@ export function NewJournalDialog({
               <Link href={`/journals/journal/${existing.id}`}>Open it</Link>
             </p>
           ) : (
-            <PrivacySwitch value={isPrivate} onChange={setIsPrivate} copy={JOURNAL_PRIVACY} />
+            <>
+              <CoverPicker value={color} onChange={setColor} disabled={busy} />
+              <PrivacySwitch value={isPrivate} onChange={setIsPrivate} copy={JOURNAL_PRIVACY} />
+            </>
           )}
 
           {error && (

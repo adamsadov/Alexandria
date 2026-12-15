@@ -1,0 +1,96 @@
+/*
+ * The cloth a journal is bound in (library.models.JournalColor). Put
+ * class={covers.cloth} data-color="<colour>" on an element and everything
+ * inside can paint with:
+ *
+ *   --bind-hi / --bind / --bind-deep   the cloth, light to shadow
+ *   --foil                             the gold lettering (a gradient, for background-clip: text)
+ *   --foil-line                        the stamped frame and rules
+ *   --foil-solid                       small solid gold marks
+ *   --emboss                           the pressed-in edge of the lettering (a filter)
+ *   --stitch                           the spine's stitching
+ *
+ * The gold stays gold on every colour, but it can't be the same gold: bright
+ * foil on the house green, a deeper antique gold on the pastels so it still
+ * stands out, and a bronze on butter, where gold would sink into the yellow.
+ * The materials keep their colours after dark.
+ */
+
+.cloth {
+  /* the house green, and the default */
+  --bind-hi: #34684f;
+  --bind: #2c5a43;
+  --bind-deep: #1d3a2c;
+  --foil: linear-gradient(170deg, #f3e2b0 0%, #cfa95e 38%, #f6e7bb 55%, #b98f45 80%, #e6cd8e 100%);
+  --foil-line: rgba(222, 196, 132, 0.7);
+  --foil-faint: rgba(222, 196, 132, 0.28);
+  --foil-solid: #e2c88a;
+  --emboss: drop-shadow(0 -0.5px 0 rgba(0, 0, 0, 0.35)) drop-shadow(0 0.5px 0 rgba(255, 240, 200, 0.12));
+  --stitch: rgba(242, 232, 213, 0.35);
+  --spine-shade: rgba(0, 0, 0, 0.32);
+}
+
+[data-theme="dark"] .cloth[data-color="green"],
+[data-theme="dark"] .cloth:not([data-color]) {
+  /* a touch brighter, so the notebook doesn't sink into the dark green page */
+  --bind-hi: #3f7a5d;
+  --bind: #2f6149;
+  --bind-deep: #24503b;
+}
+
+/* The pastels share an antique gold, pressed in with a light edge below */
+.cloth[data-color="rose"],
+.cloth[data-color="lavender"],
+.cloth[data-color="sky"],
+.cloth[data-color="mint"],
+.cloth[data-color="butter"],
+.cloth[data-color="peach"] {
+  --foil: linear-gradient(170deg, #c9a14f 0%, #8d6623 38%, #c6a04f 55%, #7b5718 80%, #b08636 100%);
+  --foil-line: rgba(125, 90, 30, 0.6);
+  --foil-faint: rgba(125, 90, 30, 0.26);
+  --foil-solid: #9a7230;
+  --emboss: drop-shadow(0 -0.5px 0 rgba(70, 45, 10, 0.35)) drop-shadow(0 0.6px 0 rgba(255, 255, 255, 0.55));
+  --stitch: rgba(70, 50, 30, 0.3);
+  --spine-shade: rgba(60, 40, 30, 0.2);
+}
+
+.cloth[data-color="rose"] {
+  --bind-hi: #f1d6d2;
+  --bind: #e4bcb6;
+  --bind-deep: #c8958e;
+}
+
+.cloth[data-color="lavender"] {
+  --bind-hi: #ded7ee;
+  --bind: #cac0e1;
+  --bind-deep: #a79bc6;
+}
+
+.cloth[data-color="sky"] {
+  --bind-hi: #d5e5f1;
+  --bind: #bad1e3;
+  --bind-deep: #92b1ca;
+}
+
+.cloth[data-color="mint"] {
+  --bind-hi: #d8ecdf;
+  --bind: #bedcc8;
+  --bind-deep: #93bea3;
+}
+
+/* Butter: the one pastel where gold would vanish, so it gets bronze */
+.cloth[data-color="butter"] {
+  --bind-hi: #f6edc8;
+  --bind: #ecdda2;
+  --bind-deep: #d1bc72;
+  --foil: linear-gradient(170deg, #9c7637 0%, #5f4316 40%, #95703a 55%, #523911 80%, #87652c 100%);
+  --foil-line: rgba(95, 67, 22, 0.6);
+  --foil-faint: rgba(95, 67, 22, 0.26);
+  --foil-solid: #6e4f1d;
+}
+
+.cloth[data-color="peach"] {
+  --bind-hi: #f7dfcb;
+  --bind: #efc8a8;
+  --bind-deep: #d6a27b;
+}

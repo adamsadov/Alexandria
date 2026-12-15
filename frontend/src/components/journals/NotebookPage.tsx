@@ -44,9 +44,12 @@ import {
   updateEntry,
   writtenOn,
   type EntryDraft,
+  setJournalColor,
   type Journal,
+  type JournalColor,
   type JournalEntry,
 } from "@/lib/journals";
+import { CoverPicker } from "./CoverPicker";
 import { JOURNAL_PRIVACY } from "./NewJournalDialog";
 import { NotebookSkeleton } from "./JournalsSkeleton";
 import styles from "./NotebookPage.module.css";
@@ -726,6 +729,19 @@ function JournalTools({
     }
   }
 
+  async function recolor(color: JournalColor) {
+    const before = journal.color;
+    if (color === before) return;
+    setError(null);
+    onChange({ ...journal, color });
+    try {
+      await setJournalColor(journal.id, color);
+    } catch (err) {
+      onChange({ ...journal, color: before });
+      setError(err instanceof Error ? err.message : "Couldn't rebind it in that colour.");
+    }
+  }
+
   async function throwAway() {
     setBusy(true);
     setError(null);
@@ -740,6 +756,7 @@ function JournalTools({
 
   return (
     <div className={styles.ownerTools}>
+      <CoverPicker value={journal.color ?? "green"} onChange={recolor} />
       <PrivacySwitch value={!!journal.is_private} onChange={setPrivate} copy={JOURNAL_PRIVACY} />
       {confirming ? (
         <div className={styles.confirm} role="alert">

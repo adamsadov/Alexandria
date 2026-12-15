@@ -3,9 +3,9 @@
  * cite the page you were on.
  *
  *   GET    /api/journals/my_journals/     your journals, with the book (cover, authors, length)
- *   POST   /api/journals/                 {book: "<book_id>", is_private}   start one
+ *   POST   /api/journals/                 {book: "<book_id>", is_private, color}   start one
  *   GET    /api/journals/<id>/            a journal (yours, or someone's public one)
- *   PATCH  /api/journals/<id>/            {is_private}
+ *   PATCH  /api/journals/<id>/            {is_private} or {color}
  *   DELETE /api/journals/<id>/
  *   GET    /api/journals/<id>/entries/    its entries (others see only the public ones)
  *   POST   /api/journal-entries/          {journal, title, content, page_num}   (as private as its journal)
@@ -21,6 +21,18 @@ export type Journal = Omit<components["schemas"]["Journal"], "entries">;
 export type JournalBook = components["schemas"]["JournalBook"];
 export type JournalEntry = components["schemas"]["JournalEntry"];
 export type EntryDraft = { title: string; content: string; page_num: number | null };
+export type JournalColor = components["schemas"]["JournalColor"];
+
+/** The cloths a notebook can be bound in, house green first (library.models.JournalColor) */
+export const JOURNAL_COLORS: { id: JournalColor; label: string }[] = [
+  { id: "green", label: "Alexandria green" },
+  { id: "rose", label: "Rose" },
+  { id: "lavender", label: "Lavender" },
+  { id: "sky", label: "Sky" },
+  { id: "mint", label: "Mint" },
+  { id: "butter", label: "Butter" },
+  { id: "peach", label: "Peach" },
+];
 
 export { SignedOutError };
 /** The journal doesn't exist, or it's someone else's private one */
@@ -73,11 +85,11 @@ export async function fetchEntries(journalId: number | string, signal?: AbortSig
 }
 
 /** Start a journal for a book (by its Open Library id) */
-export async function createJournal(bookId: string, isPrivate: boolean): Promise<Journal> {
+export async function createJournal(bookId: string, isPrivate: boolean, color: JournalColor = "green"): Promise<Journal> {
   const response = await apiFetch("/api/journals/", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ book: bookId, is_private: isPrivate }),
+    body: JSON.stringify({ book: bookId, is_private: isPrivate, color }),
   });
   if (!response.ok) throw new Error(await problem(response, "Couldn't start the journal. Try again."));
   return response.json();
@@ -90,6 +102,15 @@ export async function setJournalPrivate(id: number, isPrivate: boolean): Promise
     body: JSON.stringify({ is_private: isPrivate }),
   });
   if (!response.ok) throw new Error(await problem(response, "Couldn't change who can read it."));
+}
+
+export async function setJournalColor(id: number, color: JournalColor): Promise<void> {
+  const response = await apiFetch(`/api/journals/${id}/`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ color }),
+  });
+  if (!response.ok) throw new Error(await problem(response, "Couldn't rebind it in that colour."));
 }
 
 export async function deleteJournal(id: number): Promise<void> {
