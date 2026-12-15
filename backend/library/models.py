@@ -544,6 +544,17 @@ class ShelfEdition(models.Model):
     def __str__(self):
         return f'{self.shelf.name} - {self.edition}'
 
+class JournalColor(models.TextChoices):
+    """The cloth a journal's notebook is bound in: the house green, or a pastel"""
+    GREEN = "green", "Alexandria green"
+    ROSE = "rose", "Rose"
+    LAVENDER = "lavender", "Lavender"
+    SKY = "sky", "Sky"
+    MINT = "mint", "Mint"
+    BUTTER = "butter", "Butter"
+    PEACH = "peach", "Peach"
+
+
 class Journal(models.Model):
     """
     Journal Model
@@ -553,6 +564,7 @@ class Journal(models.Model):
     created_on: Date the journal was created
     updated_on: Date the journal was last updated
     is_private: Boolean indicating if the journal is private (journals start private)
+    color: The notebook's cloth colour (JournalColor), green by default
     """
 
 
@@ -565,6 +577,7 @@ class Journal(models.Model):
     created_on = models.DateTimeField(auto_now_add=True)
     updated_on = models.DateTimeField(auto_now=True)
     is_private = models.BooleanField(default=True)
+    color = models.CharField(max_length=16, choices=JournalColor.choices, default=JournalColor.GREEN)
     
     class Meta:
         verbose_name = "Journal"
