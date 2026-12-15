@@ -67,6 +67,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /**
+         * @description DELETE {"confirm": "farewell"}: close your account for good, with your
+         *     shelves, journals, reviews and club memberships. The word has to be typed
+         *     out, so a stray request (or a stray click) can't do it.
+         */
         delete: operations["auth_user_delete_destroy"];
         options?: never;
         head?: never;
@@ -114,7 +119,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Anyone's public profile: name, picture, bio and links. */
+        /**
+         * @description Someone's profile page: name, picture, bio, counts, a summary of their
+         *     shelves and what they're reading. Private shelves, journals and clubs
+         *     only show (and only count) on your own profile.
+         */
         get: operations["auth_users_retrieve"];
         put?: never;
         post?: never;
@@ -1075,7 +1084,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Get only the current user's journals */
+        /**
+         * @description Your journals; or, with ?user_id=, another reader's public ones (the
+         *     profile page's Journals link opens those).
+         */
         get: operations["journals_my_journals_list"];
         put?: never;
         post?: never;
@@ -2175,6 +2187,28 @@ export interface components {
             page_count: number | null;
             language: string | null;
         };
+        ProfileCounts: {
+            books_read: number;
+            shelves: number;
+            journals: number;
+            reviews: number;
+            clubs: number;
+        };
+        ProfilePage: {
+            id: number;
+            username: string;
+            profile_pic: string | null;
+            bio: string;
+            /** Format: date-time */
+            date_joined: string;
+            is_you: boolean;
+            /** @description Your username is still your email: ask for one */
+            need_setup: boolean;
+            /** @description Counted from what you can see */
+            counts: components["schemas"]["ProfileCounts"];
+            shelves: components["schemas"]["ProfileShelf"][];
+            currently_reading: components["schemas"]["ProfileReading"][];
+        };
         ProfilePictureUpdated: {
             success: boolean;
             message: string;
@@ -2184,24 +2218,31 @@ export interface components {
             /** Format: binary */
             profilePicture: string;
         };
+        ProfileReading: {
+            book_id: string;
+            title: string;
+            authors: string[];
+            cover_url: string | null;
+            total_pages: number | null;
+            /** @description Their page in a club reading it, if any */
+            current_page: number | null;
+            club: components["schemas"]["ClubRef"] | null;
+        };
+        ProfileShelf: {
+            id: number;
+            name: string;
+            shelf_type: string;
+            is_private: boolean;
+            book_count: number;
+            /** @description The newest few books' covers */
+            covers: string[];
+        };
         ProfileUpdateRequest: {
             /** @description New username */
             displayName?: string;
             bio?: string;
             zipCode?: string;
             socialLinks?: string;
-        };
-        PublicProfile: {
-            readonly id: number;
-            /** @description Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only. */
-            username: string;
-            first_name?: string;
-            last_name?: string;
-            profile_pic?: (string) | null;
-            /** @description Return the full URL for the profile picture if it exists */
-            readonly profile_pic_url: string | null;
-            bio?: string;
-            social_links?: string;
         };
         Reaction: {
             emoji: string;
@@ -2282,6 +2323,8 @@ export interface components {
             readonly user_profile_pic: string | null;
             book: number;
             readonly book_title: string;
+            /** @description For /book/<book_id> links */
+            readonly book_book_id: string;
             readonly book_author: string;
             readonly book_cover: string | null;
             content?: string | null;
@@ -2526,12 +2569,21 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Result"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result"];
+                };
             };
         };
     };
@@ -2599,7 +2651,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublicProfile"];
+                    "application/json": components["schemas"]["ProfilePage"];
                 };
             };
         };
@@ -4203,6 +4255,8 @@ export interface operations {
                 search?: string;
                 /** @description Default updated_on */
                 sort_by?: "book_title" | "created_on" | "updated_on";
+                /** @description Another reader: their public journals */
+                user_id?: number;
             };
             header?: never;
             path?: never;

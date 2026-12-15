@@ -22,28 +22,46 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
 import { joinAuthors } from "@/lib/books";
 import { fetchMyJournals, SignedOutError, sinceWritten, type JournalSummary } from "@/lib/journals";
+import { fetchProfile, ProfileNotFoundError } from "@/lib/profile";
 import { NewJournalDialog } from "./NewJournalDialog";
 import { JournalsSkeleton } from "./JournalsSkeleton";
 import styles from "./JournalsPage.module.css";
 import covers from "./covers.module.css";
 
-type Load = { state: "loading" } | { state: "signed-out" } | { state: "failed" } | { state: "ready"; journals: JournalSummary[] };
+type Reader = { id: number; username: string };
+type Load =
+  | { state: "loading" }
+  | { state: "signed-out" }
+  | { state: "missing" }
+  | { state: "failed" }
+  | { state: "ready"; journals: JournalSummary[]; reader?: Reader };
 
-export function JournalsRoute() {
+/** Their name (and whether they're you), then their public journals */
+async function fetchReaderJournals(readerId: string, signal: AbortSignal) {
+  const [profile, journals] = await Promise.all([fetchProfile(readerId, signal), fetchMyJournals(signal, readerId)]);
+  return { journals, reader: profile.is_you ? undefined : { id: profile.id, username: profile.username } };
+}
+
+export function JournalsRoute({ readerId }: { readerId?: string } = {}) {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     setLoad({ state: "loading" });
-    fetchMyJournals(controller.signal)
-      .then((journals) => setLoad({ state: "ready", journals }))
+    const loading = readerId
+      ? fetchReaderJournals(readerId, controller.signal)
+      : fetchMyJournals(controller.signal).then((journals) => ({ journals, reader: undefined }));
+    loading
+      .then(({ journals, reader }) => setLoad({ state: "ready", journals, reader }))
       .catch((error) => {
         if (controller.signal.aborted) return;
-        setLoad({ state: error instanceof SignedOutError ? "signed-out" : "failed" });
+        setLoad({
+          state: error instanceof SignedOutError ? "signed-out" : error instanceof ProfileNotFoundError ? "missing" : "failed",
+        });
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, readerId]);
 
   if (load.state === "loading") {
     return (
@@ -66,6 +84,19 @@ export function JournalsRoute() {
       </>
     );
   }
+  if (load.state === "missing") {
+    return (
+      <>
+        <SiteHeader />
+        <LostInStacks
+          kicker="No such reader"
+          title="These journals aren't in the register"
+          body="There's no reader here by that number. The link may have a typo in it."
+          action={{ label: "Back to Discover", href: "/discovery" }}
+        />
+      </>
+    );
+  }
   if (load.state === "failed") {
     return (
       <>
@@ -79,13 +110,14 @@ export function JournalsRoute() {
       </>
     );
   }
-  return <JournalsPage journals={load.journals} />;
+  return <JournalsPage journals={load.journals} reader={load.reader} />;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const entryCount = (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`;
 
-function JournalsPage({ journals }: { journals: JournalSummary[] }) {
+/** Your journals; with `reader`, a read-only view of another reader's public ones */
+function JournalsPage({ journals, reader }: { journals: JournalSummary[]; reader?: Reader }) {
   const [creating, setCreating] = useState(false);
   const entries = useMemo(() => journals.reduce((sum, j) => sum + j.entry_count, 0), [journals]);
   const sorted = useMemo(
@@ -113,17 +145,27 @@ function JournalsPage({ journals }: { journals: JournalSummary[] }) {
           <div className={styles.bandInner}>
             <div>
               <p className={styles.kicker}>The scriptorium</p>
-              <h1 className={styles.title}>Your journals</h1>
+              <h1 className={styles.title}>{reader ? `${reader.username}'s journals` : "Your journals"}</h1>
               <p className={styles.counts}>
-                {journals.length
-                  ? `${plural(journals.length, "notebook")}, ${entryCount(entries)} written in the margins of your reading.`
-                  : "A notebook for every book: what you thought, and the page you were on when you thought it."}
+                {reader
+                  ? journals.length
+                    ? `${plural(journals.length, "notebook")} left open to read, ${entryCount(entries)} in all.`
+                    : "Notebooks they've chosen to share show up here."
+                  : journals.length
+                    ? `${plural(journals.length, "notebook")}, ${entryCount(entries)} written in the margins of your reading.`
+                    : "A notebook for every book: what you thought, and the page you were on when you thought it."}
               </p>
             </div>
-            <button data-action="add" type="button" className={styles.newButton} onClick={() => setCreating(true)}>
-              <Plus aria-hidden />
-              <span>New journal</span>
-            </button>
+            {reader ? (
+              <Link href={`/profile/${reader.id}`} className={styles.newButton}>
+                <span>{reader.username}&rsquo;s profile</span>
+              </Link>
+            ) : (
+              <button data-action="add" type="button" className={styles.newButton} onClick={() => setCreating(true)}>
+                <Plus aria-hidden />
+                <span>New journal</span>
+              </button>
+            )}
           </div>
         </header>
 
@@ -131,7 +173,7 @@ function JournalsPage({ journals }: { journals: JournalSummary[] }) {
           {sorted.length ? (
             <>
               <div className={styles.deskHead}>
-                <h2 className={styles.deskTitle}>On your desk</h2>
+                <h2 className={styles.deskTitle}>{reader ? "On their desk" : "On your desk"}</h2>
                 <p className={styles.deskNote}>Most recently written first</p>
               </div>
               <ul className={styles.notebooks}>
@@ -142,6 +184,18 @@ function JournalsPage({ journals }: { journals: JournalSummary[] }) {
                 ))}
               </ul>
             </>
+          ) : reader ? (
+            <div className={styles.empty}>
+              <div className={styles.emptyBook} aria-hidden>
+                <span className={styles.emptyLines} />
+              </div>
+              <div>
+                <p className={styles.emptyTitle}>Nothing left open</p>
+                <p className={styles.emptyBody}>
+                  {reader.username} keeps their journals to themselves for now. Public ones will show up here.
+                </p>
+              </div>
+            </div>
           ) : (
             <div className={styles.empty}>
               <div className={styles.emptyBook} aria-hidden>
@@ -162,7 +216,7 @@ function JournalsPage({ journals }: { journals: JournalSummary[] }) {
           )}
         </div>
       </div>
-      <NewJournalDialog open={creating} onClose={() => setCreating(false)} journals={journals} />
+      {!reader && <NewJournalDialog open={creating} onClose={() => setCreating(false)} journals={journals} />}
     </>
   );
 }

@@ -3,6 +3,7 @@
  * cite the page you were on.
  *
  *   GET    /api/journals/my_journals/     your journals, with the book (cover, authors, length)
+ *          ?user_id=<id>                  another reader's public journals
  *   POST   /api/journals/                 {book: "<book_id>", is_private, color}   start one
  *   GET    /api/journals/<id>/            a journal (yours, or someone's public one)
  *   PATCH  /api/journals/<id>/            {is_private} or {color}
@@ -55,8 +56,9 @@ function list<T>(data: unknown): T[] {
   return results ?? [];
 }
 
-export async function fetchMyJournals(signal?: AbortSignal): Promise<JournalSummary[]> {
-  const response = await apiFetch("/api/journals/my_journals/", { signal, cache: "no-store" });
+export async function fetchMyJournals(signal?: AbortSignal, userId?: number | string): Promise<JournalSummary[]> {
+  const url = userId ? `/api/journals/my_journals/?user_id=${encodeURIComponent(userId)}` : "/api/journals/my_journals/";
+  const response = await apiFetch(url, { signal, cache: "no-store" });
   if (response.status === 401 || response.status === 403) throw new SignedOutError();
   if (!response.ok) throw new Error(`Couldn't load your journals (${response.status})`);
   return list<JournalSummary>(await response.json());

@@ -125,3 +125,46 @@ class CurrentlyReadingSerializer(serializers.Serializer):
 
     def get_last_updated(self, membership) -> str | None:
         return None  # ClubMember doesn't record when progress changed
+
+
+# ---------------------------------------------------------------------------
+# The profile page (accounts.profile_page.profile_page builds the data)
+
+class ProfileCountsSerializer(serializers.Serializer):
+    books_read = serializers.IntegerField()
+    shelves = serializers.IntegerField()
+    journals = serializers.IntegerField()
+    reviews = serializers.IntegerField()
+    clubs = serializers.IntegerField()
+
+
+class ProfileShelfSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    shelf_type = serializers.CharField()
+    is_private = serializers.BooleanField()
+    book_count = serializers.IntegerField()
+    covers = serializers.ListField(child=serializers.CharField(), help_text="The newest few books' covers")
+
+
+class ProfileReadingSerializer(serializers.Serializer):
+    book_id = serializers.CharField()
+    title = serializers.CharField()
+    authors = serializers.ListField(child=serializers.CharField())
+    cover_url = serializers.CharField(allow_null=True)
+    total_pages = serializers.IntegerField(allow_null=True)
+    current_page = serializers.IntegerField(allow_null=True, help_text="Their page in a club reading it, if any")
+    club = ClubRefSerializer(allow_null=True)
+
+
+class ProfilePageSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    username = serializers.CharField()
+    profile_pic = serializers.CharField(allow_null=True)
+    bio = serializers.CharField(allow_blank=True)
+    date_joined = serializers.DateTimeField()
+    is_you = serializers.BooleanField()
+    need_setup = serializers.BooleanField(help_text="Your username is still your email: ask for one")
+    counts = ProfileCountsSerializer(help_text="Counted from what you can see")
+    shelves = ProfileShelfSerializer(many=True)
+    currently_reading = ProfileReadingSerializer(many=True)

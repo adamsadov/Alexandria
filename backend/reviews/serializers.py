@@ -11,6 +11,7 @@ class ReviewSerializer(serializers.ModelSerializer):
     user_username = serializers.SerializerMethodField()
     user_profile_pic = serializers.SerializerMethodField()
     book_title = serializers.SerializerMethodField()
+    book_book_id = serializers.CharField(source="book.book_id", read_only=True, help_text="For /book/<book_id> links")
     book_author = serializers.SerializerMethodField()
     book_cover = serializers.SerializerMethodField()
     
@@ -23,6 +24,7 @@ class ReviewSerializer(serializers.ModelSerializer):
             'user_profile_pic',
             'book', 
             'book_title',
+            'book_book_id',
             'book_author',
             'book_cover',
             'content', 

@@ -8,21 +8,20 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import serializers
-from rest_framework import generics, status
+from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from bookclubs.permissions import visible_clubs
-from bookclubs.queries import with_counts
-from library.models import BookClub, ClubMember
+from library.models import ClubMember
 from library.schema import extend_serializer
 from library.selectors import book_page_count, books_with_details
 
 from .models import User, UserProfile
+from .profile_page import BIO_MAX_LENGTH, FAREWELL_WORD, memberships_for, profile_page
 from .serializers import (
-    ClubRefSerializer, CurrentlyReadingSerializer, PublicUserSerializer, UserClubSerializer,
+    ClubRefSerializer, CurrentlyReadingSerializer, ProfilePageSerializer, UserClubSerializer,
     UserProfileSerializer,
 )
 
@@ -76,7 +75,7 @@ class UserProfileUpdateView(APIView):
     @extend_schema(
         request=inline_serializer("ProfileUpdate", {
             "displayName": serializers.CharField(required=False, help_text="New username"),
-            "bio": serializers.CharField(required=False),
+            "bio": serializers.CharField(required=False, max_length=BIO_MAX_LENGTH),
             "zipCode": serializers.CharField(required=False),
             "socialLinks": serializers.CharField(required=False),
         }),
@@ -97,7 +96,15 @@ class UserProfileUpdateView(APIView):
             user.username = username
             user.save(update_fields=["username"])
 
-        for field, attr in [("bio", "bio"), ("zipCode", "zip_code"), ("socialLinks", "social_links")]:
+        if "bio" in request.data:
+            bio = (request.data["bio"] or "").strip()
+            if len(bio) > BIO_MAX_LENGTH:
+                return Response({"success": False, "field": "bio",
+                                 "message": f"Keep your bio to {BIO_MAX_LENGTH} characters"},
+                                status=status.HTTP_400_BAD_REQUEST)
+            profile.bio = bio
+
+        for field, attr in [("zipCode", "zip_code"), ("socialLinks", "social_links")]:
             if field in request.data:
                 setattr(profile, attr, request.data[field])
         profile.save()
@@ -152,57 +159,46 @@ class UserProfilePictureUpdateView(APIView):
 
 
 class UserDeleteView(APIView):
+    """
+    DELETE {"confirm": "farewell"}: close your account for good, with your
+    shelves, journals, reviews and club memberships. The word has to be typed
+    out, so a stray request (or a stray click) can't do it.
+    """
     permission_classes = [IsAuthenticated]
 
-    @extend_schema(responses=ResultSerializer)
+    @extend_schema(
+        request=inline_serializer("AccountDelete", {
+            "confirm": serializers.CharField(help_text=f'Must be "{FAREWELL_WORD}"'),
+        }),
+        responses={200: ResultSerializer, 400: ResultSerializer},
+    )
     def delete(self, request):
+        word = str(request.data.get("confirm", "")).strip().lower()
+        if word != FAREWELL_WORD:
+            return Response({"success": False, "message": f'Type "{FAREWELL_WORD}" to close your account'},
+                            status=status.HTTP_400_BAD_REQUEST)
         request.user.delete()
         return Response({"success": True, "message": "Account deleted successfully"}, status=status.HTTP_200_OK)
 
 
-@extend_schema(responses=extend_serializer(
-    "PublicProfile", PublicUserSerializer,
-    bio=serializers.CharField(required=False),
-    social_links=serializers.CharField(required=False),
-))
-class UserPublicProfileView(generics.RetrieveAPIView):
-    """Anyone's public profile: name, picture, bio and links."""
-    queryset = User.objects.select_related("related_user_profile")
-    serializer_class = PublicUserSerializer
+class UserPublicProfileView(APIView):
+    """
+    Someone's profile page: name, picture, bio, counts, a summary of their
+    shelves and what they're reading. Private shelves, journals and clubs
+    only show (and only count) on your own profile.
+    """
     permission_classes = [AllowAny]
 
-    def retrieve(self, request, *args, **kwargs):
-        user = self.get_object()
-        data = self.get_serializer(user).data
-        profile = UserProfile.objects.filter(user=user).first()
-        if profile is None:
-            return Response(data)
-        return Response({
-            **data,
-            "bio": profile.bio or "",
-            "social_links": profile.social_links or "",
-        })
+    @extend_schema(responses=ProfilePageSerializer)
+    def get(self, request, pk):
+        user = get_object_or_404(User.objects.select_related("related_user_profile"), pk=pk)
+        return Response(ProfilePageSerializer(profile_page(user, request.user)).data)
 
 
 def profile_user(request):
     """The user named by ?user_id=, else the signed-in user."""
     user_id = request.query_params.get("user_id")
     return get_object_or_404(User, id=user_id) if user_id else request.user
-
-
-def memberships_for(user, viewer):
-    """
-    ``user``'s club memberships that ``viewer`` may see (private clubs only if
-    it's their own profile or they're in the club), with each club's member
-    count and book details loaded up front.
-    """
-    memberships = ClubMember.objects.filter(user=user)
-    if user != viewer:
-        memberships = memberships.filter(club__in=visible_clubs(viewer))
-    return memberships.order_by("id").prefetch_related(
-        Prefetch("club", queryset=with_counts(BookClub.objects.all(), viewer)),
-        Prefetch("club__book", queryset=books_with_details()),
-    )
 
 
 class UserCurrentlyReadingView(APIView):

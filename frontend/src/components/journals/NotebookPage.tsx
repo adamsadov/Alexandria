@@ -266,9 +266,9 @@ function Notebook({ journal: initialJournal, initialEntries }: { journal: Journa
         <header className={styles.band}>
           <Image src="/landing/library-engraving.jpg" alt="" aria-hidden fill priority sizes="100vw" className={styles.bandArt} />
           <div className={styles.bandInner}>
-            <Link href="/journals" className={styles.back}>
+            <Link href={isOwner ? "/journals" : `/journals/by/${journal.user_id}`} className={styles.back}>
               <ArrowLeft aria-hidden />
-              Your journals
+              {isOwner ? "Your journals" : `${journal.user_username}'s journals`}
             </Link>
             <p className={styles.kicker}>{isOwner ? "Your reading journal" : `${journal.user_username}'s reading journal`}</p>
             <h1 className={styles.title}>{book?.title ?? journal.book_title}</h1>
