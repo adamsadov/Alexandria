@@ -453,6 +453,25 @@ class UserAchievement(models.Model):
 
 
 # User Profile
+class BannerColor(models.TextChoices):
+    """The colour washed over a profile's banner engraving: always deep, so the name reads in light text"""
+    FOREST = "forest", "Alexandria green"
+    OXBLOOD = "oxblood", "Oxblood"
+    NAVY = "navy", "Navy"
+    PLUM = "plum", "Plum"
+    INK = "ink", "Ink"
+    OCHRE = "ochre", "Ochre"
+
+
+class BannerEngraving(models.TextChoices):
+    """The public-domain engraving behind a profile's banner (images in frontend/public/banners)"""
+    LIBRARY = "library", "The Library of Alexandria"
+    PHAROS = "pharos", "The Pharos lighthouse"
+    READING_ROOM = "reading_room", "A reading room"
+    SCRIPTORIUM = "scriptorium", "A scriptorium"
+    STARS = "stars", "A star chart"
+
+
 class UserProfile(models.Model):
     """
     User Profile Table
@@ -468,6 +487,13 @@ class UserProfile(models.Model):
     bio = models.TextField(null=True, blank=True)
     zip_code = models.CharField(max_length=10, blank=False, null=False, default="11210") 
     social_links = models.CharField(blank=True, null=True)
+    banner_color = models.CharField(max_length=16, choices=BannerColor.choices, default=BannerColor.FOREST, db_default=BannerColor.FOREST)
+    banner_engraving = models.CharField(max_length=16, choices=BannerEngraving.choices, default=BannerEngraving.LIBRARY,
+                                        db_default=BannerEngraving.LIBRARY)
+    favorite_book = models.ForeignKey(
+        "Book", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        help_text="The one book pinned to their profile",
+    )
 
     class Meta:
         verbose_name = "UserProfile"

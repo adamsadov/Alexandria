@@ -1,0 +1,708 @@
+/* The reading streak: a lantern, four weeks of candles, and the next
+   milestone (ReadingStreak.tsx). */
+
+.streak {
+  --flame: 1;
+  --glow: 0.55;
+  --glass: 0.8;
+  --metal: #8a6a3c;
+  --metal-edge: #4f3b1f;
+  --metal-shine: #d7b77a;
+  --iron: #3d3127;
+  --wax: #f6ecd6;
+  --wax-shade: #dccaa4;
+  --wax-out: #d3cbbb;
+  --fire: #f3b54a;
+  --fire-hot: #fff1c2;
+  --fire-deep: #d9641f;
+  display: grid;
+  gap: 16px;
+}
+
+.streak[data-level="1"] {
+  --flame: 0.75;
+  --glow: 0.38;
+  --glass: 0.6;
+}
+.streak[data-level="3"] {
+  --flame: 1.12;
+  --glow: 0.75;
+  --glass: 0.92;
+}
+.streak[data-level="4"] {
+  --flame: 1.25;
+  --glow: 0.95;
+  --glass: 1;
+}
+
+:global([data-theme="dark"]) .streak {
+  --metal: #a8834a;
+  --metal-edge: #5e4626;
+  --metal-shine: #e6c98e;
+  --iron: #6a5844;
+  --wax: #f1e5c8;
+  --wax-shade: #c9b68c;
+  --wax-out: #8f8676;
+}
+
+.top {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+
+/* ------------------------------------------------------------ the lantern */
+
+.lanternButton {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lanternButton:disabled {
+  cursor: default;
+}
+
+.lanternButton:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 4px;
+}
+
+.lantern {
+  position: relative;
+  display: block;
+  width: 86px;
+  height: 133px;
+}
+
+/* it hangs from its ring, swaying a touch */
+.swing {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 5%;
+  animation: sway 6s ease-in-out infinite;
+}
+
+.lanternButton:not(:disabled):hover .swing {
+  animation-duration: 3s;
+}
+
+/* turned up: it swings, then settles */
+.swing[data-flare] {
+  animation:
+    swing 1400ms var(--ease),
+    sway 6s 1400ms ease-in-out infinite;
+}
+
+.body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--iron);
+  stroke-width: 2.4;
+}
+
+.metal {
+  fill: var(--metal);
+  stroke: var(--metal-edge);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.iron {
+  fill: var(--iron);
+}
+
+.shine {
+  fill: none;
+  stroke: var(--metal-shine);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.vent {
+  fill: none;
+  stroke: var(--metal-edge);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.post {
+  fill: none;
+  stroke: var(--iron);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.postThin {
+  fill: none;
+  stroke: var(--iron);
+  stroke-width: 1.1;
+  opacity: 0.75;
+}
+
+.glassBack {
+  fill: color-mix(in srgb, var(--ax-ink) 12%, transparent);
+}
+
+.glassLight {
+  opacity: var(--glass);
+  transition: opacity 700ms var(--ease);
+  animation: breathe-glass 2.2s ease-in-out infinite;
+}
+
+.lantern:not([data-lit]) .glassLight {
+  opacity: 0;
+  animation: none;
+}
+
+.stopHot {
+  stop-color: var(--fire-hot);
+  stop-opacity: 0.95;
+}
+
+.stopFire {
+  stop-color: var(--fire);
+  stop-opacity: 0.6;
+}
+
+.stopEdge {
+  stop-color: var(--fire-deep);
+  stop-opacity: 0.18;
+}
+
+.candle {
+  fill: #efe3c8;
+  stroke: #c9b48c;
+  stroke-width: 0.8;
+}
+
+.drip {
+  fill: none;
+  stroke: #fff7e4;
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.wick {
+  stroke: #3a2a1a;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  scale: var(--flame);
+  animation: flicker 2.2s ease-in-out infinite;
+  transition: scale 700ms var(--spring);
+}
+
+.lantern:not([data-lit]) .flame {
+  scale: 0;
+}
+
+.swing[data-flare] .flame {
+  animation:
+    flare 900ms var(--spring),
+    flicker 2.2s 900ms ease-in-out infinite;
+}
+
+.flameOuter {
+  fill: var(--fire);
+  filter: drop-shadow(0 0 3px var(--fire-deep));
+}
+
+.flameInner {
+  fill: var(--fire-hot);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: core 1.4s ease-in-out infinite;
+}
+
+/* warm light spilling out around the glass */
+.halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(130px * var(--flame));
+  height: calc(130px * var(--flame));
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--fire) 60%, transparent), transparent 66%);
+  opacity: var(--glow);
+  transform: translate(-50%, -50%);
+  animation: breathe-glow 2.2s ease-in-out infinite;
+  pointer-events: none;
+  transition: opacity 600ms var(--ease), width 700ms var(--spring), height 700ms var(--spring);
+}
+
+.lantern:not([data-lit]) .halo {
+  opacity: 0;
+}
+
+.sparks {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  pointer-events: none;
+}
+
+.sparks i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px;
+  border-radius: 50%;
+  background: var(--fire-hot);
+  box-shadow: 0 0 6px var(--fire);
+}
+
+/* ------------------------------------------------------------ the count */
+
+.count {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding-bottom: 6px;
+}
+
+.count p {
+  margin: 0;
+}
+
+.number {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--ax-font-display);
+  font-size: 3.4rem;
+  line-height: 0.9;
+  color: var(--ax-ink);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.unit {
+  font-size: 1.1rem;
+  color: var(--ax-muted);
+}
+
+.best {
+  font-size: 0.86rem;
+  color: var(--ax-muted);
+}
+
+.best strong {
+  font-weight: 500;
+  color: var(--ax-brass);
+}
+
+:global([data-theme="dark"]) .best strong {
+  color: var(--ax-accent);
+}
+
+.status {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ax-surface) 60%, transparent);
+  font-family: var(--ax-font-display);
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--ax-ink);
+}
+
+.status[data-waiting] {
+  background: color-mix(in srgb, var(--fire) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fire) 40%, transparent);
+}
+
+/* ------------------------------------------------------------ four weeks */
+
+.calendar {
+  display: grid;
+  gap: 8px;
+}
+
+.weekdays,
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.weekdays span {
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: var(--ax-ink);
+  opacity: 0.8;
+}
+
+.days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  column-gap: 2px;
+  row-gap: 10px;
+}
+
+.day {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+/* the candle's room, and the brass dish it stands in */
+.stand {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 46px;
+}
+
+.stand::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(22px, 80%);
+  height: 4px;
+  border-radius: 50%;
+  background: linear-gradient(var(--metal-shine), var(--metal));
+  box-shadow: 0 1px 0 var(--metal-edge);
+  transform: translateX(-50%);
+}
+
+/* the candle: wax, a drip, and a wick (unlit unless read that day) */
+.candle {
+  position: relative;
+  width: 9px;
+  height: calc(var(--h) - 12px);
+  margin-bottom: 2px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(to right, var(--wax-shade), var(--wax) 45%, var(--wax-shade));
+}
+
+.candle::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 1.5px;
+  height: 5px;
+  margin-left: -0.75px;
+  border-radius: 1px;
+  background: #3a2a1a;
+}
+
+.candle::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 4px;
+  height: 8px;
+  border-radius: 0 3px 4px 4px;
+  background: var(--wax);
+}
+
+.day:not([data-read]) .candle {
+  background: linear-gradient(to right, var(--wax-out), color-mix(in srgb, var(--wax-out) 70%, #fff) 45%, var(--wax-out));
+  opacity: 0.6;
+}
+
+/* a lit candle warms its wax and the air around it */
+.day[data-read] .candle {
+  background: linear-gradient(to right, var(--wax-shade), color-mix(in srgb, var(--wax) 80%, var(--fire-hot)) 45%, var(--wax-shade));
+}
+
+.day[data-read] .stand::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--h, 70%) - 4px);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--fire) 32%, transparent), transparent 70%);
+  transform: translate(-50%, 50%);
+  pointer-events: none;
+  animation: warm 600ms calc(300ms + var(--i) * 34ms) var(--ease) both;
+}
+
+.day:not([data-read]) .candle::after {
+  background: color-mix(in srgb, var(--wax-out) 70%, #fff);
+}
+
+/* lit: they catch one after another, oldest first */
+.candleFlame {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  width: 8px;
+  height: 13px;
+  margin-left: -4px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 50% 72%, var(--fire-hot) 0 22%, var(--fire) 50%, var(--fire-deep));
+  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--fire) 65%, transparent);
+  transform-origin: 50% 100%;
+  animation:
+    catch 600ms calc(300ms + var(--i) * 34ms) var(--spring) both,
+    flicker 2.2s calc(900ms + var(--i) * 70ms) ease-in-out infinite;
+}
+
+/* today, not read yet: an ember on the wick */
+.day[data-today]:not([data-read]) .candle {
+  opacity: 1;
+}
+
+.day[data-today]:not([data-read]) .candle::before {
+  background: linear-gradient(to top, #3a2a1a 45%, var(--fire-deep));
+  box-shadow: 0 -2px 5px 0 color-mix(in srgb, var(--fire) 80%, transparent);
+  animation: ember 1.8s ease-in-out infinite;
+}
+
+.day[data-today][data-read] .candleFlame {
+  box-shadow: 0 0 16px 3px color-mix(in srgb, var(--fire) 75%, transparent);
+}
+
+.date {
+  font-size: 0.68rem;
+  line-height: 1;
+  color: var(--ax-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.day:not([data-read]):not([data-today]) .date {
+  opacity: 0.7;
+}
+
+.day[data-today] .date {
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fire) 22%, transparent);
+  color: var(--ax-ink);
+  font-weight: 500;
+  font-size: 0.62rem;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ next milestone */
+
+.milestone {
+  display: grid;
+  gap: 6px;
+}
+
+.milestoneHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ax-muted);
+}
+
+.milestoneHead strong {
+  font-weight: 500;
+  color: var(--ax-ink);
+}
+
+.track {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ax-track);
+  box-shadow: var(--ax-track-ring);
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--pct);
+  border-radius: inherit;
+  background: linear-gradient(to right, var(--fire-deep), var(--fire));
+  transform-origin: left center;
+  animation: grow 1200ms 700ms var(--ease) both;
+}
+
+.marks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--ax-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ motion */
+
+@keyframes flicker {
+  0%,
+  100% {
+    transform: scale(1, 1) skewX(0deg);
+  }
+  20% {
+    transform: scale(0.96, 1.05) skewX(-2deg);
+  }
+  45% {
+    transform: scale(1.03, 0.96) skewX(2deg);
+  }
+  70% {
+    transform: scale(0.98, 1.03) skewX(-1deg);
+  }
+}
+
+@keyframes core {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.88, 1.08);
+  }
+}
+
+@keyframes flare {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.3, 1.5);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes breathe-glow {
+  0%,
+  100% {
+    opacity: var(--glow);
+  }
+  50% {
+    opacity: calc(var(--glow) * 0.75);
+  }
+}
+
+@keyframes catch {
+  0% {
+    opacity: 0;
+    scale: 0.2;
+  }
+  60% {
+    opacity: 1;
+    scale: 1.35;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes warm {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ember {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    rotate: -1.2deg;
+  }
+  50% {
+    rotate: 1.2deg;
+  }
+}
+
+@keyframes swing {
+  0% {
+    rotate: 0deg;
+  }
+  18% {
+    rotate: 9deg;
+  }
+  40% {
+    rotate: -6deg;
+  }
+  62% {
+    rotate: 3.5deg;
+  }
+  82% {
+    rotate: -1.5deg;
+  }
+  100% {
+    rotate: -1.2deg;
+  }
+}
+
+@keyframes breathe-glass {
+  0%,
+  100% {
+    opacity: var(--glass);
+  }
+  50% {
+    opacity: calc(var(--glass) * 0.85);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swing,
+  .swing[data-flare],
+  .flame,
+  .flameInner,
+  .swing[data-flare] .flame,
+  .glassLight,
+  .halo,
+  .candleFlame,
+  .day[data-read] .stand::before,
+  .day[data-today]:not([data-read]) .candle::before,
+  .fill {
+    animation: none;
+  }
+  .flame,
+  .glassLight,
+  .halo {
+    transition: none;
+  }
+}

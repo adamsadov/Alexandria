@@ -17,6 +17,32 @@
   font-family: var(--ax-font-text);
 }
 
+/*
+ * The reader's banner colour is this page's accent (buttons, the ledger,
+ * links, progress). Each preset has an accent dark enough for parchment and
+ * a pale one for dark mode; green keeps the house tokens. Only the profile
+ * takes it: the site header sits outside .page.
+ */
+.page[data-accent="oxblood"] { --accent-light: #7a2e36; --accent-dark: #eab0ad; --accent-on-dark: #3a1418; }
+.page[data-accent="navy"] { --accent-light: #2b4670; --accent-dark: #aac3ea; --accent-on-dark: #14233b; }
+.page[data-accent="plum"] { --accent-light: #5e3a6b; --accent-dark: #d6b4e0; --accent-on-dark: #2d1838; }
+.page[data-accent="ink"] { --accent-light: #30353d; --accent-dark: #dcd6c8; --accent-on-dark: #1a1d22; }
+.page[data-accent="ochre"] { --accent-light: #85591a; --accent-dark: #ebc57e; --accent-on-dark: #3a2608; }
+
+.page[data-accent]:not([data-accent="forest"]) {
+  --ax-accent: var(--accent-light);
+  --ax-accent-hover: color-mix(in srgb, var(--accent-light) 82%, #000);
+  --ax-accent-ink: #f2e8d5;
+  --ax-accent-tint: color-mix(in srgb, var(--accent-light) 11%, var(--ax-paper-raised));
+}
+
+:global([data-theme="dark"]) .page[data-accent]:not([data-accent="forest"]) {
+  --ax-accent: var(--accent-dark);
+  --ax-accent-hover: color-mix(in srgb, var(--accent-dark) 84%, #fff);
+  --ax-accent-ink: var(--accent-on-dark);
+  --ax-accent-tint: color-mix(in srgb, var(--accent-dark) 14%, var(--ax-paper-raised));
+}
+
 .page ::selection {
   background: var(--ax-accent);
   color: var(--ax-accent-ink);
@@ -217,13 +243,73 @@
 
 .rest {
   grid-area: rest;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 22px clamp(24px, 4vw, 48px);
+  min-width: 0;
+  padding: 28px 0 clamp(36px, 5vw, 56px);
+  animation: rise 700ms 120ms var(--ease) both;
+}
+
+.restMain {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 22px;
   min-width: 0;
-  padding: 28px 0 clamp(36px, 5vw, 56px);
-  animation: rise 700ms 120ms var(--ease) both;
+}
+
+/* your own page: change the banner, top right of the band */
+.bannerButton {
+  position: absolute;
+  z-index: 3;
+  top: 18px;
+  right: var(--page-pad);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px 0 12px;
+  border: 1px solid rgba(242, 232, 213, 0.32);
+  border-radius: 999px;
+  background: rgba(242, 232, 213, 0.1);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: #f2e8d5;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+  animation: rise 700ms 260ms var(--ease) both;
+  transition: background 220ms var(--ease), border-color 220ms var(--ease), transform 320ms var(--spring);
+}
+
+.bannerButton:hover {
+  border-color: rgba(242, 232, 213, 0.6);
+  background: rgba(242, 232, 213, 0.2);
+  transform: translateY(-1px);
+}
+
+.bannerButton:focus-visible {
+  outline: 2px solid #e3cf9c;
+  outline-offset: 3px;
+}
+
+.page .bannerButton svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+  transition: transform 520ms var(--spring);
+}
+
+.bannerButton:hover svg {
+  transform: rotate(-24deg) scale(1.1);
+}
+
+/* the band changes colour gently when a new banner is saved */
+.band {
+  transition: background 600ms var(--ease);
 }
 
 .bio {
@@ -411,7 +497,7 @@
 }
 
 :global([data-theme="dark"]) .ledgerItem + .ledgerItem::before {
-  background: var(--ax-gold);
+  background: var(--ax-accent);
 }
 
 .ledgerItem::after {
@@ -448,7 +534,7 @@
 }
 
 :global([data-theme="dark"]) .ledgerValue {
-  color: var(--ax-gold);
+  color: var(--ax-accent);
 }
 
 .ledgerItem:hover .ledgerValue {
@@ -798,7 +884,7 @@
 }
 
 :global([data-theme="dark"]) .progressFill {
-  background: var(--ax-gold);
+  background: var(--ax-accent);
 }
 
 /* a bookmark where they've got to */
@@ -1249,9 +1335,9 @@
 }
 
 :global([data-theme="dark"]) .badge {
-  background: color-mix(in srgb, var(--ax-gold) 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ax-gold) 55%, transparent);
-  color: var(--ax-gold);
+  background: color-mix(in srgb, var(--ax-accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ax-accent) 55%, transparent);
+  color: var(--ax-accent);
 }
 
 .clubBook {
@@ -1461,7 +1547,7 @@
 }
 
 :global([data-theme="dark"]) .ringFill {
-  stroke: var(--ax-gold);
+  stroke: var(--ax-accent);
 }
 
 .goalText {
@@ -1518,7 +1604,7 @@
 }
 
 :global([data-theme="dark"]) .month[data-now] .bar {
-  background: var(--ax-gold);
+  background: var(--ax-accent);
 }
 
 .monthLabel {
@@ -1746,6 +1832,9 @@
 /* ------------------------------------------------------------ smaller screens */
 
 @media (max-width: 1020px) {
+  .rest {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1784,8 +1873,18 @@
     display: none;
   }
   .rest {
-    align-items: center;
+    justify-items: center;
     text-align: center;
+  }
+  .restMain {
+    align-items: center;
+  }
+  .bannerButton {
+    top: 12px;
+    right: 12px;
+  }
+  .bannerButton span {
+    display: none;
   }
   .actions {
     justify-content: center;
@@ -1820,6 +1919,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bandImage,
+  .bannerButton,
   .portraitCol,
   .onBand,
   .rest,

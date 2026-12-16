@@ -3,49 +3,59 @@
 /**
  * /profile/<id>: a reader's page.
  *
- *   ┌───────────── green band (library engraving) ─────────────┐
- *   │ (portrait)  A reader since March 2025 · Name             │
- *   └──────────────────────────────────────────────────────────┘
- *     (ring)      bio                       [Edit] [Shelves] [Journals]
+ *   ┌──────── band: their colour over their engraving ────── [Banner] ┐
+ *   │ (portrait)  A reader since March 2025 · Name                     │
+ *   └──────────────────────────────────────────────────────────────────┘
+ *     (ring)      bio                                   ┌ favourite ┐
+ *                 [Edit] [Shelves] [Journals]           └ bookplate ┘
  *   ── ledger: books read · shelves · journals · reviews · clubs ──
- *   ┌ reading stand ────────────────────┐  ┌ achievements ┐
- *   │ shelves (fanned stacks)           │  │ reading stats│
- *   │ reviews                           │  │ book clubs   │
- *   └───────────────────────────────────┘  └──────────────┘
+ *   ┌ reading stand ────────────────────┐  ┌ showcase     ┐
+ *   │ shelves (fanned stacks)           │  │ lantern      │
+ *   │ reviews                           │  │ reading stats│
+ *   └───────────────────────────────────┘  │ book clubs   │
+ *
+ * The banner colour is also this page's accent (data-accent on <main>).
  *   (your own page) Close your account
  *
  * Shelves and Journals open that reader's own pages (yours, or a read-only
- * view of theirs). Achievements and reading stats are placeholders until
- * their backends exist (#63, #64).
+ * view of theirs). Achievements, the streak and reading stats are
+ * placeholders until their backends exist (#63, #68, #64).
  */
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Camera, Feather, Library, Pencil, Trash2 } from "lucide-react";
+import { ArrowRight, Camera, Feather, Library, Palette, Pencil, Trash2 } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
 import { useSession } from "@/lib/session";
 import { initials } from "@/lib/portraits";
 import {
   avatarUrl,
+  bannerColor,
+  bannerEngraving,
   fetchProfile,
   fetchProfileClubs,
   fetchProfileReviews,
   journalsHref,
   memberSince,
   ProfileNotFoundError,
+  SAMPLE_MEDALS,
+  SAMPLE_SHOWCASE,
+  SAMPLE_STREAK,
   shelvesHref,
   type Profile,
   type ProfileClub,
   type ProfileReview,
 } from "@/lib/profile";
 import { CloseAccountDialog } from "./CloseAccountDialog";
+import { BannerDialog, Bookplate, PinBookDialog } from "./Customise";
+import { ReadingStreak } from "./ReadingStreak";
+import { ChooseMedalsDialog, MedalShowcase } from "./Showcase";
 import { EditProfileDialog } from "./EditProfileDialog";
 import {
   ClubList,
   CountUp,
-  Medals,
   ReadingStand,
   ReadingStats,
   ReviewList,
@@ -107,6 +117,9 @@ export function ProfilePage({ initial }: { initial: Profile }) {
   const [reviews, setReviews] = useState<ProfileReview[] | null>(null);
   const [editing, setEditing] = useState<"edit" | "setup" | null>(initial.need_setup ? "setup" : null);
   const [closing, setClosing] = useState(false);
+  const [customising, setCustomising] = useState<"banner" | "book" | "medals" | null>(null);
+  // the showcase picks only live here until #63 stores them
+  const [picks, setPicks] = useState(SAMPLE_SHOWCASE);
   const { isAuthenticated, refresh, logout } = useSession();
   const router = useRouter();
 
@@ -122,6 +135,8 @@ export function ProfilePage({ initial }: { initial: Profile }) {
   const shelves = shelvesHref(profile);
   const journals = journalsHref(profile);
   const { counts } = profile;
+  const color = bannerColor(profile.banner.color);
+  const engraving = bannerEngraving(profile.banner.engraving);
 
   const ledger = [
     { label: counts.books_read === 1 ? "book read" : "books read", value: counts.books_read, href: shelves },
@@ -132,11 +147,38 @@ export function ProfilePage({ initial }: { initial: Profile }) {
   ];
 
   return (
-    <main className={styles.page}>
-      <section className={styles.hero} aria-labelledby="profile-name">
+    <main className={styles.page} data-accent={color.id}>
+      <section
+        className={styles.hero}
+        aria-labelledby="profile-name"
+        data-banner={color.id}
+        style={{ "--ax-deep": color.deep, "--ax-deep-surface": color.surface } as React.CSSProperties}
+      >
         <div className={styles.band} aria-hidden>
-          <Image src="/landing/library-engraving.jpg" alt="" fill priority sizes="100vw" className={styles.bandImage} />
+          <Image
+            key={engraving.src}
+            src={engraving.src}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className={styles.bandImage}
+            style={{ objectPosition: engraving.position }}
+          />
         </div>
+
+        {profile.is_you && (
+          <button
+            data-action="edit"
+            type="button"
+            className={styles.bannerButton}
+            onClick={() => setCustomising("banner")}
+            aria-label="Change your banner"
+          >
+            <Palette aria-hidden />
+            <span>Banner</span>
+          </button>
+        )}
 
         <div className={styles.portraitCol}>
           <Portrait profile={profile} onChange={profile.is_you ? () => setEditing("edit") : undefined} />
@@ -150,35 +192,39 @@ export function ProfilePage({ initial }: { initial: Profile }) {
         </div>
 
         <div className={styles.rest}>
-          {profile.bio ? (
-            <p className={styles.bio}>{profile.bio}</p>
-          ) : profile.is_you ? (
-            <button type="button" className={styles.bioPrompt} onClick={() => setEditing("edit")}>
-              <Feather aria-hidden />
-              Add a few lines about yourself
-            </button>
-          ) : (
-            <p className={styles.bioQuiet}>{name} hasn&rsquo;t written a bio yet.</p>
-          )}
-
-          <div className={styles.actions}>
-            {profile.is_you && (
-              <button data-action="edit" type="button" className={styles.primary} onClick={() => setEditing("edit")}>
-                <Pencil aria-hidden />
-                <span>Edit profile</span>
+          <div className={styles.restMain}>
+            {profile.bio ? (
+              <p className={styles.bio}>{profile.bio}</p>
+            ) : profile.is_you ? (
+              <button type="button" className={styles.bioPrompt} onClick={() => setEditing("edit")}>
+                <Feather aria-hidden />
+                Add a few lines about yourself
               </button>
+            ) : (
+              <p className={styles.bioQuiet}>{name} hasn&rsquo;t written a bio yet.</p>
             )}
-            <Link href={shelves} className={styles.secondary}>
-              <Library aria-hidden />
-              <span>{profile.is_you ? "Your shelves" : "Shelves"}</span>
-              <ArrowRight aria-hidden className={styles.arrow} />
-            </Link>
-            <Link href={journals} className={styles.secondary}>
-              <Feather aria-hidden />
-              <span>{profile.is_you ? "Your journals" : "Journals"}</span>
-              <ArrowRight aria-hidden className={styles.arrow} />
-            </Link>
+
+            <div className={styles.actions}>
+              {profile.is_you && (
+                <button data-action="edit" type="button" className={styles.primary} onClick={() => setEditing("edit")}>
+                  <Pencil aria-hidden />
+                  <span>Edit profile</span>
+                </button>
+              )}
+              <Link href={shelves} className={styles.secondary}>
+                <Library aria-hidden />
+                <span>{profile.is_you ? "Your shelves" : "Shelves"}</span>
+                <ArrowRight aria-hidden className={styles.arrow} />
+              </Link>
+              <Link href={journals} className={styles.secondary}>
+                <Feather aria-hidden />
+                <span>{profile.is_you ? "Your journals" : "Journals"}</span>
+                <ArrowRight aria-hidden className={styles.arrow} />
+              </Link>
+            </div>
           </div>
+
+          <Bookplate book={profile.favorite_book} isYou={profile.is_you} name={name} onPin={() => setCustomising("book")} />
         </div>
       </section>
 
@@ -219,7 +265,12 @@ export function ProfilePage({ initial }: { initial: Profile }) {
         <aside className={styles.side}>
           <section className={`${styles.section} ${styles.card}`} aria-labelledby="medals">
             <SectionHead id="medals" kicker="The showcase" title="Achievements" />
-            <Medals />
+            <MedalShowcase medals={SAMPLE_MEDALS} picks={picks} isYou={profile.is_you} onChoose={() => setCustomising("medals")} />
+          </section>
+
+          <section className={`${styles.section} ${styles.card}`} aria-labelledby="streak">
+            <SectionHead id="streak" kicker="Keeping the lantern lit" title="Reading streak" />
+            <ReadingStreak streak={SAMPLE_STREAK} isYou={profile.is_you} name={name} />
           </section>
 
           <section className={`${styles.section} ${styles.card}`} aria-labelledby="stats">
@@ -267,6 +318,26 @@ export function ProfilePage({ initial }: { initial: Profile }) {
               // the header shows the username
               void refresh();
             }}
+          />
+          <BannerDialog
+            open={customising === "banner"}
+            banner={profile.banner}
+            name={name}
+            onClose={() => setCustomising(null)}
+            onSaved={(banner) => setProfile((p) => ({ ...p, banner }))}
+          />
+          <PinBookDialog
+            open={customising === "book"}
+            current={profile.favorite_book}
+            onClose={() => setCustomising(null)}
+            onSaved={(favorite_book) => setProfile((p) => ({ ...p, favorite_book }))}
+          />
+          <ChooseMedalsDialog
+            open={customising === "medals"}
+            medals={SAMPLE_MEDALS}
+            picks={picks}
+            onClose={() => setCustomising(null)}
+            onSaved={setPicks}
           />
           <CloseAccountDialog
             open={closing}
