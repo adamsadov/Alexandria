@@ -6,6 +6,7 @@
  */
 import { apiFetch, mediaUrl } from "./api";
 import type { components } from "./api-types";
+import { appendCrop, type CropBox } from "./pictures";
 import { SignedOutError } from "./shelves";
 
 export type ClubSummary = components["schemas"]["BookClubList"];
@@ -57,7 +58,10 @@ export async function setMembership(id: number | string, join: boolean): Promise
 export type ClubDraft = { name: string; club_desc: string; is_private: boolean; book: number | null };
 
 /** Make a club (you become its first admin), then upload its picture if there is one */
-export async function createClub(draft: ClubDraft, image: File | null): Promise<{ id: number; imageFailed: boolean }> {
+export async function createClub(
+  draft: ClubDraft,
+  image: { file: File; crop: CropBox } | null
+): Promise<{ id: number; imageFailed: boolean }> {
   const response = await apiFetch("/api/bookclubs/clubs/create/", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -72,7 +76,8 @@ export async function createClub(draft: ClubDraft, image: File | null): Promise<
   let imageFailed = false;
   if (image) {
     const form = new FormData();
-    form.append("club_image", image);
+    form.append("club_image", image.file);
+    appendCrop(form, image.crop);
     const upload = await apiFetch(`/api/bookclubs/clubs/${club.id}/update-image/`, { method: "POST", body: form }).catch(
       () => null
     );

@@ -13,6 +13,7 @@
  */
 import { apiFetch, mediaUrl } from "./api";
 import type { components } from "./api-types";
+import { appendCrop, type CropBox } from "./pictures";
 
 export type Profile = components["schemas"]["ProfilePage"];
 export type ProfileShelf = components["schemas"]["ProfileShelf"];
@@ -125,20 +126,11 @@ export const saveBanner = (banner: Banner) =>
 export const saveFavoriteBook = (bookId: string | null) =>
   update({ favoriteBook: bookId }, "Your favourite didn't save. Try again.");
 
-export const PICTURE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-export const PICTURE_MAX_BYTES = 5 * 1024 * 1024;
-
-/** Checks a picture before uploading it; returns the problem, or null if it's fine */
-export function pictureProblem(file: File): string | null {
-  if (!PICTURE_TYPES.includes(file.type)) return "Pick a JPEG, PNG, GIF or WebP image.";
-  if (file.size > PICTURE_MAX_BYTES) return "That picture is over 5 MB.";
-  if (file.size < 1024) return "That picture is too small to use.";
-  return null;
-}
-
-export async function uploadPicture(file: File): Promise<string | null> {
+/** Upload a profile picture with its crop box; the server stores it as a 512 px WebP */
+export async function uploadPicture(file: File, crop?: CropBox | null): Promise<string | null> {
   const form = new FormData();
   form.append("profilePicture", file);
+  appendCrop(form, crop);
   const response = await apiFetch("/api/auth/user/profile/update-picture/", { method: "POST", body: form });
   if (!response.ok) throw new ProfileFieldError(await message(response, "Your picture didn't upload."), "picture");
   const data = await response.json();

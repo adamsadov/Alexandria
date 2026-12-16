@@ -1,9 +1,6 @@
 """Clubs: list, detail, create, edit, delete, image, current book and reading history."""
-import os
 from datetime import date
 
-from django.conf import settings
-from django.core.files.storage import FileSystemStorage
 from django.db import transaction
 from django.db.models import Max
 from django.shortcuts import get_object_or_404
@@ -15,6 +12,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from library.images import CLUB_PICTURE, Crop, PictureProblem, save_picture
 from library.models import Book, BookClub, BookClubHistory, ClubMember
 from library.selectors import books_with_details
 
@@ -103,12 +101,24 @@ class BookClubDeleteView(generics.DestroyAPIView):
 
 
 class BookClubImageUpdateView(APIView):
-    """POST /clubs/<pk>/update-image/ with a ``club_image`` file (admins only)."""
+    """
+    POST /clubs/<pk>/update-image/ with a ``club_image`` file (admins only), up
+    to 5 MB, with an optional crop box (``crop_x``, ``crop_y``, ``crop_width``,
+    ``crop_height``). It's checked, turned upright, cropped to 16:9, shrunk to
+    1600 px wide, stripped of its metadata and stored as WebP; the old one is
+    deleted.
+    """
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser]
 
     @extend_schema(
-        request={"multipart/form-data": inline_serializer("ClubImageUpload", {"club_image": serializers.ImageField()})},
+        request={"multipart/form-data": inline_serializer("ClubImageUpload", {
+            "club_image": serializers.ImageField(),
+            "crop_x": serializers.FloatField(required=False, help_text="Crop box, in source pixels of the upright image"),
+            "crop_y": serializers.FloatField(required=False),
+            "crop_width": serializers.FloatField(required=False),
+            "crop_height": serializers.FloatField(required=False),
+        })},
         responses=inline_serializer("ClubImageUpdated", {"message": serializers.CharField(),
                                                          "club_image_url": serializers.CharField()}),
     )
@@ -122,11 +132,13 @@ class BookClubImageUpdateView(APIView):
         if "club_image" not in request.FILES:
             return Response({"error": "No image provided"}, status=status.HTTP_400_BAD_REQUEST)
 
-        club_image = request.FILES["club_image"]
-        os.makedirs(os.path.join(settings.MEDIA_ROOT, "club_images"), exist_ok=True)
-        storage = FileSystemStorage()
-        filename = storage.save(f"club_images/{club.id}_{club_image.name}", club_image)
-        club.club_image = storage.url(filename)
+        try:
+            club.club_image = save_picture(
+                request.FILES["club_image"], CLUB_PICTURE, owner_id=club.id,
+                crop=Crop.from_data(request.data), replacing=club.club_image,
+            )
+        except PictureProblem as problem:
+            return Response({"error": str(problem)}, status=status.HTTP_400_BAD_REQUEST)
         club.save(update_fields=["club_image"])
         return Response({"message": "Club image updated successfully", "club_image_url": club.club_image})
 

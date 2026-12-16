@@ -9,12 +9,14 @@
  *   [public/private padlock switch]
  *                                   [Cancel] [Start the club →]
  *
- * Saving makes the club (you become its first admin), uploads the picture,
- * then opens the club's page.
+ * Picking a picture opens the cropper in place of the form (16:9, previewed
+ * as the club's band, card and crest). Saving makes the club (you become its
+ * first admin), uploads the picture with its crop, then opens the club's page.
  */
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ImagePlus, X } from "lucide-react";
+import { ImageCropper, usePicturePick } from "@/components/ui/ImageCropper";
 import { useModalDialog } from "@/components/ui/useModalDialog";
 import { BookSearch } from "@/components/search/BookSearch";
 import { PrivacySwitch } from "@/components/shelves/ShelfFormDialog";
@@ -24,8 +26,6 @@ import form from "@/components/shelves/ShelfFormDialog.module.css";
 import styles from "./ClubFormDialog.module.css";
 
 const NAME_MAX = 100;
-export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-export const IMAGE_MAX = 5 * 1024 * 1024;
 
 export const CLUB_PRIVACY = {
   label: "Make this club invite-only",
@@ -44,15 +44,13 @@ export function ClubFormDialog({ open, onClose }: { open: boolean; onClose: () =
   const [desc, setDesc] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
   const [book, setBook] = useState<BookResult | null>(null);
-  const [image, setImage] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
-  const fileInput = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [shake, setShake] = useState(0);
   const busy = phase !== "idle";
+  const pick = usePicturePick({ onProblem: setError });
 
   const { close, dialogProps } = useModalDialog({
     open,
@@ -63,16 +61,12 @@ export function ClubFormDialog({ open, onClose }: { open: boolean; onClose: () =
       setDesc("");
       setIsPrivate(false);
       setBook(null);
-      setImage(null);
-      setPreview(null);
+      pick.reset();
       setNameError(null);
       setError(null);
       setPhase("idle");
     },
   });
-
-  // Let go of the preview's object URL when it changes or the dialog goes
-  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
 
   useEffect(() => {
     if (!shake || !panel.current) return;
@@ -89,27 +83,6 @@ export function ClubFormDialog({ open, onClose }: { open: boolean; onClose: () =
     );
   }, [shake]);
 
-  function pickImage(file: File | undefined) {
-    if (!file) return;
-    if (!IMAGE_TYPES.includes(file.type)) {
-      setError("That picture needs to be a JPEG, PNG, GIF or WebP.");
-      return;
-    }
-    if (file.size > IMAGE_MAX) {
-      setError("That picture is over 5 MB. Try a smaller one.");
-      return;
-    }
-    setError(null);
-    setImage(file);
-    setPreview(URL.createObjectURL(file));
-  }
-
-  function clearImage() {
-    setImage(null);
-    setPreview(null);
-    if (fileInput.current) fileInput.current.value = "";
-  }
-
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     const trimmed = name.trim();
@@ -123,7 +96,7 @@ export function ClubFormDialog({ open, onClose }: { open: boolean; onClose: () =
     try {
       const club = await createClub(
         { name: trimmed, club_desc: desc.trim(), is_private: isPrivate, book: book?.id ?? null },
-        image
+        pick.picked
       );
       setPhase("saved");
       window.setTimeout(() => router.push(`/club/${club.id}${club.imageFailed ? "?image=failed" : ""}`), 420);
@@ -134,7 +107,11 @@ export function ClubFormDialog({ open, onClose }: { open: boolean; onClose: () =
     }
   }
 
-  const label = { idle: "Start the club", saving: "Starting it", saved: "Started" }[phase];
+  const label = {
+    idle: "Start the club",
+    saving: "Starting it",
+    saved: "Started",
+  }[phase];
 
   return (
     <dialog
@@ -153,42 +130,62 @@ export function ClubFormDialog({ open, onClose }: { open: boolean; onClose: () =
           </button>
         </header>
 
-        <form className={form.form} onSubmit={onSubmit} noValidate>
+        <input className={styles.file} {...pick.inputProps} />
+
+        {pick.framing && (
+          <ImageCropper
+            key={pick.framing.url}
+            src={pick.framing.url}
+            kind="club"
+            name={name}
+            initialCrop={pick.initialCrop}
+            onDone={(crop, preview) => {
+              pick.done(crop, preview);
+              setError(null);
+            }}
+            onCancel={pick.cancel}
+            onChooseAnother={pick.choose}
+            className={form.form}
+          />
+        )}
+        <form
+          className={form.form}
+          onSubmit={onSubmit}
+          noValidate
+          hidden={!!pick.framing}
+          style={pick.framing ? { display: "none" } : undefined}
+        >
           <div className={styles.identity}>
             <div className={styles.crestPick}>
               <button
                 type="button"
                 className={styles.crest}
-                onClick={() => fileInput.current?.click()}
-                aria-label={image ? "Choose a different picture" : "Choose a picture for the club"}
+                onClick={pick.choose}
+                aria-label={pick.picked ? "Choose a different picture" : "Choose a picture for the club"}
                 disabled={busy}
               >
-                {preview ? (
+                {pick.picked ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={preview} alt="" />
+                  <img src={pick.picked.preview} alt="" />
                 ) : (
                   <span className={styles.monogram} aria-hidden>
                     {name.trim() ? monogram(name) : <ImagePlus />}
                   </span>
                 )}
                 <span className={styles.crestHint} aria-hidden>
-                  {image ? "Change" : "Picture"}
+                  {pick.picked ? "Change" : "Picture"}
                 </span>
               </button>
-              {image && (
-                <button type="button" className={styles.crestClear} onClick={clearImage} disabled={busy}>
-                  Remove
-                </button>
+              {pick.picked && (
+                <span className={styles.crestTools}>
+                  <button type="button" className={styles.crestClear} onClick={pick.reframe} disabled={busy}>
+                    Adjust
+                  </button>
+                  <button type="button" className={styles.crestClear} onClick={pick.clear} disabled={busy}>
+                    Remove
+                  </button>
+                </span>
               )}
-              <input
-                ref={fileInput}
-                type="file"
-                accept={IMAGE_TYPES.join(",")}
-                className={styles.file}
-                tabIndex={-1}
-                aria-hidden
-                onChange={(e) => pickImage(e.target.files?.[0])}
-              />
             </div>
 
             <div className={styles.identityFields}>

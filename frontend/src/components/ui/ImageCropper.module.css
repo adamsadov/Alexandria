@@ -1,0 +1,447 @@
+/* Framing a picture before upload (ImageCropper.tsx): the crop frame, the
+   previews, the zoom slider and the buttons. Lives inside a dialog's panel. */
+
+.cropper {
+  display: grid;
+  gap: 16px;
+  animation: cropper-in 320ms var(--ease) both;
+}
+
+.kicker {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-size: 1.15rem;
+  color: var(--ax-ink);
+}
+
+.kicker span {
+  font-family: var(--ax-font-text);
+  font-size: 0.84rem;
+  color: var(--ax-muted);
+}
+
+.layout {
+  display: grid;
+  gap: 16px;
+}
+
+.cropper[data-kind="profile"] .layout {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+/* ------------------------------------------------------------ the crop frame */
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background:
+    repeating-conic-gradient(color-mix(in srgb, var(--ax-deep) 92%, #fff) 0 25%, var(--ax-deep) 0 50%) 0 0 / 18px 18px;
+  touch-action: none;
+}
+
+.cropper[data-kind="profile"] .stage {
+  aspect-ratio: 1;
+}
+
+.cropper[data-kind="club"] .stage {
+  aspect-ratio: 16 / 10;
+}
+
+.stage .container {
+  border-radius: inherit;
+}
+
+.stage .media {
+  will-change: transform;
+}
+
+.stage .cropArea {
+  border: 2px solid color-mix(in srgb, var(--ax-gold) 85%, transparent);
+  color: rgb(10 18 14 / 0.62);
+  box-shadow: 0 0 0 9999em rgb(10 18 14 / 0.62);
+  transition: border-color 200ms var(--ease);
+}
+
+.stage .cropArea:focus-visible {
+  outline: 2px solid var(--ax-gold);
+  outline-offset: 3px;
+}
+
+.stage .cropArea::before,
+.stage .cropArea::after {
+  border-color: color-mix(in srgb, var(--ax-gold) 35%, transparent);
+}
+
+/* ------------------------------------------------------------ previews */
+
+.previews {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.previews figcaption {
+  font-size: 0.74rem;
+  color: var(--ax-muted);
+  text-align: center;
+}
+
+.avatarRow,
+.clubRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar,
+.crest {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--size, 44px);
+  height: var(--size, 44px);
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--ax-surface);
+  box-shadow:
+    0 0 0 2px var(--ax-paper-raised),
+    0 0 0 3px color-mix(in srgb, var(--ax-brass) 55%, transparent);
+}
+
+.avatar img,
+.crest img,
+.cardArt img,
+.bandArt img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.crest {
+  --size: 44px;
+}
+
+/* the club page's band: the picture fills the right and fades into the green */
+.band {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3.4 / 1;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--ax-deep);
+}
+
+.bandArt {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 80%;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 26%);
+  mask-image: linear-gradient(to right, transparent, #000 26%);
+}
+
+.bandArt img {
+  object-position: 50% 35%;
+}
+
+.bandName {
+  position: absolute;
+  left: 14px;
+  bottom: 10px;
+  max-width: 55%;
+  overflow: hidden;
+  font-family: var(--ax-font-display);
+  font-size: 1.15rem;
+  line-height: 1.1;
+  color: #f2e8d5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.45);
+}
+
+.clubRow {
+  width: 100%;
+  justify-content: center;
+  gap: 16px;
+}
+
+.card {
+  display: grid;
+  width: min(200px, 60%);
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--ax-paper-raised);
+  box-shadow: 0 0 0 1px var(--ax-line), 0 10px 20px -16px rgb(0 0 0 / 0.5);
+}
+
+.cardArt {
+  display: block;
+  aspect-ratio: 16 / 10;
+  background: var(--ax-deep);
+}
+
+.cardName {
+  padding: 6px 10px 8px;
+  overflow: hidden;
+  font-family: var(--ax-font-display);
+  font-size: 0.92rem;
+  color: var(--ax-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ zoom */
+
+.zoom {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.zoomButton {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--ax-line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ax-ink);
+  cursor: pointer;
+  transition: background 200ms var(--ease), transform 160ms var(--ease);
+}
+
+.zoomButton:hover {
+  background: var(--ax-surface);
+}
+
+.zoomButton:active {
+  transform: scale(0.92);
+}
+
+.zoomButton svg {
+  width: 16px;
+  height: 16px;
+}
+
+.slider {
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--ax-accent) var(--fill), var(--ax-track) var(--fill));
+  box-shadow: var(--ax-track-ring);
+}
+
+.slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--ax-accent) var(--fill), var(--ax-track) var(--fill));
+  box-shadow: var(--ax-track-ring);
+}
+
+.slider::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border: 2px solid var(--ax-paper-raised);
+  border-radius: 50%;
+  background: var(--ax-accent);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+  appearance: none;
+  transition: transform 160ms var(--ease);
+}
+
+.slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ax-paper-raised);
+  border-radius: 50%;
+  background: var(--ax-accent);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+}
+
+.slider:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.slider:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+
+/* ------------------------------------------------------------ actions */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.another,
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  border-radius: 11px;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 220ms var(--ease), border-color 220ms var(--ease), transform 160ms var(--ease);
+}
+
+.another:active,
+.primary:active:not(:disabled),
+.secondary:active {
+  transform: scale(0.98);
+}
+
+.another {
+  gap: 6px;
+  margin-right: auto;
+  padding: 0 8px 0 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ax-accent);
+}
+
+.another:hover {
+  border-color: var(--ax-line);
+  background: var(--ax-surface);
+}
+
+.another svg {
+  width: 18px;
+  height: 18px;
+}
+
+.secondary {
+  padding: 0 14px;
+  border: 1px solid var(--ax-line);
+  background: transparent;
+  color: var(--ax-ink);
+}
+
+.secondary:hover {
+  background: var(--ax-surface);
+}
+
+.primary {
+  gap: 10px;
+  padding: 0 9px 0 16px;
+  border: 0;
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+  box-shadow: 0 10px 22px -12px rgba(28, 42, 34, 0.6);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--ax-accent-hover);
+}
+
+.primary:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.primaryIcon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ax-accent-ink) 14%, transparent);
+}
+
+.primaryIcon svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ax-accent-ink);
+}
+
+.problem {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ax-heart) 10%, transparent);
+  color: var(--ax-ink);
+}
+
+/* ------------------------------------------------------------ phones */
+
+@media (max-width: 520px) {
+  .cropper[data-kind="profile"] .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .cropper[data-kind="profile"] .previews {
+    grid-auto-flow: column;
+    align-items: center;
+  }
+
+  .cropper[data-kind="profile"] .previews figcaption {
+    display: none;
+  }
+
+  .actions {
+    justify-content: stretch;
+  }
+
+  .another {
+    width: 100%;
+    justify-content: center;
+    margin-right: 0;
+  }
+
+  .secondary {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .primary {
+    flex: 2 1 auto;
+    justify-content: center;
+  }
+}
+
+@keyframes cropper-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cropper {
+    animation: none;
+  }
+  .another,
+  .primary,
+  .secondary,
+  .zoomButton,
+  .slider::-webkit-slider-thumb,
+  .stage .cropArea {
+    transition: none;
+  }
+}

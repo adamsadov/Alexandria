@@ -10,6 +10,9 @@ psycopg[binary]>=3.2
 # API docs: OpenAPI schema and Swagger UI at /api/docs/
 drf-spectacular>=0.28
 
+# Pictures: checking, cropping and storing uploads as WebP
+Pillow>=11.1
+
 # Auth (login, sign-up, email verification, password reset)
 django-allauth>=65.3
 
