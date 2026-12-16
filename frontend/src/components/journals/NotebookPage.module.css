@@ -271,7 +271,8 @@
 }
 
 [data-theme="dark"] .reachBar {
-  background: color-mix(in srgb, var(--ax-ink) 16%, transparent);
+  background: var(--ax-track);
+  box-shadow: var(--ax-track-ring);
 }
 
 .reachBar span {

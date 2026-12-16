@@ -127,7 +127,8 @@ export function ReadingStand({ books, isYou, name }: { books: ProfileReading[]; 
       </Empty>
     );
   }
-  const [first, ...rest] = books;
+  // the main book, then up to two beneath it (the server sends no more than three)
+  const [first, ...rest] = books.slice(0, 3);
   return (
     <div className={styles.stand}>
       <ReadingCard book={first} featured />
@@ -144,39 +145,78 @@ export function ReadingStand({ books, isYou, name }: { books: ProfileReading[]; 
   );
 }
 
+/**
+ * One book on the stand. The title link stretches over the whole card; the
+ * club link sits above it, so a club book opens either the book or its club.
+ */
 function ReadingCard({ book, featured = false }: { book: ProfileReading; featured?: boolean }) {
   const pages = book.total_pages ?? 0;
   // a club page past the edition's length still reads as the last page
   const page = Math.min(book.current_page ?? 0, pages || Infinity);
   const pct = pages && page ? Math.min(100, Math.round((page / pages) * 100)) : null;
+  const left = pct !== null ? pages - page : 0;
+  const quiet = book.club ? "Just started" : "On the Reading shelf";
+
   return (
-    <Link href={`/book/${encodeURIComponent(book.book_id)}`} className={styles.readingCard} data-featured={featured || undefined}>
+    <article className={styles.readingCard} data-featured={featured || undefined}>
+      {featured && book.cover_url && (
+        // eslint-disable-next-line @next/next/no-img-element -- covers come from many hosts
+        <img className={styles.readingWash} src={book.cover_url} alt="" aria-hidden decoding="async" />
+      )}
       <span className={styles.readingCover}>
         <BookCover src={book.cover_url} title={book.title} author={byline(book.authors)} />
       </span>
-      <span className={styles.readingText}>
-        <span className={styles.readingTitle}>{book.title}</span>
-        {book.authors.length > 0 && <span className={styles.readingAuthor}>{byline(book.authors)}</span>}
+      <div className={styles.readingText}>
+        {featured && <p className={styles.readingKicker}>Reading now</p>}
+        <h3 className={styles.readingTitle}>
+          <Link href={`/book/${encodeURIComponent(book.book_id)}`} className={styles.readingLink}>
+            {book.title}
+          </Link>
+        </h3>
+        {book.authors.length > 0 && <p className={styles.readingAuthor}>{byline(book.authors)}</p>}
+
         {pct !== null ? (
-          <span className={styles.progress}>
-            <span className={styles.progressTrack} aria-hidden>
-              <span className={styles.progressFill} style={{ "--pct": `${pct}%` } as React.CSSProperties} />
+          <div className={styles.progress}>
+            {featured && (
+              <p className={styles.readingPct}>
+                {pct}
+                <span>%</span>
+              </p>
+            )}
+            <span
+              className={styles.progressTrack}
+              role="progressbar"
+              aria-label={`${book.title}: page ${page} of ${pages}`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pct}
+              style={{ "--pct": `${pct}%` } as React.CSSProperties}
+            >
+              <span className={styles.progressFill} />
+              <span className={styles.progressMark} />
             </span>
-            <span className={styles.progressLabel}>
-              p. {page} of {pages} <span aria-hidden>·</span> {pct}%
-            </span>
-          </span>
+            <p className={styles.progressLabel}>
+              p. {page} of {pages}
+              <span aria-hidden> · </span>
+              {featured ? (left > 0 ? `${left} ${left === 1 ? "page" : "pages"} to go` : "Finished") : `${pct}%`}
+            </p>
+          </div>
         ) : (
-          featured && <span className={styles.progressLabel}>Just started</span>
+          <p className={styles.progressLabel}>{quiet}</p>
         )}
+
         {book.club && (
-          <span className={styles.readingClub}>
+          <Link href={`/club/${book.club.id}`} className={styles.readingClub}>
             <Users aria-hidden />
-            with {book.club.name}
-          </span>
+            <span>
+              {featured ? "Reading with " : "With "}
+              <strong>{book.club.name}</strong>
+            </span>
+            <ArrowRight aria-hidden className={styles.readingClubArrow} />
+          </Link>
         )}
-      </span>
-    </Link>
+      </div>
+    </article>
   );
 }
 

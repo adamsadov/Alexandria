@@ -416,6 +416,11 @@
   background: var(--ax-surface);
 }
 
+[data-theme="dark"] .timeTrack {
+  background: var(--ax-track);
+  box-shadow: var(--ax-track-ring);
+}
+
 .timeTrack span {
   display: block;
   height: 100%;

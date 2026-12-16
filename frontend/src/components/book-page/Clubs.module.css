@@ -74,7 +74,8 @@
   margin-top: 14px;
   overflow: hidden;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ax-deep-ink) 16%, transparent);
+  background: color-mix(in srgb, var(--ax-deep-ink) 22%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ax-deep-ink) 50%, transparent);
 }
 
 .track span {
