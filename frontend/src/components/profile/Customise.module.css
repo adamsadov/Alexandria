@@ -291,7 +291,7 @@
 }
 
 :global([data-theme="dark"]) .plateKicker {
-  color: var(--ax-gold);
+  color: var(--ax-accent);
 }
 
 .bookplate .plateTitle {

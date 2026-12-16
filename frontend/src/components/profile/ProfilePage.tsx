@@ -13,6 +13,8 @@
  *   │ shelves (fanned stacks)           │  │ streak (lamp)│
  *   │ reviews                           │  │ reading stats│
  *   └───────────────────────────────────┘  │ book clubs   │
+ *
+ * The banner colour is also this page's accent (data-accent on <main>).
  *   (your own page) Close your account
  *
  * Shelves and Journals open that reader's own pages (yours, or a read-only
@@ -145,7 +147,7 @@ export function ProfilePage({ initial }: { initial: Profile }) {
   ];
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-accent={color.id}>
       <section
         className={styles.hero}
         aria-labelledby="profile-name"

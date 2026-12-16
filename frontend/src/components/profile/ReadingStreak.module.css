@@ -221,7 +221,7 @@
 }
 
 :global([data-theme="dark"]) .best strong {
-  color: var(--ax-gold);
+  color: var(--ax-accent);
 }
 
 .status {
