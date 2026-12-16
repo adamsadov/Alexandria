@@ -10,7 +10,7 @@
  *                 [Edit] [Shelves] [Journals]           └ bookplate ┘
  *   ── ledger: books read · shelves · journals · reviews · clubs ──
  *   ┌ reading stand ────────────────────┐  ┌ showcase     ┐
- *   │ shelves (fanned stacks)           │  │ streak (lamp)│
+ *   │ shelves (fanned stacks)           │  │ lantern      │
  *   │ reviews                           │  │ reading stats│
  *   └───────────────────────────────────┘  │ book clubs   │
  *
@@ -269,7 +269,7 @@ export function ProfilePage({ initial }: { initial: Profile }) {
           </section>
 
           <section className={`${styles.section} ${styles.card}`} aria-labelledby="streak">
-            <SectionHead id="streak" kicker="Keeping the lamp lit" title="Reading streak" />
+            <SectionHead id="streak" kicker="Keeping the lantern lit" title="Reading streak" />
             <ReadingStreak streak={SAMPLE_STREAK} isYou={profile.is_you} name={name} />
           </section>
 
