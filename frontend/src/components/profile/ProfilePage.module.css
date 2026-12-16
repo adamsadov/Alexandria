@@ -631,7 +631,7 @@
   outline-offset: 2px;
 }
 
-/* the main book: a lectern of its own, washed in its cover's colours */
+/* the main book: a lectern of its own */
 .readingCard[data-featured] {
   overflow: hidden;
   isolation: isolate;
@@ -647,26 +647,6 @@
 .readingCard[data-featured]:hover {
   transform: none;
   box-shadow: 0 30px 56px -36px rgba(28, 42, 34, 0.7);
-}
-
-.readingWash {
-  position: absolute;
-  z-index: -1;
-  top: -40%;
-  right: -12%;
-  width: 70%;
-  height: 180%;
-  object-fit: cover;
-  filter: blur(46px) saturate(1.35);
-  opacity: 0.26;
-  -webkit-mask-image: linear-gradient(to left, #000 30%, transparent);
-  mask-image: linear-gradient(to left, #000 30%, transparent);
-  pointer-events: none;
-  animation: wash 1400ms 200ms var(--ease) both;
-}
-
-:global([data-theme="dark"]) .readingWash {
-  opacity: 0.2;
 }
 
 .readingCover {
@@ -925,12 +905,6 @@
 
 .standRest li {
   animation: rise 520ms calc(260ms + var(--i) * 60ms) var(--ease) both;
-}
-
-@keyframes wash {
-  from {
-    opacity: 0;
-  }
 }
 
 @keyframes mark {
@@ -1858,7 +1832,6 @@
   .medals li,
   .progressFill,
   .progressMark,
-  .readingWash,
   .readingKicker::before,
   .ringFill,
   .bar,

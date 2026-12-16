@@ -159,10 +159,6 @@ function ReadingCard({ book, featured = false }: { book: ProfileReading; feature
 
   return (
     <article className={styles.readingCard} data-featured={featured || undefined}>
-      {featured && book.cover_url && (
-        // eslint-disable-next-line @next/next/no-img-element -- covers come from many hosts
-        <img className={styles.readingWash} src={book.cover_url} alt="" aria-hidden decoding="async" />
-      )}
       <span className={styles.readingCover}>
         <BookCover src={book.cover_url} title={book.title} author={byline(book.authors)} />
       </span>
