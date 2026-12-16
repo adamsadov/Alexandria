@@ -22,7 +22,7 @@ from library.selectors import author_names, book_cover, book_page_count, books_w
 #: How many covers a shelf shows on the profile (as a little fanned stack)
 SHELF_COVERS = 4
 #: How many books "currently reading" shows
-READING_LIMIT = 6
+READING_LIMIT = 3  # the main book and two beneath it
 #: The longest bio we keep (the profile shows it whole under the name)
 BIO_MAX_LENGTH = 300
 #: The word a reader types to close their account

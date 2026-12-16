@@ -339,8 +339,8 @@
 }
 
 [data-theme="dark"] .bar {
-  background: color-mix(in srgb, var(--ax-ink) 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ax-ink) 8%, transparent);
+  background: var(--ax-track);
+  box-shadow: var(--ax-track-ring);
 }
 
 .bar span {

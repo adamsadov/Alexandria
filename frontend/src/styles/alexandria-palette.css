@@ -33,6 +33,10 @@
   --ax-star: #b3893a;         /* rating stars */
   --ax-heart: #9b4a3c;        /* likes */
 
+  /* Progress bars: the empty track, and a ring so it shows on any background */
+  --ax-track: var(--ax-surface);
+  --ax-track-ring: 0 0 0 0 transparent;
+
   /* Type: loaded in app/layout.tsx with next/font */
   --ax-font-display: var(--font-eb-garamond), "EB Garamond", Georgia, serif;
   --ax-font-text: var(--font-jost), "Jost", system-ui, sans-serif;
@@ -55,4 +59,7 @@
   --ax-accent-ink: #1d3a2c;
   --ax-accent-tint: #263f30;
   --ax-brass: #8c7a4d;
+  /* a lighter track with a thin bright edge, so a bar is easy to find on deep green */
+  --ax-track: #34503f;
+  --ax-track-ring: 0 0 0 1px rgba(237, 228, 207, 0.5);
 }

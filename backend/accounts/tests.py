@@ -189,6 +189,20 @@ class ProfilePageTests(TestCase):
         self.assertEqual(reading[0]["current_page"], 120)
         self.assertEqual(reading[0]["total_pages"], 300)
         self.assertEqual(reading[0]["club"]["name"], "Bath readers")
+        from library.models import BookClub
+
+        self.assertEqual(reading[0]["club"]["id"], BookClub.objects.get(name="Bath readers").id)
+
+    def test_currently_reading_shows_at_most_three(self):
+        from library.models import ShelfEdition
+
+        reading_shelf = Shelf.objects.get(user=self.reader, shelf_type="Reading")
+        for _, edition in self.books[:3]:
+            ShelfEdition.objects.create(shelf=reading_shelf, edition=edition)
+        self.api.force_authenticate(self.reader)
+        reading = self.api.get(self.url).json()["currently_reading"]
+        # newest on the shelf first; the club book and the fourth shelf book don't fit
+        self.assertEqual([b["title"] for b in reading], ["Book 3", "Book 2", "Book 1"])
 
     def test_signed_out_visitors_see_the_public_profile(self):
         data = self.api.get(self.url).json()

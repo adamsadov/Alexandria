@@ -124,6 +124,11 @@
   background: var(--ax-paper);
 }
 
+[data-theme="dark"] .bar {
+  background: var(--ax-track);
+  box-shadow: var(--ax-track-ring);
+}
+
 .bar span {
   display: block;
   height: 100%;
