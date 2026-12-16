@@ -6,12 +6,13 @@
  *   - The candle in the lantern burns brighter with the streak (a week, a
  *     month, a hundred days), and flickers; tap the lantern and it swings
  *     and the flame jumps up, throwing a few sparks out of the cap.
- *   - The last four weeks are four shelves: a book for every day you read,
- *     shelved one after another, oldest first. A missed day is a gap the next
- *     book leans into. Today's place waits, outlined, until you've read.
+ *   - The last four weeks are rows of candles under the days of the week,
+ *     each with its date: lit for a day you read (they catch one after
+ *     another, oldest first), unlit for a day missed. Today's waits with an
+ *     ember on its wick until you've read.
  *   - Under them, how far it is to the next milestone.
  *
- * The lantern and books are drawn here, in SVG and CSS. Sample data until
+ * The lantern and candles are drawn here, in SVG and CSS. Sample data until
  * the streaks backend lands (#68).
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -20,15 +21,12 @@ import { CountUp } from "./ProfileSections";
 import styles from "./ReadingStreak.module.css";
 
 const DAYS = 28;
-const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const isoDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-/** Leather bindings for the books on the shelves */
-const BINDINGS = ["#6e2a2a", "#2f4a3a", "#2b3a55", "#7a5a2a", "#4b2e4f", "#5a3d2b", "#3d4b2a"];
-
-/** A small stable hash, so each day keeps the same book between visits */
+/** A small stable hash, so each day's candle keeps its height between visits */
 function hash(text: string) {
   let h = 7;
   for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0;
@@ -64,15 +62,9 @@ export function ReadingStreak({ streak, isYou, name }: { streak: Streak; isYou: 
         read: i === DAYS - 1 ? streak.today : read.has(iso),
         today: i === DAYS - 1,
         label: d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }),
-        binding: BINDINGS[h % BINDINGS.length],
-        height: 72 + (h % 6) * 5, // % of the shelf
-        width: 30 + ((h >> 3) % 4) * 4, // % of the slot
-        lean: false,
+        date: d.getDate(),
+        height: 62 + (h % 5) * 8, // % of the candle's room: some have burned lower
       };
-    });
-    // a book with an empty place on its left (on the same shelf) leans into it
-    list.forEach((d, i) => {
-      d.lean = d.read && i % 7 !== 0 && !list[i - 1].read && !list[i - 1].today;
     });
     return list;
   }, [streak.days, streak.today]);
@@ -144,21 +136,18 @@ export function ReadingStreak({ streak, isYou, name }: { streak: Streak; isYou: 
               data-today={d.today || undefined}
               title={`${d.label}${d.read ? ": read" : ""}`}
             >
-              {(d.read || d.today) && (
-                <span
-                  className={styles.book}
-                  data-lean={d.lean || undefined}
-                  style={
-                    {
-                      "--i": i,
-                      "--binding": d.binding,
-                      "--h": `${d.height}%`,
-                      "--w": `${d.width}%`,
-                    } as React.CSSProperties
-                  }
-                  aria-hidden
-                />
-              )}
+              <span
+                className={styles.stand}
+                style={{ "--i": i, "--h": `${d.height}%` } as React.CSSProperties}
+                aria-hidden
+              >
+                <span className={styles.candle}>
+                  {d.read && <span className={styles.candleFlame} />}
+                </span>
+              </span>
+              <span className={styles.date} aria-hidden>
+                {d.today ? "Today" : d.date}
+              </span>
               <span className={styles.sr}>
                 {d.label}: {d.read ? "read" : d.today ? "not yet" : "no reading"}
               </span>

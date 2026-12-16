@@ -1,5 +1,5 @@
-/* The reading streak: a lantern, four weeks of books on shelves, and the
-   next milestone (ReadingStreak.tsx). */
+/* The reading streak: a lantern, four weeks of candles, and the next
+   milestone (ReadingStreak.tsx). */
 
 .streak {
   --flame: 1;
@@ -9,8 +9,9 @@
   --metal-edge: #4f3b1f;
   --metal-shine: #d7b77a;
   --iron: #3d3127;
-  --plank: #8b6a45;
-  --plank-edge: #5f4528;
+  --wax: #f6ecd6;
+  --wax-shade: #dccaa4;
+  --wax-out: #d3cbbb;
   --fire: #f3b54a;
   --fire-hot: #fff1c2;
   --fire-deep: #d9641f;
@@ -39,8 +40,9 @@
   --metal-edge: #5e4626;
   --metal-shine: #e6c98e;
   --iron: #6a5844;
-  --plank: #6e5236;
-  --plank-edge: #3e2d1c;
+  --wax: #f1e5c8;
+  --wax-shade: #c9b68c;
+  --wax-out: #8f8676;
 }
 
 .top {
@@ -330,7 +332,6 @@
 .calendar {
   display: grid;
   gap: 8px;
-  padding: 0 4px 5px;
 }
 
 .weekdays,
@@ -341,108 +342,163 @@
 }
 
 .weekdays span {
-  font-size: 0.66rem;
+  font-size: 0.7rem;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.02em;
   text-align: center;
-  color: var(--ax-muted);
+  color: var(--ax-ink);
+  opacity: 0.8;
 }
 
 .days {
   margin: 0;
   padding: 0;
   list-style: none;
-  column-gap: 0;
-  row-gap: 14px;
+  column-gap: 2px;
+  row-gap: 10px;
 }
 
 .day {
   position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+/* the candle's room, and the brass dish it stands in */
+.stand {
+  position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  height: 50px;
+  width: 100%;
+  height: 46px;
 }
 
-/* the shelf board, one plank per week (the slots touch, so it runs on) */
-.day::after {
+.stand::after {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -5px;
-  height: 5px;
-  background: linear-gradient(var(--plank), var(--plank-edge));
+  bottom: 0;
+  left: 50%;
+  width: min(22px, 80%);
+  height: 4px;
+  border-radius: 50%;
+  background: linear-gradient(var(--metal-shine), var(--metal));
+  box-shadow: 0 1px 0 var(--metal-edge);
+  transform: translateX(-50%);
 }
 
-.day:nth-child(7n + 1)::after {
-  left: -4px;
-  border-radius: 2px 0 0 2px;
-}
-
-.day:nth-child(7n)::after {
-  right: -4px;
-  border-radius: 0 2px 2px 0;
-}
-
-/* a book for each day read, shelved one after another, oldest first */
-.book {
+/* the candle: wax, a drip, and a wick (unlit unless read that day) */
+.candle {
   position: relative;
-  width: var(--w);
-  height: var(--h);
-  border-radius: 2px 2px 1px 1px;
-  background:
-    linear-gradient(
-      to bottom,
-      transparent 14%,
-      #d9b56e 14% 18%,
-      transparent 18% 24%,
-      #d9b56e 24% 26%,
-      transparent 26% 78%,
-      #d9b56e 78% 81%,
-      transparent 81%
-    ),
-    linear-gradient(to right, rgb(0 0 0 / 0.28), transparent 30%, rgb(255 255 255 / 0.12) 55%, rgb(0 0 0 / 0.22)),
-    var(--binding);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.25);
-  transform-origin: 0 100%;
-  animation: shelve 560ms calc(300ms + var(--i) * 34ms) var(--spring) both;
+  width: 9px;
+  height: calc(var(--h) - 12px);
+  margin-bottom: 2px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(to right, var(--wax-shade), var(--wax) 45%, var(--wax-shade));
 }
 
-/* a gap on its left: it leans into it */
-.book[data-lean] {
-  rotate: -9deg;
-}
-
-/* today's place, waiting */
-.day[data-today]:not([data-read]) .book {
-  width: 38%;
-  height: 84%;
-  background: none;
-  box-shadow: none;
-  outline: 1.5px dashed color-mix(in srgb, var(--fire-deep) 75%, transparent);
-  outline-offset: -1.5px;
-  animation: wait 1.8s ease-in-out infinite;
-}
-
-/* today's book, read: a ribbon marker and a little warmth */
-.day[data-today][data-read] .book {
-  box-shadow:
-    0 1px 0 rgb(0 0 0 / 0.25),
-    0 0 14px 1px color-mix(in srgb, var(--fire) 65%, transparent);
-}
-
-.day[data-today][data-read] .book::after {
+.candle::before {
   content: "";
   position: absolute;
   left: 50%;
-  top: 100%;
+  bottom: 100%;
+  width: 1.5px;
+  height: 5px;
+  margin-left: -0.75px;
+  border-radius: 1px;
+  background: #3a2a1a;
+}
+
+.candle::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
   width: 4px;
-  height: 9px;
-  margin-left: -2px;
-  background: var(--fire-deep);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
-  z-index: 1;
+  height: 8px;
+  border-radius: 0 3px 4px 4px;
+  background: var(--wax);
+}
+
+.day:not([data-read]) .candle {
+  background: linear-gradient(to right, var(--wax-out), color-mix(in srgb, var(--wax-out) 70%, #fff) 45%, var(--wax-out));
+  opacity: 0.6;
+}
+
+/* a lit candle warms its wax and the air around it */
+.day[data-read] .candle {
+  background: linear-gradient(to right, var(--wax-shade), color-mix(in srgb, var(--wax) 80%, var(--fire-hot)) 45%, var(--wax-shade));
+}
+
+.day[data-read] .stand::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--h, 70%) - 4px);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--fire) 32%, transparent), transparent 70%);
+  transform: translate(-50%, 50%);
+  pointer-events: none;
+  animation: warm 600ms calc(300ms + var(--i) * 34ms) var(--ease) both;
+}
+
+.day:not([data-read]) .candle::after {
+  background: color-mix(in srgb, var(--wax-out) 70%, #fff);
+}
+
+/* lit: they catch one after another, oldest first */
+.candleFlame {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  width: 8px;
+  height: 13px;
+  margin-left: -4px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 50% 72%, var(--fire-hot) 0 22%, var(--fire) 50%, var(--fire-deep));
+  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--fire) 65%, transparent);
+  transform-origin: 50% 100%;
+  animation:
+    catch 600ms calc(300ms + var(--i) * 34ms) var(--spring) both,
+    flicker 2.2s calc(900ms + var(--i) * 70ms) ease-in-out infinite;
+}
+
+/* today, not read yet: an ember on the wick */
+.day[data-today]:not([data-read]) .candle {
+  opacity: 1;
+}
+
+.day[data-today]:not([data-read]) .candle::before {
+  background: linear-gradient(to top, #3a2a1a 45%, var(--fire-deep));
+  box-shadow: 0 -2px 5px 0 color-mix(in srgb, var(--fire) 80%, transparent);
+  animation: ember 1.8s ease-in-out infinite;
+}
+
+.day[data-today][data-read] .candleFlame {
+  box-shadow: 0 0 16px 3px color-mix(in srgb, var(--fire) 75%, transparent);
+}
+
+.date {
+  font-size: 0.68rem;
+  line-height: 1;
+  color: var(--ax-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.day:not([data-read]):not([data-today]) .date {
+  opacity: 0.7;
+}
+
+.day[data-today] .date {
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fire) 22%, transparent);
+  color: var(--ax-ink);
+  font-weight: 500;
+  font-size: 0.62rem;
 }
 
 .sr {
@@ -552,28 +608,34 @@
   }
 }
 
-@keyframes shelve {
+@keyframes catch {
   0% {
     opacity: 0;
-    translate: 0 -18px;
+    scale: 0.2;
   }
-  55% {
+  60% {
     opacity: 1;
-    translate: 0 2px;
+    scale: 1.35;
   }
   100% {
     opacity: 1;
-    translate: 0 0;
+    scale: 1;
   }
 }
 
-@keyframes wait {
+@keyframes warm {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ember {
   0%,
   100% {
     opacity: 1;
   }
   50% {
-    opacity: 0.35;
+    opacity: 0.45;
   }
 }
 
@@ -632,8 +694,9 @@
   .swing[data-flare] .flame,
   .glassLight,
   .halo,
-  .book,
-  .day[data-today]:not([data-read]) .book,
+  .candleFlame,
+  .day[data-read] .stand::before,
+  .day[data-today]:not([data-read]) .candle::before,
   .fill {
     animation: none;
   }
