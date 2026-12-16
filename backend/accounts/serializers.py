@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from library.models import BannerColor, BannerEngraving
 from library.selectors import author_names, book_cover, book_page_count
 
 from .models import User, UserProfile
@@ -157,12 +158,26 @@ class ProfileReadingSerializer(serializers.Serializer):
     club = ClubRefSerializer(allow_null=True)
 
 
+class ProfileBannerSerializer(serializers.Serializer):
+    color = serializers.ChoiceField(choices=BannerColor.choices)
+    engraving = serializers.ChoiceField(choices=BannerEngraving.choices)
+
+
+class ProfileBookSerializer(serializers.Serializer):
+    book_id = serializers.CharField()
+    title = serializers.CharField()
+    authors = serializers.ListField(child=serializers.CharField())
+    cover_url = serializers.CharField(allow_null=True)
+
+
 class ProfilePageSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     username = serializers.CharField()
     profile_pic = serializers.CharField(allow_null=True)
     bio = serializers.CharField(allow_blank=True)
     date_joined = serializers.DateTimeField()
+    banner = ProfileBannerSerializer()
+    favorite_book = ProfileBookSerializer(allow_null=True, help_text="The one book pinned to their profile")
     is_you = serializers.BooleanField()
     need_setup = serializers.BooleanField(help_text="Your username is still your email: ask for one")
     counts = ProfileCountsSerializer(help_text="Counted from what you can see")

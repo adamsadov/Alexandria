@@ -235,7 +235,11 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,  # separate read and write shapes, for generated types
     "SERVE_PERMISSIONS": ["config.api_docs.DebugOrStaff"],
     "SWAGGER_UI_SETTINGS": {"persistAuthorization": True},
-    "ENUM_NAME_OVERRIDES": {"JournalColor": "library.models.JournalColor"},
+    "ENUM_NAME_OVERRIDES": {
+        "JournalColor": "library.models.JournalColor",
+        "BannerColor": "library.models.BannerColor",
+        "BannerEngraving": "library.models.BannerEngraving",
+    },
 }
 
 # ===== Authentication (django-allauth, headless) =====

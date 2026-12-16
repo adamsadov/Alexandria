@@ -217,13 +217,73 @@
 
 .rest {
   grid-area: rest;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 22px clamp(24px, 4vw, 48px);
+  min-width: 0;
+  padding: 28px 0 clamp(36px, 5vw, 56px);
+  animation: rise 700ms 120ms var(--ease) both;
+}
+
+.restMain {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 22px;
   min-width: 0;
-  padding: 28px 0 clamp(36px, 5vw, 56px);
-  animation: rise 700ms 120ms var(--ease) both;
+}
+
+/* your own page: change the banner, top right of the band */
+.bannerButton {
+  position: absolute;
+  z-index: 3;
+  top: 18px;
+  right: var(--page-pad);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px 0 12px;
+  border: 1px solid rgba(242, 232, 213, 0.32);
+  border-radius: 999px;
+  background: rgba(242, 232, 213, 0.1);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: #f2e8d5;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+  animation: rise 700ms 260ms var(--ease) both;
+  transition: background 220ms var(--ease), border-color 220ms var(--ease), transform 320ms var(--spring);
+}
+
+.bannerButton:hover {
+  border-color: rgba(242, 232, 213, 0.6);
+  background: rgba(242, 232, 213, 0.2);
+  transform: translateY(-1px);
+}
+
+.bannerButton:focus-visible {
+  outline: 2px solid #e3cf9c;
+  outline-offset: 3px;
+}
+
+.page .bannerButton svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+  transition: transform 520ms var(--spring);
+}
+
+.bannerButton:hover svg {
+  transform: rotate(-24deg) scale(1.1);
+}
+
+/* the band changes colour gently when a new banner is saved */
+.band {
+  transition: background 600ms var(--ease);
 }
 
 .bio {
@@ -1746,6 +1806,9 @@
 /* ------------------------------------------------------------ smaller screens */
 
 @media (max-width: 1020px) {
+  .rest {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1784,8 +1847,18 @@
     display: none;
   }
   .rest {
-    align-items: center;
+    justify-items: center;
     text-align: center;
+  }
+  .restMain {
+    align-items: center;
+  }
+  .bannerButton {
+    top: 12px;
+    right: 12px;
+  }
+  .bannerButton span {
+    display: none;
   }
   .actions {
     justify-content: center;
@@ -1820,6 +1893,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bandImage,
+  .bannerButton,
   .portraitCol,
   .onBand,
   .rest,

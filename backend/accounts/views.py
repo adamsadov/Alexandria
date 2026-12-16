@@ -14,7 +14,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from library.models import ClubMember
+from library.models import BannerColor, BannerEngraving, Book, ClubMember
 from library.schema import extend_serializer
 from library.selectors import book_page_count, books_with_details
 
@@ -69,7 +69,11 @@ class UserProfileView(APIView):
 
 
 class UserProfileUpdateView(APIView):
-    """POST {"displayName", "bio", "zipCode", "socialLinks"}: any subset."""
+    """
+    POST any subset of {"displayName", "bio", "zipCode", "socialLinks",
+    "bannerColor", "bannerEngraving", "favoriteBook"}. ``favoriteBook`` is a
+    book_id, or null to unpin it.
+    """
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
@@ -78,6 +82,9 @@ class UserProfileUpdateView(APIView):
             "bio": serializers.CharField(required=False, max_length=BIO_MAX_LENGTH),
             "zipCode": serializers.CharField(required=False),
             "socialLinks": serializers.CharField(required=False),
+            "bannerColor": serializers.ChoiceField(choices=BannerColor.choices, required=False),
+            "bannerEngraving": serializers.ChoiceField(choices=BannerEngraving.choices, required=False),
+            "favoriteBook": serializers.CharField(required=False, allow_null=True, help_text="A book_id, or null"),
         }),
         responses=ResultSerializer,
     )
@@ -103,6 +110,26 @@ class UserProfileUpdateView(APIView):
                                  "message": f"Keep your bio to {BIO_MAX_LENGTH} characters"},
                                 status=status.HTTP_400_BAD_REQUEST)
             profile.bio = bio
+
+        for field, attr, choices in [("bannerColor", "banner_color", BannerColor),
+                                     ("bannerEngraving", "banner_engraving", BannerEngraving)]:
+            if field in request.data:
+                value = request.data[field]
+                if value not in choices.values:
+                    return Response({"success": False, "field": field, "message": "Pick one of the presets"},
+                                    status=status.HTTP_400_BAD_REQUEST)
+                setattr(profile, attr, value)
+
+        if "favoriteBook" in request.data:
+            book_id = request.data["favoriteBook"]
+            if book_id in (None, ""):
+                profile.favorite_book = None
+            else:
+                book = Book.objects.filter(book_id=str(book_id)).first()
+                if book is None:
+                    return Response({"success": False, "field": "favoriteBook", "message": "We couldn't find that book"},
+                                    status=status.HTTP_400_BAD_REQUEST)
+                profile.favorite_book = book
 
         for field, attr in [("zipCode", "zip_code"), ("socialLinks", "social_links")]:
             if field in request.data:

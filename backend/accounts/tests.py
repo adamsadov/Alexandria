@@ -246,3 +246,56 @@ class ProfileEditAndCloseTests(TestCase):
         response = self.api.delete("/api/auth/user/delete/", {"confirm": " Farewell "}, format="json")
         self.assertEqual(response.status_code, 200)
         self.assertFalse(User.objects.filter(pk=self.reader.pk).exists())
+
+
+class ProfileCustomisationTests(TestCase):
+    """Banner presets and the pinned favourite book."""
+
+    URL = "/api/auth/user/profile/update/"
+
+    def setUp(self):
+        from rest_framework.test import APIClient
+        from library.models import Book, CoverImage, Edition
+
+        self.reader = User.objects.create_user("decorator", "decorator@example.com", "pw-123456!")
+        self.book = Book.objects.create(title="Middlemarch", book_id="OL-middlemarch")
+        edition = Edition.objects.create(book=self.book, isbn="9780000000999", kind="Paperback", page_count=880)
+        CoverImage.objects.create(edition=edition, image_url="https://covers.test/mm.jpg", is_primary=True)
+        self.api = APIClient()
+        self.api.force_authenticate(self.reader)
+
+    def page(self):
+        return self.api.get(f"/api/auth/users/{self.reader.id}/").json()
+
+    def test_new_profiles_get_the_house_banner_and_no_book(self):
+        data = self.page()
+        self.assertEqual(data["banner"], {"color": "forest", "engraving": "library"})
+        self.assertIsNone(data["favorite_book"])
+
+    def test_banner_presets_are_saved(self):
+        response = self.api.post(self.URL, {"bannerColor": "oxblood", "bannerEngraving": "pharos"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.page()["banner"], {"color": "oxblood", "engraving": "pharos"})
+
+    def test_only_presets_are_allowed(self):
+        for body in ({"bannerColor": "#ff00ff"}, {"bannerEngraving": "my-cat"}):
+            response = self.api.post(self.URL, body, format="json")
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.json()["field"], next(iter(body)))
+        self.assertEqual(self.page()["banner"], {"color": "forest", "engraving": "library"})
+
+    def test_pinning_and_unpinning_a_favourite_book(self):
+        self.assertEqual(self.api.post(self.URL, {"favoriteBook": "OL-middlemarch"}, format="json").status_code, 200)
+        self.api.force_authenticate(None)  # anyone can see it
+        self.assertEqual(self.page()["favorite_book"], {
+            "book_id": "OL-middlemarch", "title": "Middlemarch", "authors": [],
+            "cover_url": "https://covers.test/mm.jpg",
+        })
+        self.api.force_authenticate(self.reader)
+        self.assertEqual(self.api.post(self.URL, {"favoriteBook": None}, format="json").status_code, 200)
+        self.assertIsNone(self.page()["favorite_book"])
+
+    def test_an_unknown_book_is_refused(self):
+        response = self.api.post(self.URL, {"favoriteBook": "OL-nope"}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["field"], "favoriteBook")

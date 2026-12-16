@@ -16,7 +16,7 @@ from django.db.models import Count, OuterRef, Prefetch, Subquery
 
 from bookclubs.permissions import visible_clubs
 from bookclubs.queries import with_counts
-from library.models import BookClub, ClubMember, CoverImage, Journal, Review, Shelf, ShelfEdition
+from library.models import BannerColor, BannerEngraving, BookClub, ClubMember, CoverImage, Journal, Review, Shelf, ShelfEdition
 from library.selectors import author_names, book_cover, book_page_count, books_with_details
 
 #: How many covers a shelf shows on the profile (as a little fanned stack)
@@ -124,6 +124,21 @@ def currently_reading(user, viewer, shelves):
     return entries[:READING_LIMIT]
 
 
+def favorite_book(profile):
+    """The book pinned to the profile, as a small card (or None)"""
+    if not profile or not profile.favorite_book_id:
+        return None
+    book = books_with_details().filter(pk=profile.favorite_book_id).first()
+    if book is None:
+        return None
+    return {
+        "book_id": book.book_id,
+        "title": book.title,
+        "authors": author_names(book),
+        "cover_url": book_cover(book),
+    }
+
+
 def profile_page(user, viewer):
     """The profile page's data for ``user``, as ``viewer`` may see it."""
     profile = getattr(user, "related_user_profile", None)
@@ -138,6 +153,11 @@ def profile_page(user, viewer):
         "profile_pic": user.profile_pic or None,
         "bio": (profile.bio or "") if profile else "",
         "date_joined": user.date_joined,
+        "banner": {
+            "color": profile.banner_color if profile else BannerColor.FOREST,
+            "engraving": profile.banner_engraving if profile else BannerEngraving.LIBRARY,
+        },
+        "favorite_book": favorite_book(profile),
         "is_you": is_you,
         # Sign-up sets the username to the email; the page then asks for a real one.
         "need_setup": is_you and user.username == user.email,

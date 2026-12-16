@@ -7,18 +7,13 @@
  *   ShelfStacks    each shelf as a little fanned stack of its newest covers, opening the shelves page
  *   ReviewList     their reviews: cover, stars, the start of what they wrote
  *   ClubList       their clubs: crest, members, the book the club is on
- *   Medals         the achievement showcase (placeholders until #63)
  *   ReadingStats   the year's reading (placeholders until #64)
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
-  BookCheck,
   BookOpen,
-  Feather,
-  Flame,
-  Library,
   Lock,
   PenLine,
   Star,
@@ -27,9 +22,7 @@ import {
 import { BookCover } from "@/components/books/BookCover";
 import { ClubCrest } from "@/components/club/ClubCrest";
 import {
-  SAMPLE_MEDALS,
   SAMPLE_STATS,
-  type Medal,
   type ProfileClub,
   type ProfileReading,
   type ProfileReview,
@@ -364,46 +357,6 @@ export function ClubList({ clubs, isYou, name }: { clubs: ProfileClub[]; isYou: 
   );
 }
 
-/* ------------------------------------------------------------ achievements (placeholder) */
-
-const MEDAL_ICONS: Record<Medal["icon"], React.ComponentType<{ "aria-hidden"?: boolean }>> = {
-  "first-book": BookCheck,
-  "ten-books": Library,
-  reviewer: Star,
-  journal: Feather,
-  club: Users,
-  streak: Flame,
-  genres: BookOpen,
-  century: Library,
-};
-
-export function Medals() {
-  return (
-    <>
-      <ul className={styles.medals}>
-        {SAMPLE_MEDALS.map((medal, i) => {
-          const Icon = MEDAL_ICONS[medal.icon];
-          return (
-            <li key={medal.id} style={{ "--i": i } as React.CSSProperties}>
-              <div className={styles.medal} data-tier={medal.tier} data-earned={medal.earned || undefined} tabIndex={0}>
-                <span className={styles.medalDisc} aria-hidden>
-                  <Icon aria-hidden />
-                </span>
-                <span className={styles.medalName}>{medal.name}</span>
-                <span className={styles.medalHint}>{medal.earned ? "Earned" : medal.hint}</span>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <p className={styles.preview}>
-        <PenLine aria-hidden />
-        A preview: medals start counting soon.
-      </p>
-    </>
-  );
-}
-
 /* ------------------------------------------------------------ reading stats (placeholder) */
 
 const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
@@ -454,9 +407,9 @@ export function ReadingStats() {
           </dd>
         </div>
         <div>
-          <dt>Reading streak</dt>
+          <dt>Pages a day</dt>
           <dd>
-            <CountUp value={s.streakDays} /> days
+            <CountUp value={Math.round(s.pagesThisMonth / Math.max(1, new Date().getDate()))} />
           </dd>
         </div>
       </dl>

@@ -87,7 +87,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description POST {"displayName", "bio", "zipCode", "socialLinks"}: any subset. */
+        /**
+         * @description POST any subset of {"displayName", "bio", "zipCode", "socialLinks",
+         *     "bannerColor", "bannerEngraving", "favoriteBook"}. ``favoriteBook`` is a
+         *     book_id, or null to unpin it.
+         */
         post: operations["auth_user_profile_update_create"];
         delete?: never;
         options?: never;
@@ -1508,6 +1512,25 @@ export interface components {
             readonly biography: string | null;
             readonly author_image: string | null;
         };
+        /**
+         * @description * `forest` - Alexandria green
+         *     * `oxblood` - Oxblood
+         *     * `navy` - Navy
+         *     * `plum` - Plum
+         *     * `ink` - Ink
+         *     * `ochre` - Ochre
+         * @enum {string}
+         */
+        BannerColor: "forest" | "oxblood" | "navy" | "plum" | "ink" | "ochre";
+        /**
+         * @description * `library` - The Library of Alexandria
+         *     * `pharos` - The Pharos lighthouse
+         *     * `reading_room` - A reading room
+         *     * `scriptorium` - A scriptorium
+         *     * `stars` - A star chart
+         * @enum {string}
+         */
+        BannerEngraving: "library" | "pharos" | "reading_room" | "scriptorium" | "stars";
         /** @description A club's basic information; also used to create and update clubs. */
         BookClub: {
             readonly id: number;
@@ -2187,6 +2210,16 @@ export interface components {
             page_count: number | null;
             language: string | null;
         };
+        ProfileBanner: {
+            color: components["schemas"]["BannerColor"];
+            engraving: components["schemas"]["BannerEngraving"];
+        };
+        ProfileBook: {
+            book_id: string;
+            title: string;
+            authors: string[];
+            cover_url: string | null;
+        };
         ProfileCounts: {
             books_read: number;
             shelves: number;
@@ -2201,6 +2234,9 @@ export interface components {
             bio: string;
             /** Format: date-time */
             date_joined: string;
+            banner: components["schemas"]["ProfileBanner"];
+            /** @description The one book pinned to their profile */
+            favorite_book: components["schemas"]["ProfileBook"] | null;
             is_you: boolean;
             /** @description Your username is still your email: ask for one */
             need_setup: boolean;
@@ -2243,6 +2279,10 @@ export interface components {
             bio?: string;
             zipCode?: string;
             socialLinks?: string;
+            bannerColor?: components["schemas"]["BannerColor"];
+            bannerEngraving?: components["schemas"]["BannerEngraving"];
+            /** @description A book_id, or null */
+            favoriteBook?: string | null;
         };
         Reaction: {
             emoji: string;
