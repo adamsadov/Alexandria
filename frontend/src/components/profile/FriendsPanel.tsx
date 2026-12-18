@@ -19,7 +19,7 @@
  */
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowRight, Search, Users, X } from "lucide-react";
+import { ArrowRight, Search, X } from "lucide-react";
 import { ReaderAvatar } from "@/components/club/room/Social";
 import { useModalDialog } from "@/components/ui/useModalDialog";
 import { fetchFriends, knownSearch, searchReaders, SlowDownError, type ReaderCard } from "@/lib/people";
@@ -244,9 +244,9 @@ function Friends({
         <Quiet title="Your circle wouldn't load" line="We couldn't fetch your friends just now." action={{ label: "Try again", onClick: onRetry }} />
       ) : friends.length === 0 ? (
         <Quiet
-          icon
+          art={<EmptyTable />}
           title="Your circle is still empty"
-          line="Find readers by name above and visit their profiles. Friend requests are on their way."
+          line="A reading room is better with company. Find a reader by name above."
           action={{ label: "Find a reader", onClick: onFind }}
         />
       ) : (
@@ -333,21 +333,17 @@ function since(iso: string) {
 function Quiet({
   title,
   line,
-  icon,
+  art,
   action,
 }: {
   title: string;
   line: string;
-  icon?: boolean;
+  art?: React.ReactNode;
   action?: { label: string; onClick: () => void };
 }) {
   return (
     <div className={styles.quiet}>
-      {icon && (
-        <span className={styles.quietIcon} aria-hidden>
-          <Users />
-        </span>
-      )}
+      {art}
       <p className={styles.quietTitle}>{title}</p>
       <p className={styles.quietLine}>{line}</p>
       {action && (
@@ -356,6 +352,39 @@ function Quiet({
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * No friends yet: an empty reading table, two chairs pulled out, a book left
+ * open and a candle still burning, as if waiting for someone to sit down.
+ */
+function EmptyTable() {
+  const glow = `${useId()}-glow`;
+  return (
+    <svg className={styles.emptyArt} viewBox="0 0 160 104" aria-hidden>
+      <defs>
+        <radialGradient id={glow}>
+          <stop offset="0" stopColor="var(--ax-gold)" stopOpacity="0.55" />
+          <stop offset="0.45" stopColor="var(--ax-gold)" stopOpacity="0.18" />
+          <stop offset="1" stopColor="var(--ax-gold)" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle className={styles.glow} cx="104" cy="39" r="30" fill={`url(#${glow})`} />
+      <path className={styles.floor} d="M14 92 H146" />
+      {/* the table */}
+      <path className={styles.wood} d="M48 62 H112 M54 62 V92 M106 62 V92 M50 66 H110" />
+      {/* the chairs, pulled out on either side */}
+      <path className={styles.wood} d="M20 34 V92 M20 66 H38 M38 66 V92 M20 42 H26 M20 50 H26" />
+      <path className={styles.wood} d="M140 34 V92 M140 66 H122 M122 66 V92 M140 42 H134 M140 50 H134" />
+      {/* a book left open */}
+      <path className={styles.page} d="M62 61 Q68 55 76 58 Q84 55 90 61" />
+      <path className={styles.page} d="M76 58 V61" />
+      {/* the candle */}
+      <rect className={styles.candle} x="101" y="46" width="6" height="15" rx="1.5" />
+      <path className={styles.wick} d="M104 46 V43" />
+      <path className={styles.flame} d="M104 32 C100.5 37 101 41.5 104 43 C107 41.5 107.5 37 104 32 Z" />
+    </svg>
   );
 }
 

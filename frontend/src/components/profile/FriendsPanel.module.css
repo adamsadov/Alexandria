@@ -194,7 +194,8 @@
   color: var(--ax-accent);
 }
 
-.input {
+/* .drawer twice over the site's [data-theme] input rule, which paints inputs grey in dark mode */
+.drawer .input {
   flex: 1;
   min-width: 0;
   height: 50px;
@@ -207,7 +208,7 @@
   outline: none;
 }
 
-.input::placeholder {
+.drawer .input::placeholder {
   color: var(--ax-muted);
 }
 
@@ -432,25 +433,72 @@
   animation: rise 420ms var(--ease) both;
 }
 
-.quietIcon {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  margin-bottom: 14px;
-  border-radius: 50%;
-  background: var(--ax-accent-tint);
-  color: var(--ax-accent);
-  animation: pop 520ms 120ms var(--spring) both;
+/* The empty table (no friends yet): line drawing, the candle flickers */
+.emptyArt {
+  width: 210px;
+  height: auto;
+  margin-bottom: 12px;
+  overflow: visible;
+  animation: rise 600ms 80ms var(--ease) both;
 }
 
-:global([data-theme="dark"]) .quietIcon {
-  color: var(--ax-gold);
+.emptyArt path,
+.emptyArt rect {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.quietIcon svg {
-  width: 28px;
-  height: 28px;
+.floor {
+  stroke: var(--ax-line);
+  stroke-width: 1.5;
+}
+
+.wood {
+  stroke: var(--ax-accent);
+  stroke-width: 2.2;
+}
+
+.page {
+  stroke: var(--ax-muted);
+  stroke-width: 1.6;
+}
+
+.emptyArt .candle {
+  fill: var(--ax-paper-raised);
+  stroke: var(--ax-muted);
+  stroke-width: 1.4;
+}
+
+.wick {
+  stroke: var(--ax-ink);
+  stroke-width: 1.2;
+}
+
+.emptyArt .flame {
+  fill: var(--ax-gold);
+  stroke: color-mix(in srgb, var(--ax-gold) 60%, var(--ax-heart));
+  stroke-width: 0.8;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flicker 2.6s ease-in-out infinite;
+}
+
+.glow {
+  opacity: 0.8;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: glow 2.6s ease-in-out infinite;
+}
+
+/* on parchment the gold flame washes out: a warmer amber there */
+:global(:root:not([data-theme="dark"])) .emptyArt .flame {
+  fill: #e3a53e;
+  stroke: #b8702a;
+}
+
+:global([data-theme="dark"]) .wood {
+  stroke: color-mix(in srgb, var(--ax-gold) 75%, var(--ax-muted));
 }
 
 .quietTitle {
@@ -601,6 +649,34 @@
   }
 }
 
+@keyframes flicker {
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+  25% {
+    transform: scale(0.92, 1.06) rotate(-3deg);
+  }
+  50% {
+    transform: scale(1.04, 0.96) rotate(2deg);
+  }
+  75% {
+    transform: scale(0.96, 1.04) rotate(-1deg);
+  }
+}
+
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -635,7 +711,9 @@
   .section,
   .item,
   .quiet,
-  .quietIcon,
+  .emptyArt,
+  .emptyArt .flame,
+  .glow,
   .skRow,
   .skAvatar,
   .skLines span {
