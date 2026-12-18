@@ -1,0 +1,32 @@
+/* Your page in this book: the shared PageProgress card, small, under the cover */
+.card {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  margin-top: 22px;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--ax-line);
+  border-radius: 14px;
+  background: var(--ax-paper-raised);
+  box-shadow: 0 18px 40px -30px rgba(16, 28, 21, 0.45);
+  animation: rise 520ms var(--ease) both;
+}
+
+/* Phones: the cover column is centred on the green band */
+@media (max-width: 760px) {
+  .card {
+    width: min(340px, 100%);
+    margin-top: 18px;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}

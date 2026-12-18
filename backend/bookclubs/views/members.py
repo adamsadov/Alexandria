@@ -9,7 +9,7 @@ from library.models import BookClub, ClubMember
 from library.schema import MessageSerializer
 
 from ..permissions import get_visible_club, require_admin
-from ..progress import sync_reading_page
+from ..progress import clamp_page, set_reading_page, sync_reading_page
 from ..serializers import ClubMemberSerializer, MemberManageSerializer, MemberProgressSerializer
 
 
@@ -79,7 +79,9 @@ class MemberProgressView(APIView):
 class UpdateMemberProgressView(APIView):
     """
     POST /clubs/<club_id>/progress/update/ {"reading_status", "current_page"}.
-    An unknown status or a non-numeric page is ignored.
+    An unknown status or a non-numeric page is ignored. The app now uses
+    PATCH /api/progress/<book_id>/ instead; this stays for older clients and
+    saves the page in the same places.
     """
     permission_classes = [permissions.IsAuthenticated]
 
@@ -94,16 +96,20 @@ class UpdateMemberProgressView(APIView):
         if reading_status in dict(ClubMember.READING_STATUS_CHOICES):
             member.reading_status = reading_status
 
+        page_given = False
         current_page = request.data.get("current_page")
         if current_page is not None:
             try:
-                member.current_page = min(max(int(current_page), 0), 20000)
+                member.current_page = clamp_page(current_page)
+                page_given = True
             except (TypeError, ValueError):
                 pass
 
         member.save()
-        # The same page in every other club of yours reading this book
-        if club.book_id:
+        if club.book_id and page_given:
+            # Your page everywhere: your own copy and every club of yours reading this book
+            set_reading_page(request.user, club.book, member.current_page, member.reading_status)
+        elif club.book_id:
             sync_reading_page(request.user, club.book, member.current_page, member.reading_status)
         return Response(MemberProgressSerializer(member).data)
 

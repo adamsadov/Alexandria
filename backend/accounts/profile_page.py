@@ -8,15 +8,16 @@ shelves and journals, everyone else sees only the public ones (and only the
 clubs they're allowed to see, as ``memberships_for`` decides). The counts are
 counted from what the viewer can see, so a private shelf never leaks a number.
 
-Currently reading is the reader's Reading shelf, with the page they're on in
-any club reading the same book, then any club book they're reading that isn't
-on the shelf yet.
+Currently reading is the reader's Reading shelf, then any club book they're
+reading that isn't on the shelf yet, each with the page they're on (their own
+page, which every club of theirs reading the book shares).
 """
 from django.db.models import Count, OuterRef, Prefetch, Subquery
 
 from bookclubs.permissions import visible_clubs
 from bookclubs.queries import with_counts
-from library.models import BannerColor, BannerEngraving, BookClub, ClubMember, CoverImage, Journal, Review, Shelf, ShelfEdition
+from library.models import (BannerColor, BannerEngraving, BookClub, ClubMember, CoverImage, Journal, Review, Shelf,
+                            ShelfEdition, UserBook)
 from library.selectors import author_names, book_cover, book_page_count, books_with_details
 
 #: How many covers a shelf shows on the profile (as a little fanned stack)
@@ -85,14 +86,25 @@ def shelf_summaries(shelves):
     } for shelf in shelves]
 
 
-def _reading_entry(book, membership=None):
+def _reading_entry(book, membership=None, own_page=None):
+    """
+    One book on the stand. The page is the reader's own (UserBook), falling
+    back to their club page for one set before the two were kept together;
+    None when they aren't tracking the book at all.
+    """
+    if own_page:
+        page = own_page
+    elif membership:
+        page = membership.current_page or 0
+    else:
+        page = own_page
     return {
         "book_id": book.book_id,
         "title": book.title,
         "authors": author_names(book),
         "cover_url": book_cover(book),
         "total_pages": book_page_count(book),
-        "current_page": (membership.current_page or 0) if membership else None,
+        "current_page": page,
         "club": {"id": membership.club.id, "name": membership.club.name} if membership else None,
     }
 
@@ -113,14 +125,19 @@ def currently_reading(user, viewer, shelves):
     order = list(dict.fromkeys(reading_shelf_books))
     books = {book.pk: book for book in books_with_details().filter(pk__in=order)}
 
-    entries = [_reading_entry(books[pk], by_book.get(pk)) for pk in order if pk in books]
+    club_books = [m.club.book.pk for m in memberships]
+    own_pages = dict(
+        UserBook.objects.filter(user=user, book__in=order + club_books).values_list("book_id", "page_num")
+    )
+
+    entries = [_reading_entry(books[pk], by_book.get(pk), own_pages.get(pk)) for pk in order if pk in books]
     seen = set(order)
     for membership in memberships:
         book = membership.club.book
         if book.pk in seen or membership.reading_status not in ("Reading", "started"):
             continue
         seen.add(book.pk)
-        entries.append(_reading_entry(book, membership))
+        entries.append(_reading_entry(book, membership, own_pages.get(book.pk)))
     return entries[:READING_LIMIT]
 
 

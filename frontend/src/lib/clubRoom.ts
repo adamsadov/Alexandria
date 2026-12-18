@@ -152,19 +152,7 @@ export function removeMember(clubId: number, memberId: number) {
   return send<unknown>(`${B}/clubs/${clubId}/members/${memberId}/`, "DELETE", undefined, "Couldn't remove them.");
 }
 
-/**
- * Your page in the club's book. The server copies it to every club of yours
- * reading the same book (and, later, shelves will set it too).
- */
-export function updateProgress(clubId: number, currentPage: number) {
-  const reading_status = currentPage > 0 ? "Reading" : "Not Started";
-  return send<{ current_page: number; reading_status: string }>(
-    `${B}/clubs/${clubId}/progress/update/`,
-    "POST",
-    { current_page: currentPage, reading_status },
-    "Couldn't save your page."
-  );
-}
+// Your page in the club's book is saved with lib/readingPage (one endpoint for everywhere).
 
 /* ------------------------------------------------------------------ books */
 

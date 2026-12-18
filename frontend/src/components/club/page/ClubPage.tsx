@@ -34,7 +34,6 @@ import {
   Info,
   Link2,
   Lock,
-  Minus,
   MessagesSquare,
   Plus,
   ScrollText,
@@ -44,6 +43,7 @@ import {
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
 import { BookCover } from "@/components/books/BookCover";
+import { PageProgress } from "@/components/books/PageProgress";
 import { joinAuthors } from "@/lib/books";
 import { useSession } from "@/lib/session";
 import {
@@ -56,7 +56,7 @@ import {
   SignedOutError,
   type ClubDetail,
 } from "@/lib/clubs";
-import { dayLabel, updateProgress } from "@/lib/clubRoom";
+import { dayLabel } from "@/lib/clubRoom";
 import { ReportButton } from "../room/Social";
 import { ClubSettingsDialog } from "../ClubSettingsDialog";
 import { AnnouncementsTab } from "../tabs/Announcements";
@@ -65,7 +65,6 @@ import { ScheduleTab } from "../tabs/Schedule";
 import { BooksTab } from "../tabs/Books";
 import { MembersTab } from "../tabs/Members";
 import { AboutTab } from "../tabs/About";
-import { Odometer } from "../room/Odometer";
 import { ClubSkeleton } from "./ClubSkeleton";
 import styles from "./ClubPage.module.css";
 
@@ -489,13 +488,6 @@ function NowReading({
   const today = new Date().toISOString().slice(0, 10);
   const next = milestones.find((m) => m.target_date && m.target_date >= today);
   const total = book?.page_count || milestones.at(-1)?.page_end || null;
-  const saved = club.viewer_page ?? 0;
-  const [page, setPage] = useState(String(saved));
-  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [typing, setTyping] = useState(false);
-
-  useEffect(() => setPage(String(club.viewer_page ?? 0)), [club.viewer_page]);
-
   if (!book) {
     return (
       <section className={styles.lectern} data-empty aria-label="Now reading">
@@ -513,24 +505,7 @@ function NowReading({
   }
 
   const authors = book.authors?.length ? joinAuthors(book.authors) : null;
-  const value = Math.max(0, Math.min(Number(page) || 0, total ?? 20000));
-  const percent = total ? Math.min(100, Math.round((value / total) * 100)) : null;
-  const dirty = value !== saved;
   const range = schedule && `${dayLabel(schedule.start_date)} – ${dayLabel(schedule.end_date)}`;
-
-  async function save(nextPage = value) {
-    setState("saving");
-    try {
-      await updateProgress(club.id, nextPage);
-      await onSaved();
-      setState("saved");
-      window.setTimeout(() => setState((s) => (s === "saved" ? "idle" : s)), 2400);
-    } catch {
-      setState("error");
-    }
-  }
-
-  const nudge = (delta: number) => setPage(String(Math.max(0, Math.min(value + delta, total ?? 20000))));
 
   return (
     <section className={styles.lectern} aria-label="Now reading">
@@ -560,68 +535,14 @@ function NowReading({
       </div>
 
       {club.is_user_member && (
-        <form
+        <PageProgress
           className={styles.progress}
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (dirty) void save();
-          }}
-        >
-          <label className={styles.pageLabel} htmlFor="my-page">
-            I&apos;m on page
-          </label>
-          <div className={styles.pageControl}>
-            <button type="button" className={styles.step} onClick={() => nudge(-10)} aria-label="Back 10 pages">
-              <Minus aria-hidden />
-            </button>
-            {/* The counter rolls its digits; focus it to type a page */}
-            <span className={styles.pageField} data-typing={typing || undefined}>
-              <input
-                id="my-page"
-                className={styles.pageInput}
-                inputMode="numeric"
-                value={page}
-                onFocus={() => setTyping(true)}
-                onBlur={() => setTyping(false)}
-                onChange={(e) => {
-                  setPage(e.target.value.replace(/\D/g, "").slice(0, 5));
-                  if (state !== "saving") setState("idle");
-                }}
-                aria-describedby="my-page-of"
-              />
-              <Odometer value={value} className={styles.pageReels} />
-            </span>
-            <button type="button" className={styles.step} onClick={() => nudge(10)} aria-label="Forward 10 pages">
-              <Plus aria-hidden />
-            </button>
-            {total && (
-              <span className={styles.pageOf} id="my-page-of">
-                of <span className={styles.pageTotal}>{total}</span>
-              </span>
-            )}
-            <button
-              type="submit"
-              className={styles.savePage}
-              data-state={state}
-              disabled={!dirty || state === "saving"}
-              aria-live="polite"
-            >
-              {state === "saving" ? "Saving" : state === "saved" ? <><Check aria-hidden /> Saved</> : state === "error" ? "Try again" : "Save"}
-            </button>
-          </div>
-          {percent != null && (
-            <div className={styles.track} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="How far you've read">
-              <span style={{ width: `${percent}%` }} />
-            </div>
-          )}
-          <p className={styles.progressText}>
-            {state === "saved"
-              ? `Discussions up to page ${saved} are clear for you now.`
-              : value
-                ? `${percent != null ? `${percent}% of the way. ` : ""}Talk past page ${saved || 0} stays blurred.`
-                : "Set your page so the club's spoilers stay hidden."}
-          </p>
-        </form>
+          bookId={book.book_id}
+          page={club.viewer_page ?? 0}
+          total={total}
+          spoilers
+          onSaved={() => void onSaved()}
+        />
       )}
     </section>
   );

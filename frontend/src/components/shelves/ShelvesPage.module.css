@@ -594,6 +594,68 @@
   }
 }
 
+/* Your Reading shelf: the bookmark opens your page (top left, opposite the ×) */
+.mark {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--brass) 70%, transparent);
+  border-radius: 50%;
+  background: var(--nook);
+  color: var(--ax-gold);
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.6);
+  box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.6);
+  transition: opacity 200ms var(--ease), transform 320ms var(--spring), background 160ms ease-out;
+}
+
+.page .mark svg {
+  width: 13px;
+  height: 13px;
+  color: var(--ax-gold);
+  transition: transform 260ms var(--spring);
+}
+
+.slot:hover .mark,
+.slot:focus-within .mark {
+  opacity: 1;
+  transform: none;
+}
+
+.mark:hover {
+  background: color-mix(in srgb, var(--ax-gold) 22%, var(--nook));
+}
+
+.mark:hover svg {
+  transform: translateY(-1px) rotate(-8deg);
+}
+
+.mark:focus-visible {
+  outline: 2px solid var(--ax-gold);
+  outline-offset: 2px;
+}
+
+/* A press and hold opens your page, so keep the phone's own long-press menu away */
+.slot[data-pages] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (hover: none) {
+  .mark {
+    opacity: 0.85;
+    transform: scale(0.85);
+  }
+}
+
 /* Taken off: the book rises out and the gap closes */
 .slot[data-leaving] {
   pointer-events: none;

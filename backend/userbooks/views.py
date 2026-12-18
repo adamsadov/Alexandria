@@ -1,59 +1,63 @@
 """
-Your reading progress in a book (UserBook.page_num).
+Your page in a book: one endpoint for every place you can set it (the club
+page, the book page, your profile's reading stand and your shelves).
 
-    GET /api/progress/<book_id>/   {"book_id", "page_num", "total_pages", "progress_percentage", ...}
-    PUT /api/progress/<book_id>/   {"page_num": 120}
+    GET   /api/progress/<book_id>/   {"page", "total_pages", "percent", "status", "clubs", ...}
+    PATCH /api/progress/<book_id>/   {"page": 120}
 
-Reading progress inside a book club is separate: /api/bookclubs/clubs/<id>/progress/.
+Saving sets your own page (tracking the book if you weren't) and your page in
+every club of yours reading it, through bookclubs.progress.set_reading_page.
 """
-from datetime import date
-
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from library.models import Book, UserBook
+from bookclubs.progress import clamp_page, set_reading_page
+from library.models import Book, ClubMember, UserBook
 from library.selectors import book_page_count
 
-from .serializers import BookProgressSerializer, UserBookProgressSerializer
+from .serializers import ReadingPageSerializer, ReadingPageUpdateSerializer
 
 
-def progress_response(book, user_book):
-    pages = book_page_count(book)
-    page_num = user_book.page_num if user_book else 0
+def reading_page(user, book, user_book=None):
+    """Where ``user`` is in ``book``, with the clubs of theirs reading it."""
+    if user_book is None:
+        user_book = UserBook.objects.filter(user=user, book=book).first()
+    memberships = list(
+        ClubMember.objects.filter(user=user, club__book=book).select_related("club").order_by("-id")
+    )
+    page = user_book.page_num if user_book else 0
+    if not page and memberships:
+        # A page set in a club before the pages were kept together
+        page = max(m.current_page or 0 for m in memberships)
+    total = book_page_count(book)
     return {
         "book_id": book.book_id,
         "tracking": user_book is not None,
-        "page_num": page_num,
-        "read_status": user_book.read_status if user_book else None,
-        "total_pages": pages,
-        "progress_percentage": round(min(page_num / pages, 1) * 100, 1) if pages else 0,
+        "page": page,
+        "total_pages": total,
+        "percent": min(100, round(page / total * 100)) if total else None,
+        "status": user_book.read_status if user_book else None,
+        "clubs": [{"id": m.club.id, "name": m.club.name} for m in memberships],
     }
 
 
 class BookProgressView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    @extend_schema(responses=BookProgressSerializer)
+    @extend_schema(responses=ReadingPageSerializer)
     def get(self, request, book_id):
         book = get_object_or_404(Book, book_id=book_id)
-        user_book = UserBook.objects.filter(user=request.user, book=book).first()
-        return Response(progress_response(book, user_book))
+        return Response(reading_page(request.user, book))
 
-    @extend_schema(request=UserBookProgressSerializer, responses=BookProgressSerializer)
-    def put(self, request, book_id):
+    @extend_schema(request=ReadingPageUpdateSerializer, responses=ReadingPageSerializer)
+    def patch(self, request, book_id):
         book = get_object_or_404(Book, book_id=book_id)
-        serializer = UserBookProgressSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        # Saving progress starts tracking the book if you weren't already.
-        user_book, _ = UserBook.objects.get_or_create(user=request.user, book=book)
-        user_book.page_num = serializer.validated_data["page_num"]
-        if user_book.page_num > 0 and not user_book.date_started:
-            user_book.date_started = date.today()
-        if user_book.read_status in (None, "", "Want to Read") and user_book.page_num > 0:
-            user_book.read_status = "Reading"
-        user_book.save()
-        return Response(progress_response(book, user_book), status=status.HTTP_200_OK)
+        try:
+            page = clamp_page(request.data.get("page"))
+        except (TypeError, ValueError):
+            return Response({"error": "Say which page you're on, as a number."}, status=status.HTTP_400_BAD_REQUEST)
+        user_book = set_reading_page(request.user, book, page)
+        return Response(reading_page(request.user, book, user_book))

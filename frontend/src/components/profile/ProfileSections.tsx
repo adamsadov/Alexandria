@@ -16,10 +16,12 @@ import {
   BookOpen,
   Lock,
   PenLine,
+  Bookmark,
   Star,
   Users,
 } from "lucide-react";
 import { BookCover } from "@/components/books/BookCover";
+import { PageProgress } from "@/components/books/PageProgress";
 import { ClubCrest } from "@/components/club/ClubCrest";
 import {
   SAMPLE_STATS,
@@ -124,12 +126,12 @@ export function ReadingStand({ books, isYou, name }: { books: ProfileReading[]; 
   const [first, ...rest] = books.slice(0, 3);
   return (
     <div className={styles.stand}>
-      <ReadingCard book={first} featured />
+      <ReadingCard book={first} featured isYou={isYou} />
       {rest.length > 0 && (
         <ul className={styles.standRest}>
           {rest.map((book, i) => (
             <li key={book.book_id} style={{ "--i": i } as React.CSSProperties}>
-              <ReadingCard book={book} />
+              <ReadingCard book={book} isYou={isYou} />
             </li>
           ))}
         </ul>
@@ -141,11 +143,30 @@ export function ReadingStand({ books, isYou, name }: { books: ProfileReading[]; 
 /**
  * One book on the stand. The title link stretches over the whole card; the
  * club link sits above it, so a club book opens either the book or its club.
+ * On your own profile, "Update page" opens the page card (PageProgress) in
+ * place, above the link too.
  */
-function ReadingCard({ book, featured = false }: { book: ProfileReading; featured?: boolean }) {
+function ReadingCard({
+  book,
+  featured = false,
+  isYou = false,
+}: {
+  book: ProfileReading;
+  featured?: boolean;
+  isYou?: boolean;
+}) {
+  const [current, setCurrent] = useState(book.current_page);
+  const [editing, setEditing] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const finishEditing = () => {
+    setEditing(false);
+    window.requestAnimationFrame(() => opener.current?.focus());
+  };
+  useEffect(() => setCurrent(book.current_page), [book.current_page]);
+
   const pages = book.total_pages ?? 0;
-  // a club page past the edition's length still reads as the last page
-  const page = Math.min(book.current_page ?? 0, pages || Infinity);
+  // a page past this edition's length still reads as the last page
+  const page = Math.min(current ?? 0, pages || Infinity);
   const pct = pages && page ? Math.min(100, Math.round((page / pages) * 100)) : null;
   const left = pct !== null ? pages - page : 0;
   const quiet = book.club ? "Just started" : "On the Reading shelf";
@@ -164,7 +185,7 @@ function ReadingCard({ book, featured = false }: { book: ProfileReading; feature
         </h3>
         {book.authors.length > 0 && <p className={styles.readingAuthor}>{byline(book.authors)}</p>}
 
-        {pct !== null ? (
+        {editing ? null : pct !== null ? (
           <div className={styles.progress}>
             {featured && (
               <p className={styles.readingPct}>
@@ -194,6 +215,14 @@ function ReadingCard({ book, featured = false }: { book: ProfileReading; feature
           <p className={styles.progressLabel}>{quiet}</p>
         )}
 
+        {isYou && !editing && (
+          <button ref={opener} type="button" className={styles.pageOpen} onClick={() => setEditing(true)}>
+            <Bookmark aria-hidden />
+            {page ? "Update page" : "Set your page"}
+            <span className={styles.srOnly}> in {book.title}</span>
+          </button>
+        )}
+
         {book.club && (
           <Link href={`/club/${book.club.id}`} className={styles.readingClub}>
             <Users aria-hidden />
@@ -205,6 +234,23 @@ function ReadingCard({ book, featured = false }: { book: ProfileReading; feature
           </Link>
         )}
       </div>
+
+      {/* Across the whole card, so the counter has room even in the small ones */}
+      {editing && (
+        <div className={styles.pageEditor}>
+          <PageProgress
+            bookId={book.book_id}
+            page={current ?? 0}
+            total={book.total_pages}
+            compact
+            autoFocus
+            onSaved={(result) => setCurrent(result.page)}
+          />
+          <button type="button" className={styles.pageDone} onClick={finishEditing}>
+            Done
+          </button>
+        </div>
+      )}
     </article>
   );
 }
