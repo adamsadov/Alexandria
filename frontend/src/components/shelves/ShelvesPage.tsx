@@ -17,10 +17,14 @@
  * book" card opens (useBookPeek). The × on a cover takes it off the shelf (with
  * Undo); Add searches the catalogue (AddBooksDialog). An empty shelf has a
  * cobweb in its corner.
+ *
+ * On your Reading shelf a book opens your page instead (PagePopover): rest on
+ * it, press and hold it on a phone, or use the bookmark on its cover. On the
+ * last page it offers to move the book to Read.
  */
 import Image from "next/image";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Lock, Pencil, Plus, X } from "lucide-react";
+import { Bookmark, ChevronLeft, ChevronRight, Lock, Pencil, Plus, X } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
 import { BookPeek } from "@/components/books/BookPeek";
@@ -41,6 +45,7 @@ import {
   type ShelfWithBooks,
 } from "@/lib/shelves";
 import { AddBooksDialog } from "./AddBooksDialog";
+import { PagePopover, usePagePopover, type PagePopoverControls } from "./PagePopover";
 import { ShelfFormDialog } from "./ShelfFormDialog";
 import { ShelvesSkeleton } from "./ShelvesSkeleton";
 import { UndoToast, type Toast } from "./UndoToast";
@@ -168,6 +173,8 @@ export function ShelvesPage({ initial, reader }: { initial: ShelfWithBooks[]; re
   const [notice, setNotice] = useState<Toast | null>(null);
   const noticeId = useRef(0);
   const peek = useBookPeek();
+  const pages = usePagePopover();
+  const closePages = pages.close;
 
   const say = useCallback((text: React.ReactNode, undo?: () => Promise<void>) => {
     noticeId.current += 1;
@@ -184,6 +191,7 @@ export function ShelvesPage({ initial, reader }: { initial: ShelfWithBooks[]; re
     (shelf: ShelfWithBooks, book: ShelfItem) => {
       const at = shelf.books.findIndex((b) => b.key === book.key);
       peek.hide();
+      closePages();
       setLeavingBooks((keys) => [...keys, book.key]);
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       window.setTimeout(() => {
@@ -214,7 +222,28 @@ export function ShelvesPage({ initial, reader }: { initial: ShelfWithBooks[]; re
           say(err instanceof Error ? err.message : "Couldn't take that book off.");
         });
     },
-    [peek, say]
+    [peek, closePages, say]
+  );
+
+  /** Finished it: on to the Read shelf (the server takes it off Reading, and so do we) */
+  const moveToRead = useCallback(
+    async (book: ShelfItem) => {
+      const read = shelves.find((s) => s.shelf_type === "Read");
+      closePages();
+      if (!read) return;
+      try {
+        const item = await addToShelf(read.id, { edition_id: book.editionId });
+        setShelves((list) => withAdded(list, read.id, item));
+        say(
+          <>
+            Moved <em>{book.title}</em> to “{read.name}”. Well read.
+          </>
+        );
+      } catch (err) {
+        say(err instanceof Error ? err.message : "Couldn't move it to Read.");
+      }
+    },
+    [shelves, closePages, say]
   );
 
   const kept = useMemo(() => shelves.filter((s) => !isOwnShelf(s)), [shelves]);
@@ -340,6 +369,7 @@ export function ShelvesPage({ initial, reader }: { initial: ShelfWithBooks[]; re
                   shelf={shelf}
                   index={own.length + i}
                   peek={peek}
+                  pages={!readOnly && shelf.shelf_type === "Reading" ? pages : undefined}
                   onAdd={readOnly ? undefined : () => setAdding(shelf)}
                   onRemove={readOnly ? undefined : (book) => onRemove(shelf, book)}
                   leavingBooks={leavingBooks}
@@ -351,6 +381,7 @@ export function ShelvesPage({ initial, reader }: { initial: ShelfWithBooks[]; re
       </div>
 
       <BookPeek target={peek.target} id={peek.id} />
+      <PagePopover controls={pages} onFinish={moveToRead} />
       <ShelfFormDialog
         open={dialog != null}
         shelf={dialog?.mode === "edit" ? dialog.shelf : null}
@@ -379,6 +410,7 @@ function ShelfRow({
   shelf,
   index,
   peek,
+  pages,
   onEdit,
   onAdd,
   onRemove,
@@ -389,6 +421,8 @@ function ShelfRow({
   shelf: ShelfWithBooks;
   index: number;
   peek: BookPeekControls;
+  /** Your Reading shelf: books open your page instead of the peek */
+  pages?: PagePopoverControls;
   onEdit?: () => void;
   /** Left out on someone else's shelves */
   onAdd?: () => void;
@@ -456,27 +490,44 @@ function ShelfRow({
               <ShelfArrow direction={-1} visible={more.back} label={`Earlier books on ${shelf.name}`} onSlide={slide} />
               <ShelfArrow direction={1} visible={more.forward} label={`More books on ${shelf.name}`} onSlide={slide} />
               <ul className={styles.row} ref={row} aria-label={`Books on ${shelf.name}`}>
-                {shelf.books.map((book, i) => (
-                  <li
-                    key={book.key}
-                    className={styles.slot}
-                    style={{ "--i": Math.min(i, 12) } as React.CSSProperties}
-                    data-leaving={leavingBooks.includes(book.key) || undefined}
-                  >
-                    <ShelfBook book={book} peek={peek} caption={false} priority={index < 2 && i < 6} />
-                    {onRemove && (
-                      <button
-                        type="button"
-                        className={styles.remove}
-                        onClick={() => onRemove(book)}
-                        aria-label={`Take ${book.title} off ${shelf.name}`}
-                        title="Take off this shelf"
-                      >
-                        <X aria-hidden />
-                      </button>
-                    )}
-                  </li>
-                ))}
+                {shelf.books.map((book, i) => {
+                  const paged = !!pages && !!book.bookId;
+                  return (
+                    <li
+                      key={book.key}
+                      className={styles.slot}
+                      style={{ "--i": Math.min(i, 12) } as React.CSSProperties}
+                      data-leaving={leavingBooks.includes(book.key) || undefined}
+                      data-pages={paged || undefined}
+                      {...(paged ? pages.bind(book) : {})}
+                    >
+                      <ShelfBook book={book} peek={paged ? undefined : peek} caption={false} priority={index < 2 && i < 6} />
+                      {paged && (
+                        <button
+                          type="button"
+                          className={styles.mark}
+                          onClick={(e) => pages.openFrom(book, e.currentTarget)}
+                          aria-label={`Set your page in ${book.title}`}
+                          aria-haspopup="dialog"
+                          title="Your page"
+                        >
+                          <Bookmark aria-hidden />
+                        </button>
+                      )}
+                      {onRemove && (
+                        <button
+                          type="button"
+                          className={styles.remove}
+                          onClick={() => onRemove(book)}
+                          aria-label={`Take ${book.title} off ${shelf.name}`}
+                          title="Take off this shelf"
+                        >
+                          <X aria-hidden />
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </>
           ) : (

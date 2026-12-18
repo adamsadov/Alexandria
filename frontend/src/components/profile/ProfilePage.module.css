@@ -912,6 +912,99 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Your own stand: open the page card in place (above the card's stretched link) */
+.pageOpen {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--ax-accent);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.page .pageOpen svg {
+  width: 14px;
+  height: 14px;
+  color: currentColor;
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pageOpen:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pageOpen:hover svg {
+  transform: translateY(-2px) rotate(-8deg);
+}
+
+.pageOpen:focus-visible,
+.pageDone:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.pageEditor {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--ax-line);
+  border-radius: 12px;
+  background: var(--ax-paper);
+  animation: page-open 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.pageDone {
+  justify-self: end;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--ax-muted);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.pageDone:hover {
+  color: var(--ax-ink);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+@keyframes page-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pageEditor {
+    animation: none;
+  }
+}
+
 .readingClub {
   position: relative;
   z-index: 1;

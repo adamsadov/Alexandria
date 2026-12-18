@@ -10,7 +10,7 @@
  *   └──────────│────────────────────────────────────────────────┘
  *              │  rating · year · pages
  *     [cover]  │  Want to read | Reading | Read   Owned ♥ Add to shelf
- *     edition  │  (club progress)   About the book   genres
+ *     edition  │  (your page)   About the book   genres
  *   ── editions shelf (green band, looping, hover cards) ──
  *     Reviews                         │ Details · Where to buy · Clubs
  *
@@ -32,7 +32,8 @@ import { authorPhoto, isBlankPortrait } from "@/lib/portraits";
 import { ShelfActions } from "./ShelfActions";
 import { useBookShelves } from "./useBookShelves";
 import { Reviews } from "./Reviews";
-import { ClubProgress, ClubsReading } from "./Clubs";
+import { ClubsReading } from "./Clubs";
+import { YourPage } from "./YourPage";
 import styles from "./BookPage.module.css";
 
 export function BookPage({ book }: { book: BookPageData }) {
@@ -85,7 +86,7 @@ export function BookPage({ book }: { book: BookPageData }) {
           <div className={styles.rest}>
             <FactsRow book={book} />
             <ShelfActions shelves={shelves} bookTitle={book.title} cover={book.cover} />
-            {!isEdition && <ClubProgress bookId={book.bookId} />}
+            {!isEdition && <YourPage bookId={book.bookId} shelves={shelves} />}
             <About summary={book.summary} genres={book.genres} />
           </div>
         </header>

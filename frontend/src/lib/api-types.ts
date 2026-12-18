@@ -457,7 +457,9 @@ export interface paths {
         put?: never;
         /**
          * @description POST /clubs/<club_id>/progress/update/ {"reading_status", "current_page"}.
-         *     An unknown status or a non-numeric page is ignored.
+         *     An unknown status or a non-numeric page is ignored. The app now uses
+         *     PATCH /api/progress/<book_id>/ instead; this stays for older clients and
+         *     saves the page in the same places.
          */
         post: operations["bookclubs_clubs_progress_update_create"];
         delete?: never;
@@ -1120,12 +1122,12 @@ export interface paths {
             cookie?: never;
         };
         get: operations["progress_retrieve"];
-        put: operations["progress_update"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["progress_partial_update"];
         trace?: never;
     };
     "/api/reviews/": {
@@ -1673,17 +1675,6 @@ export interface components {
             readonly max_pages: number | null;
             user_status?: components["schemas"]["UserBookStatus"];
         };
-        /** @description Response of GET and PUT /api/progress/<book_id>/. */
-        BookProgress: {
-            book_id: string;
-            /** @description Whether you've added this book to your books */
-            tracking: boolean;
-            page_num: number;
-            read_status: string | null;
-            total_pages: number | null;
-            /** Format: double */
-            progress_percentage: number;
-        };
         BookReviewStats: {
             book_id: string;
             title: string;
@@ -2146,6 +2137,11 @@ export interface components {
             reading_status?: components["schemas"]["ReadingStatusEnum"];
             current_page?: number;
         };
+        /** @description Body of PATCH /api/progress/<book_id>/. */
+        PatchedReadingPageUpdateRequest: {
+            /** @description The page you're on. Kept between 0 and 20000. */
+            page?: number;
+        };
         PatchedReadingScheduleRequest: {
             book?: number | null;
             /** Format: date */
@@ -2325,6 +2321,26 @@ export interface components {
         };
         ReactionToggleRequest: {
             emoji: components["schemas"]["EmojiEnum"];
+        };
+        ReadingClub: {
+            id: number;
+            name: string;
+        };
+        /** @description Response of GET and PATCH /api/progress/<book_id>/. */
+        ReadingPage: {
+            book_id: string;
+            /** @description Whether the book is among your books yet */
+            tracking: boolean;
+            /** @description The page you're on (0 before you start) */
+            page: number;
+            /** @description The edition's length, when it's known */
+            total_pages: number | null;
+            /** @description 0 to 100, or null when the length is unknown */
+            percent: number | null;
+            /** @description Want to Read, Reading or Read, from your shelves */
+            status: string | null;
+            /** @description Your clubs reading this book right now */
+            clubs: components["schemas"]["ReadingClub"][];
         };
         ReadingSchedule: {
             readonly id: number;
@@ -2509,10 +2525,6 @@ export interface components {
          * @enum {string}
          */
         ShelfTypeEnum: "Owned" | "Read" | "Reading" | "Want to Read" | "Favorites" | "Available" | "Lent Out" | "Custom";
-        /** @description Body of PUT /api/progress/<book_id>/. */
-        UserBookProgressRequest: {
-            page_num: number;
-        };
         /** @description Added to the book and edition pages when you track the book. */
         UserBookStatus: {
             read_status: string | null;
@@ -4363,12 +4375,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BookProgress"];
+                    "application/json": components["schemas"]["ReadingPage"];
                 };
             };
         };
     };
-    progress_update: {
+    progress_partial_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -4377,11 +4389,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["UserBookProgressRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["UserBookProgressRequest"];
-                "multipart/form-data": components["schemas"]["UserBookProgressRequest"];
+                "application/json": components["schemas"]["PatchedReadingPageUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReadingPageUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedReadingPageUpdateRequest"];
             };
         };
         responses: {
@@ -4390,7 +4402,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BookProgress"];
+                    "application/json": components["schemas"]["ReadingPage"];
                 };
             };
         };
