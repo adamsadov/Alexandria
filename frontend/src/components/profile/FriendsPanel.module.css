@@ -1,0 +1,618 @@
+/*
+ * The Friends panel: a native <dialog> pinned to the right edge, sliding in.
+ * The dimmed page behind it is a plain colour (no blur), so it stays smooth
+ * without graphics acceleration (#72).
+ */
+.drawer {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(440px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-left: 1px solid var(--ax-line);
+  background: var(--ax-paper);
+  color: var(--ax-ink);
+  box-shadow: -40px 0 80px -40px rgba(10, 20, 14, 0.55);
+}
+
+.drawer[open] {
+  animation: slide-in 520ms var(--ease) both;
+}
+
+.drawer[data-closing] {
+  animation: slide-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.drawer::backdrop {
+  background: rgba(10, 18, 14, 0.5);
+  animation: dim-in 320ms ease-out both;
+}
+
+.drawer[data-closing]::backdrop {
+  animation: dim-out 180ms ease-in both;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ---------------------------------------------------------------- head */
+
+/* The band: green over the library engraving, like the profile's banner */
+.head {
+  position: relative;
+  flex: none;
+  padding: 30px 24px 46px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--ax-deep) 72%, transparent), var(--ax-deep) 92%),
+    url("/landing/library-engraving.jpg") 50% 40% / cover;
+  color: var(--ax-deep-ink);
+}
+
+.kicker {
+  margin: 0 0 4px;
+  color: var(--ax-gold);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  animation: rise 520ms 80ms var(--ease) both;
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  color: var(--ax-deep-ink); /* headings are ink by default; this one sits on the band */
+  font-family: var(--ax-font-display);
+  font-size: 2.1rem;
+  font-weight: 400;
+  line-height: 1.1;
+  animation: rise 520ms 130ms var(--ease) both;
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ax-gold) 22%, transparent);
+  color: var(--ax-gold);
+  font-family: var(--ax-font-text);
+  font-size: 0.85rem;
+  font-weight: 500;
+  animation: pop 420ms 300ms var(--spring) both;
+}
+
+.close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid color-mix(in srgb, var(--ax-deep-ink) 35%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ax-deep) 85%, transparent);
+  color: var(--ax-deep-ink);
+  cursor: pointer;
+  transition:
+    background 200ms var(--ease),
+    transform 320ms var(--spring);
+}
+
+.close:hover {
+  background: var(--ax-deep-surface);
+  transform: rotate(90deg);
+}
+
+.close svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ------------------------------------------------------------- search */
+
+/* The search field sits on the band's lower edge */
+.searchBar {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin: -24px 18px 0;
+  border: 1px solid var(--ax-line);
+  border-radius: 14px;
+  background: var(--ax-paper-raised);
+  box-shadow: 0 16px 32px -22px rgba(10, 20, 14, 0.6);
+  transition:
+    border-color 200ms var(--ease),
+    box-shadow 260ms var(--ease);
+  animation: rise 560ms 160ms var(--ease) both;
+}
+
+.searchBar:focus-within {
+  border-color: var(--ax-accent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--ax-accent) 22%, transparent),
+    0 16px 32px -22px rgba(10, 20, 14, 0.6);
+}
+
+.searchIcon,
+.spinner {
+  position: absolute;
+  left: 16px;
+  width: 18px;
+  height: 18px;
+  color: var(--ax-muted);
+  pointer-events: none;
+  transition:
+    opacity 160ms ease,
+    transform 260ms var(--spring);
+}
+
+.spinner {
+  border: 2px solid color-mix(in srgb, var(--ax-accent) 25%, transparent);
+  border-top-color: var(--ax-accent);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.searchBar[data-busy] .searchIcon {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.searchBar[data-busy] .spinner {
+  opacity: 1;
+  transform: none;
+  animation: spin 700ms linear infinite;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 8px 0 46px;
+  border: 0;
+  background: none;
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 1rem;
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--ax-muted);
+}
+
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-right: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ax-surface);
+  color: var(--ax-muted);
+  cursor: pointer;
+  animation: pop 260ms var(--spring) both;
+}
+
+.clear:hover {
+  color: var(--ax-ink);
+}
+
+.clear svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* --------------------------------------------------------------- body */
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 18px 10px 28px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.section {
+  animation: fade 260ms ease-out both;
+}
+
+.sectionHead {
+  margin: 0 14px 8px;
+  min-height: 1.2em;
+  color: var(--ax-muted);
+  font-size: 0.8rem;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 200ms ease;
+}
+
+/* last results stay put (dimmed) while the next ones load */
+.list[data-stale] {
+  opacity: 0.55;
+}
+
+.item {
+  min-width: 0;
+  animation: row-in 460ms calc(var(--i) * 40ms) var(--ease) both;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+  transition: background 200ms var(--ease);
+}
+
+.row:hover,
+.row:focus-visible {
+  background: color-mix(in srgb, var(--ax-accent) 8%, transparent);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: -2px;
+}
+
+.avatar {
+  display: inline-flex;
+  flex: none;
+  border-radius: 50%;
+  transition: transform 360ms var(--spring);
+}
+
+.row:hover .avatar,
+.row:focus-visible .avatar {
+  transform: scale(1.07) rotate(-3deg);
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-family: var(--ax-font-display);
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.nameText {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mark {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ax-gold) 38%, transparent);
+  color: inherit;
+}
+
+.badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ax-accent-tint);
+  color: var(--ax-accent);
+  font-family: var(--ax-font-text);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+:global([data-theme="dark"]) .badge {
+  color: var(--ax-gold);
+}
+
+.meta {
+  color: var(--ax-muted);
+  font-size: 0.8rem;
+}
+
+.bio {
+  overflow: hidden;
+  color: var(--ax-ink);
+  font-size: 0.85rem;
+  opacity: 0.8;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.go {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ax-accent);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity 200ms var(--ease),
+    transform 320ms var(--ease);
+}
+
+.row:hover .go,
+.row:focus-visible .go {
+  opacity: 1;
+  transform: none;
+}
+
+/* ------------------------------------------------------------- quiet */
+
+.quiet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36px 28px;
+  text-align: center;
+  animation: rise 420ms var(--ease) both;
+}
+
+.quietIcon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: var(--ax-accent-tint);
+  color: var(--ax-accent);
+  animation: pop 520ms 120ms var(--spring) both;
+}
+
+:global([data-theme="dark"]) .quietIcon {
+  color: var(--ax-gold);
+}
+
+.quietIcon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.quietTitle {
+  margin: 0 0 6px;
+  font-family: var(--ax-font-display);
+  font-size: 1.3rem;
+  line-height: 1.25;
+}
+
+.quietLine {
+  max-width: 30ch;
+  margin: 0;
+  color: var(--ax-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.quietAction {
+  margin-top: 16px;
+  padding: 9px 18px;
+  border: 1px solid var(--ax-line);
+  border-radius: 999px;
+  background: var(--ax-paper-raised);
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 200ms var(--ease),
+    transform 320ms var(--spring);
+}
+
+.quietAction:hover {
+  border-color: var(--ax-accent);
+  transform: translateY(-2px);
+}
+
+.close:focus-visible,
+.clear:focus-visible,
+.quietAction:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------- skeleton */
+
+.skRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  animation: fade 300ms calc(var(--i) * 60ms) ease-out both;
+}
+
+.skAvatar,
+.skLines span {
+  background: linear-gradient(90deg, var(--ax-track) 25%, var(--ax-surface) 50%, var(--ax-track) 75%) 0 0 / 300% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skAvatar {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+
+.skLines {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+}
+
+.skLines span {
+  height: 12px;
+  border-radius: 6px;
+}
+
+.skLines span:first-child {
+  width: 45%;
+  height: 15px;
+}
+
+.skLines span:last-child {
+  width: 70%;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ motion */
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes slide-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes dim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dim-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .drawer {
+    border-left: 0;
+  }
+  .head {
+    padding: 22px 20px 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer[open],
+  .drawer[data-closing],
+  .kicker,
+  .title,
+  .count,
+  .searchBar,
+  .clear,
+  .section,
+  .item,
+  .quiet,
+  .quietIcon,
+  .skRow,
+  .skAvatar,
+  .skLines span {
+    animation: none;
+  }
+  .drawer[open]::backdrop {
+    animation: none;
+  }
+  .searchBar[data-busy] .spinner {
+    animation-duration: 1.6s;
+  }
+  .avatar,
+  .go,
+  .close {
+    transition: none;
+  }
+}

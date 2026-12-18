@@ -36,4 +36,10 @@ export const voice = {
     "Not a scroll on the shelves",
     "The scholars came back empty-handed",
   ],
+  /** When a search for a reader finds no one */
+  readersEmpty: [
+    "No one by that name has signed the register",
+    "The reading room has no one by that name",
+    "Not a reader by that name in the stacks",
+  ],
 } as const;
