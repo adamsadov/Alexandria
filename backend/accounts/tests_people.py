@@ -62,8 +62,8 @@ class ReaderSearchTests(TestCase):
         self.assertEqual(sorted(self.names("hy")), ["hypatia_reads", "hyperion"])
         self.assertEqual(self.names("ho"), ["homer"])
 
-    def test_a_word_in_the_bio(self):
-        self.assertEqual(self.names("geometry"), ["hypatia_reads"])
+    def test_the_bio_is_not_searched(self):
+        self.assertEqual(self.names("geometry"), [])
 
     def test_blank_query_finds_nobody(self):
         self.assertEqual(self.search("   "), [])

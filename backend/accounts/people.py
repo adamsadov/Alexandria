@@ -1,7 +1,7 @@
 """
 Finding other readers, and your friends.
 
-    GET /api/auth/users/search/?q=hypatia   readers by name (or a word in their bio)
+    GET /api/auth/users/search/?q=hypatia   readers by username
     GET /api/auth/friends/                  your friends
 
 Both answer with the same small "reader card": name, picture, a short bio,
@@ -13,12 +13,10 @@ the username to the email until the reader chooses one, so any username that
 looks like an email is left out, and emails are never searched or returned.
 You never find yourself.
 
-How a reader matches the query q (each its own lookup, combined with UNION,
-like bookclubs/search.py does clubs):
-  * their username is word-similar to q (GIN trigram index
-    user_username_trgm), so "hypatia" finds hypatia_reads and "hypatai"
-    still finds Hypatia;
-  * their bio contains q (a plain scan of the small profiles table).
+How a reader matches the query q: their username is word-similar to q (GIN
+trigram index user_username_trgm, like bookclubs/search.py does clubs), so
+"hypatia" finds hypatia_reads and "hypatai" still finds Hypatia. Bios aren't
+searched: a name is what you look someone up by.
 Queries under 3 characters can't form trigrams: they match a username prefix.
 
 Ranking: exact username, then usernames starting with q, then the best
@@ -114,12 +112,10 @@ def clean_query(query):
 
 
 def matching_reader_ids(query):
-    """Ids of readers whose username (or bio) matches ``query``; see the module docstring."""
+    """Ids of readers whose username matches ``query``; see the module docstring."""
     if len(query) < MIN_TRIGRAM_LENGTH:
         return User.objects.filter(username__istartswith=query).values("id")
-    by_name = User.objects.filter(username__trigram_word_similar=query).values("id")
-    by_bio = UserProfile.objects.filter(bio__icontains=query).values("user_id")
-    return by_name.union(by_bio)
+    return User.objects.filter(username__trigram_word_similar=query).values("id")
 
 
 def search_readers(viewer, query, limit=DEFAULT_LIMIT):

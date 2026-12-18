@@ -145,19 +145,21 @@ export function FriendsPanel({ open, onClose }: { open: boolean; onClose: () => 
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={fromInput}
           />
-          {query && (
-            <button
-              type="button"
-              className={styles.clear}
-              onClick={() => {
-                setQuery("");
-                inputRef.current?.focus();
-              }}
-              aria-label="Clear the search"
-            >
-              <X aria-hidden />
-            </button>
-          )}
+          {/* always rendered so it can spin in and out; hidden from keyboards when empty */}
+          <button
+            type="button"
+            className={styles.clear}
+            data-shown={query ? true : undefined}
+            tabIndex={query ? undefined : -1}
+            aria-hidden={query ? undefined : true}
+            onClick={() => {
+              setQuery("");
+              inputRef.current?.focus();
+            }}
+            aria-label="Clear the search"
+          >
+            <X aria-hidden />
+          </button>
         </div>
 
         <div className={styles.body} ref={listRef} onKeyDown={fromList}>
