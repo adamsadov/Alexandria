@@ -1,10 +1,8 @@
-/* Your page in this book: the shared PageProgress card on a raised sheet */
+/* Your page in this book: the shared PageProgress card, small, under the cover */
 .card {
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  display: grid;
-  gap: 12px;
-  max-width: 520px;
-  padding: 18px 20px 16px;
+  margin-top: 22px;
+  padding: 14px 14px 12px;
   border: 1px solid var(--ax-line);
   border-radius: 14px;
   background: var(--ax-paper-raised);
@@ -12,12 +10,12 @@
   animation: rise 520ms var(--ease) both;
 }
 
-.card .title {
-  margin: 0;
-  font-family: var(--ax-font-display);
-  font-weight: 400;
-  font-size: 1.3rem;
-  line-height: 1.2;
+/* Phones: the cover column is centred on the green band */
+@media (max-width: 760px) {
+  .card {
+    width: min(340px, 100%);
+    margin-top: 18px;
+  }
 }
 
 @keyframes rise {

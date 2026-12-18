@@ -10,7 +10,8 @@
  *   └──────────│────────────────────────────────────────────────┘
  *              │  rating · year · pages
  *     [cover]  │  Want to read | Reading | Read   Owned ♥ Add to shelf
- *     edition  │  (your page)   About the book   genres
+ *     edition  │  About the book   genres
+ *   (your page)│
  *   ── editions shelf (green band, looping, hover cards) ──
  *     Reviews                         │ Details · Where to buy · Clubs
  *
@@ -61,6 +62,7 @@ export function BookPage({ book }: { book: BookPageData }) {
             </div>
             <EditionCaption book={book} />
             {isEdition && <BackToBook book={book} />}
+            {!isEdition && <YourPage bookId={book.bookId} shelves={shelves} />}
           </div>
 
           <div className={styles.onBand}>
@@ -86,7 +88,6 @@ export function BookPage({ book }: { book: BookPageData }) {
           <div className={styles.rest}>
             <FactsRow book={book} />
             <ShelfActions shelves={shelves} bookTitle={book.title} cover={book.cover} />
-            {!isEdition && <YourPage bookId={book.bookId} shelves={shelves} />}
             <About summary={book.summary} genres={book.genres} />
           </div>
         </header>

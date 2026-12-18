@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * Your page in this book, on the book page (not on edition pages). Shown when
- * the book is on your Reading shelf or a club of yours is reading it: the same
- * card as the club page's, mentioning the club only if you're reading it in
- * one. On the last page it offers to move the book to your Read shelf.
+ * Your page in this book, under the cover on the book page (not on edition
+ * pages). Shown when the book is on your Reading shelf or a club of yours is
+ * reading it: the same card as the club page's, a little smaller, mentioning
+ * the club only if you're reading it in one. On the last page it offers to
+ * move the book to your Read shelf.
  *
  *   GET / PATCH /api/progress/<book_id>/
  */
@@ -32,11 +33,9 @@ export function YourPage({ bookId, shelves }: { bookId: string; shelves: BookShe
   if (!reading || (!onShelf && reading.clubs.length === 0)) return null;
 
   return (
-    <section className={styles.card} aria-labelledby="your-page-heading">
-      <h2 id="your-page-heading" className={styles.title}>
-        Where you are
-      </h2>
+    <section className={styles.card} aria-label="Your page">
       <PageProgress
+        compact
         bookId={bookId}
         page={reading.page}
         total={reading.total_pages}

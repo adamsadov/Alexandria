@@ -289,7 +289,6 @@ function Popover({
       {sheet && <span className={styles.handle} aria-hidden />}
       <div className={styles.head}>
         <div className={styles.headText}>
-          <p className={styles.kicker}>Your page</p>
           <p className={styles.title}>{book.title}</p>
           {book.author && <p className={styles.author}>{book.author}</p>}
         </div>

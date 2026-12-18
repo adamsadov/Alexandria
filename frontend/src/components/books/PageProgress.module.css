@@ -1,10 +1,61 @@
-/* Your page: − [120] + of 412 [Save], the bar, a line underneath */
+/* Your page: the label (and whether it saved), − [120] + of 412, the bar, a line underneath */
 .progress {
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   display: grid;
   gap: 8px;
   min-width: 0;
+}
+
+/* "I'm on page" on the left, the save status on the right */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 20px;
+}
+
+.status {
+  display: inline-flex;
+  font-size: 0.8rem;
+}
+
+.saving {
+  color: var(--ax-muted);
+  animation: breathe 1s ease-in-out infinite alternate;
+}
+
+/* Pops in, stays a moment, and fades (it's gone from the page after 2.4 s) */
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ax-accent);
+  font-weight: 500;
+  animation: saved 2400ms var(--ease) both;
+}
+
+:global([data-theme="dark"]) .saved {
+  color: var(--ax-gold);
+}
+
+.saved svg {
+  width: 14px;
+  height: 14px;
+  animation: tick 420ms var(--spring) both;
+}
+
+.retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ax-heart);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .label {
@@ -129,47 +180,8 @@
   color: var(--ax-ink);
 }
 
-.save {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  margin-left: auto;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--ax-accent);
-  color: var(--ax-accent-ink);
-  font: inherit;
-  font-size: 0.88rem;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 200ms ease, opacity 200ms ease, transform 200ms var(--spring);
-}
-
-.save:disabled {
-  cursor: default;
-  opacity: 0.45;
-}
-
-.save[data-state="saving"] {
-  opacity: 0.7;
-}
-
-.save[data-state="saved"] {
-  opacity: 1;
-  animation: pop 420ms var(--spring) both;
-}
-
-.save svg {
-  width: 15px;
-  height: 15px;
-}
-
-.save:focus-visible,
 .step:focus-visible,
+.retry:focus-visible,
 .finish:focus-visible,
 .club:focus-visible {
   outline: 2px solid var(--ax-accent);
@@ -308,12 +320,30 @@
   font-size: 0.8rem;
 }
 
-@keyframes pop {
+@keyframes saved {
   0% {
-    transform: scale(0.6);
+    opacity: 0;
+    transform: translateY(4px);
   }
-  60% {
-    transform: scale(1.12);
+  12%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes tick {
+  from {
+    transform: scale(0.4) rotate(-20deg);
+  }
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.45;
   }
 }
 
@@ -330,11 +360,26 @@
   }
 }
 
+@keyframes fade-out {
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .save[data-state="saved"],
   .track span,
-  .finish {
+  .finish,
+  .saving,
+  .saved svg {
     animation: none;
+  }
+
+  /* still goes away, just without moving */
+  .saved {
+    animation-name: fade-out;
   }
 
   .track span,

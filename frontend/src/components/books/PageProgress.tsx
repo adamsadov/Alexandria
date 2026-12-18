@@ -5,15 +5,16 @@
  * be set: the club page, the book page, the profile's reading stand and the
  * shelves' popover.
  *
- *   I'M ON PAGE
- *   (−) [ 1 2 0 ] (+)  of 412            [Save]
+ *   I'M ON PAGE                    ✓ Saved
+ *   (−) [ 1 2 0 ] (+)  of 412
  *   ████████████░░░░░░░░░░░░░░░░░░░░
  *   29% of the way · 292 pages to go
  *   (Reading with The Night Owls →)
  *
- * The counter rolls like an odometer; focus it to type. It saves by itself a
- * moment after you stop changing it, and straight away on Enter, Save or
- * leaving the field. Clubs are only mentioned when you're reading the book in
+ * The counter rolls like an odometer; focus it to type. There's no Save
+ * button: it saves by itself a moment after you stop changing it, and
+ * straight away on Enter or leaving the field. "Saved" pops up beside the
+ * label and fades away; if a save fails, "Try again" stays there instead. Clubs are only mentioned when you're reading the book in
  * one; on the club page (`spoilers`) the line underneath talks about the
  * club's spoiler veils instead.
  */
@@ -138,13 +139,6 @@ export function PageProgress({
         : shown
           ? `${percent != null ? `${percent}% of the way. ` : ""}Talk past page ${saved} stays blurred.`
           : "Set your page so the club's spoilers stay hidden.";
-  } else if (state === "saved") {
-    note =
-      left === 0
-        ? "Saved. That's the last page."
-        : left
-          ? `Saved. ${left} ${left === 1 ? "page" : "pages"} to go.`
-          : `Saved: you're on page ${saved}.`;
   } else if (!shown) {
     note = clubs.length ? "Set your page as you read. Your clubs see the same one." : "Set your page as you read.";
   } else if (left === 0) {
@@ -164,9 +158,25 @@ export function PageProgress({
         if (dirty || state === "error") void save(value);
       }}
     >
-      <label className={styles.label} htmlFor={`${id}-page`}>
-        I&apos;m on page
-      </label>
+      <div className={styles.head}>
+        <label className={styles.label} htmlFor={`${id}-page`}>
+          I&apos;m on page
+        </label>
+        {/* Saving, then "Saved" (it fades by itself), or a way to try again */}
+        <span className={styles.status} aria-live="polite">
+          {state === "saving" ? (
+            <span className={styles.saving}>Saving…</span>
+          ) : state === "saved" ? (
+            <span className={styles.saved}>
+              <Check aria-hidden /> Saved
+            </span>
+          ) : state === "error" ? (
+            <button type="button" className={styles.retry} onClick={() => void save(value)}>
+              Didn&apos;t save · Try again
+            </button>
+          ) : null}
+        </span>
+      </div>
       <div className={styles.control}>
         <button type="button" className={styles.step} onClick={() => nudge(-STEP)} aria-label={`Back ${STEP} pages`}>
           <Minus aria-hidden />
@@ -203,25 +213,6 @@ export function PageProgress({
             of <span className={styles.total}>{length}</span>
           </span>
         )}
-        <button
-          type="submit"
-          className={styles.save}
-          data-state={state}
-          disabled={(!dirty && state !== "error") || state === "saving"}
-          aria-live="polite"
-        >
-          {state === "saving" ? (
-            "Saving"
-          ) : state === "saved" ? (
-            <>
-              <Check aria-hidden /> Saved
-            </>
-          ) : state === "error" ? (
-            "Try again"
-          ) : (
-            "Save"
-          )}
-        </button>
       </div>
 
       {percent != null && (
@@ -237,9 +228,7 @@ export function PageProgress({
         </div>
       )}
 
-      <p className={styles.note} role={state === "error" ? "alert" : undefined}>
-        {state === "error" ? "That didn't save. Try again?" : note}
-      </p>
+      <p className={styles.note}>{note}</p>
 
       {finished && onFinish && (
         <button type="button" className={styles.finish} onClick={onFinish}>
