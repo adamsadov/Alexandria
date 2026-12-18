@@ -8,6 +8,7 @@ from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from library.images import PROFILE_PICTURE, Crop, PictureProblem, save_picture
@@ -16,10 +17,11 @@ from library.schema import extend_serializer
 from library.selectors import book_page_count, books_with_details
 
 from .models import User, UserProfile
+from .people import DEFAULT_LIMIT, MAX_LIMIT, friends_of, search_readers
 from .profile_page import BIO_MAX_LENGTH, FAREWELL_WORD, memberships_for, profile_page
 from .serializers import (
-    ClubRefSerializer, CurrentlyReadingSerializer, ProfilePageSerializer, UserClubSerializer,
-    UserProfileSerializer,
+    ClubRefSerializer, CurrentlyReadingSerializer, ProfilePageSerializer, ReaderCardSerializer,
+    UserClubSerializer, UserProfileSerializer,
 )
 
 ResultSerializer = inline_serializer("Result", {"success": serializers.BooleanField(),
@@ -214,6 +216,37 @@ class UserPublicProfileView(APIView):
     def get(self, request, pk):
         user = get_object_or_404(User.objects.select_related("related_user_profile"), pk=pk)
         return Response(ProfilePageSerializer(profile_page(user, request.user)).data)
+
+
+class UserSearchView(APIView):
+    """
+    GET ?q=hypatia: other readers by name (or a word in their bio), best match
+    first. Signed-in readers only, and rate-limited, so the list of readers
+    can't be scraped. Emails are never searched or shown (accounts/people.py).
+    """
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "reader-search"
+
+    @extend_schema(parameters=[OpenApiParameter("q", str, required=True),
+                               OpenApiParameter("limit", int, description=f"At most {MAX_LIMIT} (default {DEFAULT_LIMIT})")],
+                   responses=ReaderCardSerializer(many=True))
+    def get(self, request):
+        try:
+            limit = int(request.query_params.get("limit", DEFAULT_LIMIT))
+        except (TypeError, ValueError):
+            limit = DEFAULT_LIMIT
+        results = search_readers(request.user, request.query_params.get("q", ""), limit)
+        return Response(ReaderCardSerializer(results, many=True).data)
+
+
+class FriendsView(APIView):
+    """GET: your friends, by name. (Making friends is #74.)"""
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(responses=ReaderCardSerializer(many=True))
+    def get(self, request):
+        return Response(ReaderCardSerializer(friends_of(request.user), many=True).data)
 
 
 def profile_user(request):

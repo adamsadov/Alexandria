@@ -41,6 +41,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/friends/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET: your friends, by name. (Making friends is #74.) */
+        get: operations["auth_friends_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/profile/": {
         parameters: {
             query?: never;
@@ -168,6 +185,27 @@ export interface paths {
         };
         /** @description GET ?user_id=: the books someone is reading in their clubs. */
         get: operations["auth_users_currently_reading_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/users/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GET ?q=hypatia: other readers by name (or a word in their bio), best match
+         *     first. Signed-in readers only, and rate-limited, so the list of readers
+         *     can't be scraped. Emails are never searched or shown (accounts/people.py).
+         */
+        get: operations["auth_users_search_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1526,7 +1564,7 @@ export interface components {
             readonly author_image: string | null;
         };
         /**
-         * @description * `forest` - Alexandria green
+         * @description * `forest` - Alexandria Green
          *     * `oxblood` - Oxblood
          *     * `navy` - Navy
          *     * `plum` - Plum
@@ -1981,7 +2019,7 @@ export interface components {
             year_published?: number | null;
         };
         /**
-         * @description * `green` - Alexandria green
+         * @description * `green` - Alexandria Green
          *     * `rose` - Rose
          *     * `lavender` - Lavender
          *     * `sky` - Sky
@@ -2322,6 +2360,26 @@ export interface components {
         ReactionToggleRequest: {
             emoji: components["schemas"]["EmojiEnum"];
         };
+        /** @description Another reader, small: in user search results and your friends list (accounts/people.py). */
+        ReaderCard: {
+            id: number;
+            username: string;
+            profile_pic: string | null;
+            /** @description Cut to about 140 characters */
+            bio: string;
+            /** Format: date-time */
+            date_joined: string;
+            counts: components["schemas"]["ReaderCounts"];
+            /** @description Clubs you and this reader are both in */
+            shared_clubs: number;
+            is_friend: boolean;
+            /** Format: date-time */
+            friends_since: string | null;
+        };
+        ReaderCounts: {
+            books_read: number;
+            clubs: number;
+        };
         ReadingClub: {
             id: number;
             name: string;
@@ -2601,6 +2659,25 @@ export interface operations {
             };
         };
     };
+    auth_friends_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReaderCard"][];
+                };
+            };
+        };
+    };
     auth_profile_retrieve: {
         parameters: {
             query?: never;
@@ -2781,6 +2858,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CurrentlyReading"][];
+                };
+            };
+        };
+    };
+    auth_users_search_list: {
+        parameters: {
+            query: {
+                /** @description At most 50 (default 20) */
+                limit?: number;
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReaderCard"][];
                 };
             };
         };

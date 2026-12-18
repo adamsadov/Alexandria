@@ -216,6 +216,12 @@ REST_FRAMEWORK = {
         'accounts.authentication.SessionAuthentication401',
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # Views opt in with throttle_scope (ScopedRateThrottle); counted per signed-in user
+    "DEFAULT_THROTTLE_RATES": {
+        # Search as you type sends one request per pause, so this is generous;
+        # it stops a script walking the whole list of readers.
+        "reader-search": "60/min",
+    },
 }
 
 # ===== API docs (drf-spectacular) =====

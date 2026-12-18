@@ -30,7 +30,7 @@ export type BannerEngraving = components["schemas"]["BannerEngraving"];
  * parchment on top of it; the hero uses it as its --ax-deep.
  */
 export const BANNER_COLORS: { id: BannerColor; label: string; deep: string; surface: string }[] = [
-  { id: "forest", label: "Alexandria green", deep: "#1d3a2c", surface: "#264837" },
+  { id: "forest", label: "Alexandria Green", deep: "#1d3a2c", surface: "#264837" },
   { id: "oxblood", label: "Oxblood", deep: "#4a1c22", surface: "#5c2830" },
   { id: "navy", label: "Navy", deep: "#16263f", surface: "#20334f" },
   { id: "plum", label: "Plum", deep: "#35203f", surface: "#452c51" },

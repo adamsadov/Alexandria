@@ -4,7 +4,8 @@ from .models import (
     Author, Publisher, Book, BookAuthor, Genre, BookGenre, Edition, CoverImage,
     User, UserBook, Achievement, UserAchievement, UserProfile, Shelf, ShelfEdition, Journal,
     JournalEntry, Review, Community, CommunityUser, BookClub, ClubMember,
-    Post, PostComment, ReviewComment, ShelfComment, Announcement, ReadingSchedule, ScheduleMilestone, Report
+    Post, PostComment, ReviewComment, ShelfComment, Announcement, ReadingSchedule, ScheduleMilestone, Report,
+    Friendship,
 ) 
 
 
@@ -303,3 +304,10 @@ class ReportAdmin(admin.ModelAdmin):
     list_filter = ('kind', 'reason', 'status')
     search_fields = ('details', 'reporter__username', 'club__name')
     raw_id_fields = ('reporter', 'club', 'post', 'comment')
+
+
+@admin.register(Friendship)
+class FriendshipAdmin(admin.ModelAdmin):
+    """Friend requests aren't built yet (#74): friendships can be added here."""
+    list_display = ("user_one", "user_two", "created_on")
+    raw_id_fields = ("user_one", "user_two")

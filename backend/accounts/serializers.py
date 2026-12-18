@@ -183,3 +183,21 @@ class ProfilePageSerializer(serializers.Serializer):
     counts = ProfileCountsSerializer(help_text="Counted from what you can see")
     shelves = ProfileShelfSerializer(many=True)
     currently_reading = ProfileReadingSerializer(many=True)
+
+
+class ReaderCountsSerializer(serializers.Serializer):
+    books_read = serializers.IntegerField()
+    clubs = serializers.IntegerField()
+
+
+class ReaderCardSerializer(serializers.Serializer):
+    """Another reader, small: in user search results and your friends list (accounts/people.py)."""
+    id = serializers.IntegerField()
+    username = serializers.CharField()
+    profile_pic = serializers.CharField(allow_null=True)
+    bio = serializers.CharField(help_text="Cut to about 140 characters")
+    date_joined = serializers.DateTimeField()
+    counts = ReaderCountsSerializer()
+    shared_clubs = serializers.IntegerField(help_text="Clubs you and this reader are both in")
+    is_friend = serializers.BooleanField()
+    friends_since = serializers.DateTimeField(allow_null=True)

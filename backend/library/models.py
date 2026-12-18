@@ -344,6 +344,8 @@ class User(AbstractUser):
         indexes = (
             models.Index(fields=['username']),
             models.Index(fields=['email']),
+            # Finding a reader by name (accounts/people.py)
+            GinIndex(fields=['username'], name='user_username_trgm', opclasses=['gin_trgm_ops']),
         )
         ordering = ['username']
         
@@ -455,7 +457,7 @@ class UserAchievement(models.Model):
 # User Profile
 class BannerColor(models.TextChoices):
     """The colour washed over a profile's banner engraving: always deep, so the name reads in light text"""
-    FOREST = "forest", "Alexandria green"
+    FOREST = "forest", "Alexandria Green"
     OXBLOOD = "oxblood", "Oxblood"
     NAVY = "navy", "Navy"
     PLUM = "plum", "Plum"
@@ -572,7 +574,7 @@ class ShelfEdition(models.Model):
 
 class JournalColor(models.TextChoices):
     """The cloth a journal's notebook is bound in: the house green, or a pastel"""
-    GREEN = "green", "Alexandria green"
+    GREEN = "green", "Alexandria Green"
     ROSE = "rose", "Rose"
     LAVENDER = "lavender", "Lavender"
     SKY = "sky", "Sky"
@@ -1259,3 +1261,31 @@ class Report(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} report by {self.reporter} ({self.reason})"
+
+
+class Friendship(models.Model):
+    """
+    Two readers who are friends. One row per pair, stored with the lower user
+    id first so a pair can only be saved once (accounts/people.py reads it
+    both ways). Friend requests, which create these, are #74.
+    """
+    user_one = models.ForeignKey("User", on_delete=models.CASCADE, related_name="+")
+    user_two = models.ForeignKey("User", on_delete=models.CASCADE, related_name="+")
+    created_on = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user_one", "user_two"], name="friendship_once_per_pair"),
+            models.CheckConstraint(condition=models.Q(user_one__lt=models.F("user_two")),
+                                   name="friendship_lower_id_first"),
+        ]
+        indexes = [models.Index(fields=["user_two"])]
+
+    @classmethod
+    def between(cls, a, b):
+        """The row for readers a and b (users or ids), in stored order."""
+        a, b = sorted([getattr(a, "pk", a), getattr(b, "pk", b)])
+        return cls(user_one_id=a, user_two_id=b)
+
+    def __str__(self):
+        return f"{self.user_one} & {self.user_two}"

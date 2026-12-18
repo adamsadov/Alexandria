@@ -10,6 +10,8 @@ from .views import (
     UserProfileUpdateView,
     UserProfileView,
     UserPublicProfileView,
+    UserSearchView,
+    FriendsView,
 )
 
 # Login, sign-up, logout, email verification and password reset are served
@@ -29,6 +31,10 @@ urlpatterns = [
 
     # User profile delete
     path('user/delete/', UserDeleteView.as_view(), name='user-delete'),
+
+    # Finding readers, and your friends (accounts/people.py)
+    path("users/search/", UserSearchView.as_view(), name="user-search"),
+    path("friends/", FriendsView.as_view(), name="friends"),
 
     # User profiles
     path("users/<int:pk>/", UserPublicProfileView.as_view(), name="user-public-profile"),

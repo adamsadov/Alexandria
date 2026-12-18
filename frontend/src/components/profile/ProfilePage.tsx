@@ -7,7 +7,7 @@
  *   │ (portrait)  A reader since March 2025 · Name                     │
  *   └──────────────────────────────────────────────────────────────────┘
  *     (ring)      bio                                   ┌ favourite ┐
- *                 [Edit] [Shelves] [Journals]           └ bookplate ┘
+ *                 [Edit] [Friends] [Shelves] [Journals] └ bookplate ┘
  *   ── ledger: books read · shelves · journals · reviews · clubs ──
  *   ┌ reading stand ────────────────────┐  ┌ showcase     ┐
  *   │ shelves (fanned stacks)           │  │ lantern      │
@@ -18,14 +18,15 @@
  *   (your own page) Close your account
  *
  * Shelves and Journals open that reader's own pages (yours, or a read-only
- * view of theirs). Achievements, the streak and reading stats are
+ * view of theirs). Friends (your own page, or /profile/<you>#friends) slides
+ * in a panel with your friends and a search for other readers. Achievements, the streak and reading stats are
  * placeholders until their backends exist (#63, #68, #64).
  */
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Camera, Feather, Library, Palette, Pencil, Trash2 } from "lucide-react";
+import { ArrowRight, Camera, Feather, Library, Palette, Pencil, Trash2, Users } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
 import { useSession } from "@/lib/session";
@@ -53,6 +54,7 @@ import { BannerDialog, Bookplate, PinBookDialog } from "./Customise";
 import { ReadingStreak } from "./ReadingStreak";
 import { ChooseMedalsDialog, MedalShowcase } from "./Showcase";
 import { EditProfileDialog } from "./EditProfileDialog";
+import { FriendsPanel } from "./FriendsPanel";
 import {
   ClubList,
   CountUp,
@@ -118,6 +120,7 @@ export function ProfilePage({ initial }: { initial: Profile }) {
   const [editing, setEditing] = useState<"edit" | "setup" | null>(initial.need_setup ? "setup" : null);
   const [closing, setClosing] = useState(false);
   const [customising, setCustomising] = useState<"banner" | "book" | "medals" | null>(null);
+  const [friendsOpen, setFriendsOpen] = useState(false);
   // the showcase picks only live here until #63 stores them
   const [picks, setPicks] = useState(SAMPLE_SHOWCASE);
   const { isAuthenticated, refresh, logout } = useSession();
@@ -130,6 +133,17 @@ export function ProfilePage({ initial }: { initial: Profile }) {
     fetchProfileReviews(profile.id, controller.signal).then(setReviews, () => setReviews([]));
     return () => controller.abort();
   }, [profile.id, isAuthenticated]);
+
+  // /profile/<you>#friends opens the Friends panel (on arrival, or when the hash changes)
+  useEffect(() => {
+    if (!profile.is_you) return;
+    const check = () => {
+      if (window.location.hash === "#friends") setFriendsOpen(true);
+    };
+    check();
+    window.addEventListener("hashchange", check);
+    return () => window.removeEventListener("hashchange", check);
+  }, [profile.is_you]);
 
   const name = profile.username;
   const shelves = shelvesHref(profile);
@@ -209,6 +223,17 @@ export function ProfilePage({ initial }: { initial: Profile }) {
                 <button data-action="edit" type="button" className={styles.primary} onClick={() => setEditing("edit")}>
                   <Pencil aria-hidden />
                   <span>Edit profile</span>
+                </button>
+              )}
+              {profile.is_you && (
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  onClick={() => setFriendsOpen(true)}
+                  aria-haspopup="dialog"
+                >
+                  <Users aria-hidden />
+                  <span>Friends</span>
                 </button>
               )}
               <Link href={shelves} className={styles.secondary}>
@@ -300,6 +325,19 @@ export function ProfilePage({ initial }: { initial: Profile }) {
         </section>
       )}
 
+      {profile.is_you && (
+        <FriendsPanel
+          open={friendsOpen}
+          banner={color}
+          onClose={() => {
+            setFriendsOpen(false);
+            // so a later #friends link opens it again
+            if (window.location.hash === "#friends") {
+              history.replaceState(history.state, "", window.location.pathname + window.location.search);
+            }
+          }}
+        />
+      )}
       {profile.is_you && (
         <>
           <EditProfileDialog

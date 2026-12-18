@@ -108,7 +108,7 @@
 .swatch {
   display: grid;
   justify-items: center;
-  gap: 6px;
+  gap: 13px; /* room for the checked ring (it reaches ~7px past the dot) */
   cursor: pointer;
 }
 
