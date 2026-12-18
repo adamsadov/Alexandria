@@ -1564,7 +1564,7 @@ export interface components {
             readonly author_image: string | null;
         };
         /**
-         * @description * `forest` - Alexandria green
+         * @description * `forest` - Alexandria Green
          *     * `oxblood` - Oxblood
          *     * `navy` - Navy
          *     * `plum` - Plum
@@ -2019,7 +2019,7 @@ export interface components {
             year_published?: number | null;
         };
         /**
-         * @description * `green` - Alexandria green
+         * @description * `green` - Alexandria Green
          *     * `rose` - Rose
          *     * `lavender` - Lavender
          *     * `sky` - Sky

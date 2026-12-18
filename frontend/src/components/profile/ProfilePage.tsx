@@ -328,6 +328,7 @@ export function ProfilePage({ initial }: { initial: Profile }) {
       {profile.is_you && (
         <FriendsPanel
           open={friendsOpen}
+          banner={color}
           onClose={() => {
             setFriendsOpen(false);
             // so a later #friends link opens it again

@@ -435,7 +435,7 @@
 
 /* The empty table (no friends yet): line drawing, the candle flickers */
 .emptyArt {
-  width: 210px;
+  width: 180px;
   height: auto;
   margin-bottom: 12px;
   overflow: visible;

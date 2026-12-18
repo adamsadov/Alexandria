@@ -73,7 +73,7 @@ export function BannerPreview({ banner, name, small = false }: { banner: Banner;
       <img key={engraving.src} src={engraving.src} alt="" className={styles.previewImage} />
       {name && (
         <span className={styles.previewText}>
-          <span className={styles.previewKicker}>A reader</span>
+          <span className={styles.previewKicker}>A reader since 48 BC</span>
           <span className={styles.previewName}>{name}</span>
         </span>
       )}

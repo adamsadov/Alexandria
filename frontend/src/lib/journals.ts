@@ -26,7 +26,7 @@ export type JournalColor = components["schemas"]["JournalColor"];
 
 /** The cloths a notebook can be bound in, house green first (library.models.JournalColor) */
 export const JOURNAL_COLORS: { id: JournalColor; label: string }[] = [
-  { id: "green", label: "Alexandria green" },
+  { id: "green", label: "Alexandria Green" },
   { id: "rose", label: "Rose" },
   { id: "lavender", label: "Lavender" },
   { id: "sky", label: "Sky" },

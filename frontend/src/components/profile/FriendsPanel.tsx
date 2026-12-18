@@ -12,6 +12,7 @@
  *   │ (ze) zeno                     │     the readers matching it
  *   └───────────────────────────────┘
  *
+ * The band takes the profile's banner colour over the library engraving.
  * It's a native <dialog>: focus stays inside, Escape or a click beside it
  * closes it, and focus goes back to the button that opened it. Typing
  * searches after a short pause; ↓ and ↑ move between the input and the
@@ -35,7 +36,16 @@ type Search =
   | { state: "done"; query: string; results: ReaderCard[] }
   | { state: "error"; query: string; slowDown: boolean };
 
-export function FriendsPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function FriendsPanel({
+  open,
+  onClose,
+  banner,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** The profile's banner colour: the panel's band (and the green bits in it) take it on */
+  banner?: { deep: string; surface: string };
+}) {
   const id = useId();
   const [friends, setFriends] = useState<ReaderCard[] | "error" | null>(null);
   const [query, setQuery] = useState("");
@@ -112,7 +122,13 @@ export function FriendsPanel({ open, onClose }: { open: boolean; onClose: () => 
   const friendCount = Array.isArray(friends) ? friends.length : null;
 
   return (
-    <dialog {...dialogProps} className={styles.drawer} aria-labelledby={`${id}-title`} onClose={onClose}>
+    <dialog
+      {...dialogProps}
+      className={styles.drawer}
+      aria-labelledby={`${id}-title`}
+      onClose={onClose}
+      style={banner ? ({ "--ax-deep": banner.deep, "--ax-deep-surface": banner.surface } as React.CSSProperties) : undefined}
+    >
       <div className={styles.panel}>
         <header className={styles.head}>
           <p className={styles.kicker}>Your circle</p>

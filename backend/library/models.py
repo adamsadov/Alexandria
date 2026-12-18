@@ -457,7 +457,7 @@ class UserAchievement(models.Model):
 # User Profile
 class BannerColor(models.TextChoices):
     """The colour washed over a profile's banner engraving: always deep, so the name reads in light text"""
-    FOREST = "forest", "Alexandria green"
+    FOREST = "forest", "Alexandria Green"
     OXBLOOD = "oxblood", "Oxblood"
     NAVY = "navy", "Navy"
     PLUM = "plum", "Plum"
@@ -574,7 +574,7 @@ class ShelfEdition(models.Model):
 
 class JournalColor(models.TextChoices):
     """The cloth a journal's notebook is bound in: the house green, or a pastel"""
-    GREEN = "green", "Alexandria green"
+    GREEN = "green", "Alexandria Green"
     ROSE = "rose", "Rose"
     LAVENDER = "lavender", "Lavender"
     SKY = "sky", "Sky"
