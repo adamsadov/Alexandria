@@ -7,21 +7,17 @@
  * In "setup" mode (a new account whose username is still its email) it asks
  * for a name first and starts with the name field empty.
  *
- * The picture uploads when you save, not when you pick it: the preview shows
- * the new one straight away, and Cancel leaves the old one in place.
+ * Picking a picture opens the cropper in place of the form (a round frame on
+ * a square crop); "Use this picture" comes back here with the preview. It
+ * uploads when you save, with its crop box, and Cancel leaves the old one.
  */
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
-import { ArrowRight, Camera, Check, X } from "lucide-react";
+import { ArrowRight, Camera, Check, Crop, X } from "lucide-react";
+import { ImageCropper, usePicturePick } from "@/components/ui/ImageCropper";
 import { useModalDialog } from "@/components/ui/useModalDialog";
 import { initials } from "@/lib/portraits";
-import {
-  BIO_MAX_LENGTH,
-  pictureProblem,
-  ProfileFieldError,
-  saveProfile,
-  uploadPicture,
-  type Profile,
-} from "@/lib/profile";
+import { PICTURE_FORMATS } from "@/lib/pictures";
+import { BIO_MAX_LENGTH, ProfileFieldError, saveProfile, uploadPicture, type Profile } from "@/lib/profile";
 import { mediaUrl } from "@/lib/api";
 import styles from "./ProfileDialog.module.css";
 
@@ -45,14 +41,17 @@ export function EditProfileDialog({
   const id = useId();
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [phase, setPhase] = useState<Phase>("idle");
   const [shake, setShake] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
   const busy = phase !== "idle";
+  const pick = usePicturePick({
+    onProblem: (problem) => {
+      setErrors((e) => ({ ...e, picture: problem }));
+      setShake((n) => n + 1);
+    },
+  });
 
   const { close, finish, dialogProps } = useModalDialog({
     open,
@@ -61,20 +60,11 @@ export function EditProfileDialog({
     onOpen: () => {
       setUsername(setup ? "" : profile.username);
       setBio(profile.bio ?? "");
-      setFile(null);
-      setPreview(null);
+      pick.reset();
       setErrors({});
       setPhase("idle");
     },
   });
-
-  // The picked picture's preview lives as long as the pick
-  useEffect(() => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
 
   useEffect(() => {
     if (!shake || !panel.current) return;
@@ -90,17 +80,6 @@ export function EditProfileDialog({
       { duration: 380, easing: "cubic-bezier(0.36, 0.07, 0.19, 0.97)" }
     );
   }, [shake]);
-
-  function pick(picked: File | undefined) {
-    if (!picked) return;
-    const problem = pictureProblem(picked);
-    setErrors((e) => ({ ...e, picture: problem ?? undefined }));
-    if (problem) {
-      setShake((n) => n + 1);
-      return;
-    }
-    setFile(picked);
-  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -119,7 +98,8 @@ export function EditProfileDialog({
     setErrors({});
     try {
       await saveProfile({ username: name, bio });
-      const profile_pic = file ? await uploadPicture(file) : undefined;
+      const picked = pick.picked;
+      const profile_pic = picked ? await uploadPicture(picked.file, picked.crop) : undefined;
       setPhase("saved");
       window.setTimeout(() => {
         onSaved({ username: name, bio: bio.trim(), profile_pic });
@@ -128,14 +108,20 @@ export function EditProfileDialog({
     } catch (err) {
       setPhase("idle");
       const field = err instanceof ProfileFieldError ? err.field : null;
-      setErrors({ [field ?? "form"]: err instanceof Error ? err.message : "Your changes didn't save. Try again." });
+      setErrors({
+        [field ?? "form"]: err instanceof Error ? err.message : "Your changes didn't save. Try again.",
+      });
       setShake((n) => n + 1);
     }
   }
 
   const left = BIO_MAX_LENGTH - bio.trim().length;
-  const shown = preview ?? mediaUrl(profile.profile_pic);
-  const label = { idle: setup ? "Start reading" : "Save changes", saving: "Saving", saved: "Saved" }[phase];
+  const shown = pick.picked?.preview ?? mediaUrl(profile.profile_pic);
+  const label = {
+    idle: setup ? "Start reading" : "Save changes",
+    saving: "Saving",
+    saved: "Saved",
+  }[phase];
 
   return (
     <dialog {...dialogProps} className={styles.dialog} aria-labelledby={`${id}-title`} onClose={onClose}>
@@ -149,15 +135,40 @@ export function EditProfileDialog({
           </button>
         </header>
 
-        <form className={styles.form} onSubmit={onSubmit} noValidate>
-          {setup && <p className={styles.hint}>Choose the name other readers will know you by. You can change it later.</p>}
+        <input className={styles.fileInput} {...pick.inputProps} />
+
+        {pick.framing && (
+          <ImageCropper
+            key={pick.framing.url}
+            src={pick.framing.url}
+            kind="profile"
+            initialCrop={pick.initialCrop}
+            onDone={(crop, preview) => {
+              pick.done(crop, preview);
+              setErrors((e) => ({ ...e, picture: undefined }));
+            }}
+            onCancel={pick.cancel}
+            onChooseAnother={pick.choose}
+            className={styles.form}
+          />
+        )}
+        <form
+          className={styles.form}
+          onSubmit={onSubmit}
+          noValidate
+          hidden={!!pick.framing}
+          style={pick.framing ? { display: "none" } : undefined}
+        >
+          {setup && (
+            <p className={styles.hint}>Choose the name other readers will know you by. You can change it later.</p>
+          )}
 
           <div className={styles.field} data-invalid={errors.picture ? "" : undefined}>
             <div className={styles.picture}>
               <button
                 type="button"
                 className={styles.avatarButton}
-                onClick={() => fileInput.current?.click()}
+                onClick={pick.choose}
                 disabled={busy}
                 aria-label={shown ? "Change your picture" : "Add a picture"}
                 aria-describedby={`${id}-picture-hint`}
@@ -175,21 +186,15 @@ export function EditProfileDialog({
                 </span>
               </button>
               <span className={styles.pictureText} id={`${id}-picture-hint`}>
-                <strong>{file ? file.name : shown ? "Your picture" : "No picture yet"}</strong>
-                <span>JPEG, PNG, GIF or WebP, up to 5 MB.</span>
+                <strong>{pick.picked ? pick.picked.file.name : shown ? "Your picture" : "No picture yet"}</strong>
+                <span>{PICTURE_FORMATS}, up to 5 MB.</span>
+                {pick.picked && (
+                  <button type="button" className={styles.reframe} onClick={pick.reframe} disabled={busy}>
+                    <Crop aria-hidden />
+                    Adjust the framing
+                  </button>
+                )}
               </span>
-              <input
-                ref={fileInput}
-                className={styles.fileInput}
-                type="file"
-                accept="image/jpeg,image/png,image/gif,image/webp"
-                tabIndex={-1}
-                aria-hidden
-                onChange={(e) => {
-                  pick(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
             </div>
             {errors.picture && (
               <span className={styles.fieldError} role="alert">

@@ -13,6 +13,7 @@
  */
 import { apiFetch } from "./api";
 import type { components } from "./api-types";
+import { appendCrop, type CropBox } from "./pictures";
 import { SignedOutError } from "./shelves";
 
 type S = components["schemas"];
@@ -246,9 +247,11 @@ export function updateClub(
   return send<unknown>(`${B}/clubs/${clubId}/update/`, "PATCH", draft, "Couldn't save the club.");
 }
 
-export async function uploadClubImage(clubId: number, image: File) {
+/** Upload a club picture with its crop box; the server stores it as a 16:9 WebP */
+export async function uploadClubImage(clubId: number, image: File, crop?: CropBox | null) {
   const form = new FormData();
   form.append("club_image", image);
+  appendCrop(form, crop);
   const response = await apiFetch(`${B}/clubs/${clubId}/update-image/`, { method: "POST", body: form });
   if (!response.ok) throw await failure(response, "Couldn't upload the picture.");
 }

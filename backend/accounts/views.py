@@ -1,7 +1,3 @@
-import os
-import uuid
-
-from django.conf import settings
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
@@ -14,6 +10,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from library.images import PROFILE_PICTURE, Crop, PictureProblem, save_picture
 from library.models import BannerColor, BannerEngraving, Book, ClubMember
 from library.schema import extend_serializer
 from library.selectors import book_page_count, books_with_details
@@ -139,17 +136,23 @@ class UserProfileUpdateView(APIView):
 
 
 class UserProfilePictureUpdateView(APIView):
-    """POST a ``profilePicture`` (or ``profile_picture``) image: JPEG, PNG, GIF or WebP, 1 KB to 5 MB."""
+    """
+    POST a ``profilePicture`` (or ``profile_picture``) image, up to 5 MB, with an
+    optional crop box (``crop_x``, ``crop_y``, ``crop_width``, ``crop_height``)
+    from the cropper. It's checked, turned upright, cropped square, shrunk to
+    512 px, stripped of its metadata and stored as WebP; the old one is deleted.
+    """
     permission_classes = [IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser]
 
-    ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"]
-    MAX_SIZE = 5 * 1024 * 1024
-    MIN_SIZE = 1024
-
     @extend_schema(
         request={"multipart/form-data": inline_serializer("ProfilePictureUpload", {
-            "profilePicture": serializers.ImageField()})},
+            "profilePicture": serializers.ImageField(),
+            "crop_x": serializers.FloatField(required=False, help_text="Crop box, in source pixels of the upright image"),
+            "crop_y": serializers.FloatField(required=False),
+            "crop_width": serializers.FloatField(required=False),
+            "crop_height": serializers.FloatField(required=False),
+        })},
         responses=inline_serializer("ProfilePictureUpdated", {
             "success": serializers.BooleanField(),
             "message": serializers.CharField(),
@@ -159,23 +162,14 @@ class UserProfilePictureUpdateView(APIView):
     def post(self, request):
         picture = request.FILES.get("profilePicture") or request.FILES.get("profile_picture")
         if not picture:
-            return self.error("No profile picture provided in request. Available fields: "
-                              + ", ".join(request.FILES.keys()))
-        if picture.content_type not in self.ALLOWED_TYPES:
-            return self.error(f"Invalid file type. Allowed types: {', '.join(self.ALLOWED_TYPES)}")
-        if picture.size > self.MAX_SIZE:
-            return self.error("File size exceeds 5MB limit")
-        if picture.size < self.MIN_SIZE:
-            return self.error("File is too small (minimum 1KB)")
-
-        directory = os.path.join(settings.MEDIA_ROOT, "profile_pics")
-        os.makedirs(directory, exist_ok=True)
-        filename = f"{request.user.id}_{uuid.uuid4().hex}{os.path.splitext(picture.name)[1]}"
-        with open(os.path.join(directory, filename), "wb+") as destination:
-            for chunk in picture.chunks():
-                destination.write(chunk)
-
-        request.user.profile_pic = f"/media/profile_pics/{filename}"
+            return self.error("Pick a picture to upload.")
+        try:
+            request.user.profile_pic = save_picture(
+                picture, PROFILE_PICTURE, owner_id=request.user.id,
+                crop=Crop.from_data(request.data), replacing=request.user.profile_pic,
+            )
+        except PictureProblem as problem:
+            return self.error(str(problem))
         request.user.save(update_fields=["profile_pic"])
         return Response({"success": True, "message": "Profile picture updated successfully",
                          "profile_pic_url": request.user.profile_pic})

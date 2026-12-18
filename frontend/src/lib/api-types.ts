@@ -108,7 +108,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description POST a ``profilePicture`` (or ``profile_picture``) image: JPEG, PNG, GIF or WebP, 1 KB to 5 MB. */
+        /**
+         * @description POST a ``profilePicture`` (or ``profile_picture``) image, up to 5 MB, with an
+         *     optional crop box (``crop_x``, ``crop_y``, ``crop_width``, ``crop_height``)
+         *     from the cropper. It's checked, turned upright, cropped square, shrunk to
+         *     512 px, stripped of its metadata and stored as WebP; the old one is deleted.
+         */
         post: operations["auth_user_profile_update_picture_create"];
         delete?: never;
         options?: never;
@@ -695,7 +700,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description POST /clubs/<pk>/update-image/ with a ``club_image`` file (admins only). */
+        /**
+         * @description POST /clubs/<pk>/update-image/ with a ``club_image`` file (admins only), up
+         *     to 5 MB, with an optional crop box (``crop_x``, ``crop_y``, ``crop_width``,
+         *     ``crop_height``). It's checked, turned upright, cropped to 16:9, shrunk to
+         *     1600 px wide, stripped of its metadata and stored as WebP; the old one is
+         *     deleted.
+         */
         post: operations["bookclubs_clubs_update_image_create"];
         delete?: never;
         options?: never;
@@ -1753,6 +1764,17 @@ export interface components {
         ClubImageUploadRequest: {
             /** Format: binary */
             club_image: string;
+            /**
+             * Format: double
+             * @description Crop box, in source pixels of the upright image
+             */
+            crop_x?: number;
+            /** Format: double */
+            crop_y?: number;
+            /** Format: double */
+            crop_width?: number;
+            /** Format: double */
+            crop_height?: number;
         };
         ClubMember: {
             readonly id: number;
@@ -2253,6 +2275,17 @@ export interface components {
         ProfilePictureUploadRequest: {
             /** Format: binary */
             profilePicture: string;
+            /**
+             * Format: double
+             * @description Crop box, in source pixels of the upright image
+             */
+            crop_x?: number;
+            /** Format: double */
+            crop_y?: number;
+            /** Format: double */
+            crop_width?: number;
+            /** Format: double */
+            crop_height?: number;
         };
         ProfileReading: {
             book_id: string;

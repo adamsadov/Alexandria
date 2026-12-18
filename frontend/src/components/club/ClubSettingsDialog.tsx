@@ -13,14 +13,15 @@
  *
  * "Close the club" asks once more, then deletes it and goes back to /club.
  */
-import { FormEvent, useEffect, useId, useState, useRef } from "react";
+import { FormEvent, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ImagePlus, Trash2, X } from "lucide-react";
+import { ImageCropper, usePicturePick } from "@/components/ui/ImageCropper";
 import { useModalDialog } from "@/components/ui/useModalDialog";
 import { PrivacySwitch } from "@/components/shelves/ShelfFormDialog";
 import { clubImage, monogram, type ClubDetail } from "@/lib/clubs";
 import { deleteClub, updateClub, uploadClubImage } from "@/lib/clubRoom";
-import { CLUB_PRIVACY, IMAGE_MAX, IMAGE_TYPES } from "./ClubFormDialog";
+import { CLUB_PRIVACY } from "./ClubFormDialog";
 import form from "@/components/shelves/ShelfFormDialog.module.css";
 import styles from "./ClubFormDialog.module.css";
 
@@ -45,14 +46,12 @@ export function ClubSettingsDialog({
   const [name, setName] = useState(club.name);
   const [desc, setDesc] = useState(club.club_desc ?? "");
   const [isPrivate, setIsPrivate] = useState(!!club.is_private);
-  const [image, setImage] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [confirmClose, setConfirmClose] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
   const busy = phase === "saving" || phase === "closing";
-  const current = preview ?? clubImage(club);
+  const pick = usePicturePick({ onProblem: setError });
+  const current = pick.picked?.preview ?? clubImage(club);
 
   const { close, dialogProps } = useModalDialog({
     open,
@@ -62,24 +61,12 @@ export function ClubSettingsDialog({
       setName(club.name);
       setDesc(club.club_desc ?? "");
       setIsPrivate(!!club.is_private);
-      setImage(null);
-      setPreview(null);
+      pick.reset();
       setError(null);
       setPhase("idle");
       setConfirmClose(false);
     },
   });
-
-  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
-
-  function pickImage(file: File | undefined) {
-    if (!file) return;
-    if (!IMAGE_TYPES.includes(file.type)) return setError("That picture needs to be a JPEG, PNG, GIF or WebP.");
-    if (file.size > IMAGE_MAX) return setError("That picture is over 5 MB. Try a smaller one.");
-    setError(null);
-    setImage(file);
-    setPreview(URL.createObjectURL(file));
-  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -88,7 +75,7 @@ export function ClubSettingsDialog({
     setError(null);
     try {
       await updateClub(club.id, { name: name.trim(), club_desc: desc.trim(), is_private: isPrivate });
-      if (image) await uploadClubImage(club.id, image);
+      if (pick.picked) await uploadClubImage(club.id, pick.picked.file, pick.picked.crop);
       await onSaved();
       setPhase("saved");
       window.setTimeout(close, 380);
@@ -127,13 +114,37 @@ export function ClubSettingsDialog({
           </button>
         </header>
 
-        <form className={form.form} onSubmit={onSubmit} noValidate>
+        <input className={styles.file} {...pick.inputProps} />
+
+        {pick.framing && (
+          <ImageCropper
+            key={pick.framing.url}
+            src={pick.framing.url}
+            kind="club"
+            name={name}
+            initialCrop={pick.initialCrop}
+            onDone={(crop, preview) => {
+              pick.done(crop, preview);
+              setError(null);
+            }}
+            onCancel={pick.cancel}
+            onChooseAnother={pick.choose}
+            className={form.form}
+          />
+        )}
+        <form
+          className={form.form}
+          onSubmit={onSubmit}
+          noValidate
+          hidden={!!pick.framing}
+          style={pick.framing ? { display: "none" } : undefined}
+        >
           <div className={styles.identity}>
             <div className={styles.crestPick}>
               <button
                 type="button"
                 className={styles.crest}
-                onClick={() => fileInput.current?.click()}
+                onClick={pick.choose}
                 aria-label="Choose a new picture for the club"
                 disabled={busy}
               >
@@ -149,15 +160,16 @@ export function ClubSettingsDialog({
                   Change
                 </span>
               </button>
-              <input
-                ref={fileInput}
-                type="file"
-                accept={IMAGE_TYPES.join(",")}
-                className={styles.file}
-                tabIndex={-1}
-                aria-hidden
-                onChange={(e) => pickImage(e.target.files?.[0])}
-              />
+              {pick.picked && (
+                <span className={styles.crestTools}>
+                  <button type="button" className={styles.crestClear} onClick={pick.reframe} disabled={busy}>
+                    Adjust
+                  </button>
+                  <button type="button" className={styles.crestClear} onClick={pick.clear} disabled={busy}>
+                    Undo
+                  </button>
+                </span>
+              )}
             </div>
             <div className={styles.identityFields}>
               <div className={form.field}>
@@ -197,11 +209,26 @@ export function ClubSettingsDialog({
 
           <p className={styles.jumps}>
             Everything else is changed where it lives:{" "}
-            <button type="button" onClick={() => jump("books")}>the book</button>,{" "}
-            <button type="button" onClick={() => jump("schedule")}>the schedule</button>,{" "}
-            <button type="button" onClick={() => jump("announcements")}>announcements</button>,{" "}
-            <button type="button" onClick={() => jump("members")}>members</button> and{" "}
-            <button type="button" onClick={() => jump("about")}>the About page</button>.
+            <button type="button" onClick={() => jump("books")}>
+              the book
+            </button>
+            ,{" "}
+            <button type="button" onClick={() => jump("schedule")}>
+              the schedule
+            </button>
+            ,{" "}
+            <button type="button" onClick={() => jump("announcements")}>
+              announcements
+            </button>
+            ,{" "}
+            <button type="button" onClick={() => jump("members")}>
+              members
+            </button>{" "}
+            and{" "}
+            <button type="button" onClick={() => jump("about")}>
+              the About page
+            </button>
+            .
           </p>
 
           {error && (
@@ -213,8 +240,8 @@ export function ClubSettingsDialog({
           {confirmClose ? (
             <div className={form.confirm} role="group" aria-label="Close the club?">
               <p className={form.confirmText}>
-                Close <strong>{club.name}</strong> for good? Its discussions, announcements and schedule go with it. This
-                can&apos;t be undone.
+                Close <strong>{club.name}</strong> for good? Its discussions, announcements and schedule go with it.
+                This can&apos;t be undone.
               </p>
               <div className={form.actions}>
                 <button type="button" className={form.secondary} onClick={() => setConfirmClose(false)} disabled={busy}>
@@ -228,7 +255,13 @@ export function ClubSettingsDialog({
             </div>
           ) : (
             <div className={form.actions}>
-              <button data-action="delete" type="button" className={form.remove} onClick={() => setConfirmClose(true)} disabled={busy}>
+              <button
+                data-action="delete"
+                type="button"
+                className={form.remove}
+                onClick={() => setConfirmClose(true)}
+                disabled={busy}
+              >
                 <Trash2 aria-hidden />
                 <span>Close the club</span>
               </button>
@@ -241,7 +274,16 @@ export function ClubSettingsDialog({
                 disabled={busy}
                 data-state={phase === "saved" ? "done" : phase === "saving" ? "busy" : undefined}
               >
-                <span>{{ idle: "Save changes", saving: "Saving", saved: "Saved", closing: "Save changes" }[phase]}</span>
+                <span>
+                  {
+                    {
+                      idle: "Save changes",
+                      saving: "Saving",
+                      saved: "Saved",
+                      closing: "Save changes",
+                    }[phase]
+                  }
+                </span>
                 <span className={form.primaryIcon} aria-hidden>
                   {phase === "saved" ? <Check /> : <ArrowRight />}
                 </span>
