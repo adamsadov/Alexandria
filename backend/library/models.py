@@ -763,6 +763,8 @@ class BookClub(models.Model):
     name = models.CharField(max_length=250, null=False)
     club_desc = models.TextField(null=True, blank=True)
     is_private = models.BooleanField(default=False)
+    members_can_invite = models.BooleanField(
+        default=True, help_text="Members can invite readers too; off: owners only (bookclubs/invites.py)")
     about_content = models.TextField(
         null=True, 
         blank=True, 
@@ -1292,8 +1294,9 @@ class Friendship(models.Model):
 
 
 class RequestKind(models.TextChoices):
-    """What one reader is asking another. Club invites (#57) and join requests (#58) come later."""
+    """What one reader is asking another. Join requests (#58) come later."""
     FRIEND = "friend", "Friend request"
+    CLUB_INVITE = "club_invite", "Club invite"
 
 
 class RequestStatus(models.TextChoices):
@@ -1301,28 +1304,36 @@ class RequestStatus(models.TextChoices):
     ACCEPTED = "accepted", "Accepted"
     DECLINED = "declined", "Declined"
     CANCELLED = "cancelled", "Cancelled"
+    EXPIRED = "expired", "Expired"
 
 
 class UserRequest(models.Model):
     """
-    One reader asking another for something: to be friends now, later to join
-    a club (#57, with ``club`` set). Only one can be pending per kind, sender
-    and recipient. The rules for each kind live in social/ (friends.py).
+    One reader asking another for something: to be friends, or to join a
+    club (``club`` set). One pending friend request per sender and recipient;
+    one pending invite per club and recipient, whoever sent it. The rules for
+    each kind live with it: social/friends.py, bookclubs/invites.py.
     """
     kind = models.CharField(max_length=16, choices=RequestKind.choices)
     sender = models.ForeignKey("User", on_delete=models.CASCADE, related_name="requests_sent")
     recipient = models.ForeignKey("User", on_delete=models.CASCADE, related_name="requests_received")
-    club = models.ForeignKey("BookClub", null=True, blank=True, on_delete=models.CASCADE, related_name="+",
-                             help_text="For club kinds only (#57)")
+    club = models.ForeignKey("BookClub", null=True, blank=True, on_delete=models.CASCADE, related_name="requests",
+                             help_text="For club kinds only")
     status = models.CharField(max_length=16, choices=RequestStatus.choices, default=RequestStatus.PENDING)
     created_on = models.DateTimeField(auto_now_add=True)
     responded_on = models.DateTimeField(null=True, blank=True)
+    expires_on = models.DateTimeField(null=True, blank=True, help_text="Club invites lapse after a while")
 
     class Meta:
         ordering = ["-created_on"]
         constraints = [
-            models.UniqueConstraint(fields=["kind", "sender", "recipient"], condition=models.Q(status="pending"),
-                                    name="one_pending_request"),
+            models.UniqueConstraint(fields=["kind", "sender", "recipient"],
+                                    condition=models.Q(status="pending", kind="friend"), name="one_pending_request"),
+            models.UniqueConstraint(fields=["club", "recipient"],
+                                    condition=models.Q(status="pending", kind="club_invite"),
+                                    name="one_pending_invite_per_club"),
+            models.CheckConstraint(condition=models.Q(kind="friend") | models.Q(club__isnull=False),
+                                   name="club_request_has_club"),
             models.CheckConstraint(condition=~models.Q(sender=models.F("recipient")), name="request_not_to_self"),
         ]
         indexes = [
@@ -1337,12 +1348,14 @@ class UserRequest(models.Model):
 class NotificationKind(models.TextChoices):
     FRIEND_REQUEST = "friend_request", "Friend request"
     FRIEND_ACCEPTED = "friend_accepted", "Friend request accepted"
+    CLUB_INVITE = "club_invite", "Club invite"
+    CLUB_INVITE_ACCEPTED = "club_invite_accepted", "Club invite accepted"
 
 
 class Notification(models.Model):
     """
-    Something a reader should hear about (#75): for now, a friend request for
-    them, or one of theirs accepted. ``actor`` is who did it; ``request`` is
+    Something a reader should hear about (#75): a friend request or club
+    invite for them, or one of theirs accepted. ``actor`` is who did it; ``request`` is
     the request it's about, so the notification can show where it stands.
     """
     recipient = models.ForeignKey("User", on_delete=models.CASCADE, related_name="notifications")

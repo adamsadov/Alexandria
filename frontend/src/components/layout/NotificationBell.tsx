@@ -8,6 +8,8 @@
  *           │ (ce) celsus wants to join your circle      │
  *           │      2h ago            [✓ Accept] [×]      │
  *           │ (ad) ada accepted your friend request      │
+ *           │ (ol) olga invited you to Night Readers     │
+ *           │      1d ago        [✓ Join] [Not now]       │
  *           └─────────────── See your circle → ──────────┘
  *
  * The count is checked when the page loads, every minute while the tab is
@@ -16,12 +18,14 @@
  * until it closes, so you can see what you came for.
  */
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Bell, UserCheck, UserPlus } from "lucide-react";
+import { Bell, Check, UserCheck, UserPlus, Users } from "lucide-react";
 import { ReaderAvatar } from "@/components/club/room/Social";
 import { FriendButton } from "@/components/profile/FriendButton";
 import { ago } from "@/lib/clubRoom";
 import { FRIENDS_CHANGED } from "@/lib/friends";
+import { answerInvite, InviteError } from "@/lib/invites";
 import { fetchNotifications, fetchUnread, markAllRead, type Notification } from "@/lib/notifications";
 import styles from "./NotificationBell.module.css";
 
@@ -189,7 +193,7 @@ function Board({
       <div className={styles.quiet}>
         <EmptyMailbox />
         <p className={styles.quietTitle}>Nothing pinned up yet</p>
-        <p className={styles.quietLine}>Friend requests and news from your circle will be posted here.</p>
+        <p className={styles.quietLine}>Friend requests, club invites and news from your circle will turn up here.</p>
       </div>
     );
   }
@@ -206,10 +210,31 @@ function Note({ note, isNew, index, onPick }: { note: Notification; isNew: boole
   const actor = note.actor;
   const request = note.request;
   const asking = note.kind === "friend_request";
+  const club = note.club;
+  // until you've joined, a private club's page is closed to you: just its name
+  const joined = note.kind === "club_invite_accepted" || request?.status === "accepted";
+  const clubLink = club && !joined ? (
+    <strong className={styles.clubName}>{club.name}</strong>
+  ) : club ? (
+    <Link href={`/club/${club.id}`} className={styles.actor} onClick={onPick}>
+      {club.name}
+    </Link>
+  ) : (
+    "a club"
+  );
 
   let line: React.ReactNode;
   let after: React.ReactNode = null;
-  if (asking) {
+  if (note.kind === "club_invite") {
+    line = <>invited you to {clubLink}</>;
+    if (request?.status === "pending") after = <InviteAnswer inviteId={request.id} onPick={onPick} />;
+    else if (request?.status === "accepted") after = <span className={styles.outcome}>You joined</span>;
+    else if (request?.status === "declined") after = <span className={styles.outcome}>Declined</span>;
+    else if (request?.status === "expired") after = <span className={styles.outcome}>This invite has expired</span>;
+    else if (request?.status === "cancelled") after = <span className={styles.outcome}>Taken back</span>;
+  } else if (note.kind === "club_invite_accepted") {
+    line = <>joined {clubLink} from your invite</>;
+  } else if (asking) {
     line = <>wants to join your circle</>;
     if (request?.status === "pending" && actor) {
       after = (
@@ -230,7 +255,13 @@ function Note({ note, isNew, index, onPick }: { note: Notification; isNew: boole
       <span className={styles.who}>
         {actor && <ReaderAvatar name={actor.username} src={actor.profile_pic} size={38} />}
         <span className={styles.kind} aria-hidden>
-          {asking ? <UserPlus /> : <UserCheck />}
+          {note.kind === "club_invite" || note.kind === "club_invite_accepted" ? (
+            <Users />
+          ) : asking ? (
+            <UserPlus />
+          ) : (
+            <UserCheck />
+          )}
         </span>
       </span>
       <span className={styles.text}>
@@ -251,6 +282,47 @@ function Note({ note, isNew, index, onPick }: { note: Notification; isNew: boole
         {after && <span className={styles.after}>{after}</span>}
       </span>
     </li>
+  );
+}
+
+/** Join or decline a club invite, right in the noticeboard; joining goes to the club */
+function InviteAnswer({ inviteId, onPick }: { inviteId: number; onPick: () => void }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const answer = async (action: "accept" | "decline") => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const { club_id } = await answerInvite(inviteId, action);
+      if (action === "accept") {
+        onPick();
+        router.push(`/club/${club_id}`);
+      }
+    } catch (e) {
+      setProblem(e instanceof InviteError ? e.message : "Couldn't answer the invite.");
+      setBusy(false);
+    }
+  };
+
+  return (
+    <span className={styles.answer}>
+      <span className={styles.answerButtons}>
+        <button type="button" className={styles.join} disabled={busy} onClick={() => answer("accept")}>
+          <Check aria-hidden />
+          Join
+        </button>
+        <button type="button" className={styles.notNow} disabled={busy} onClick={() => answer("decline")}>
+          Not now
+        </button>
+      </span>
+      {problem && (
+        <span className={styles.answerProblem} role="status">
+          {problem}
+        </span>
+      )}
+    </span>
   );
 }
 

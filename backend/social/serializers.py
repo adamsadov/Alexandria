@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import serializers
 
 from accounts.serializers import ReaderBriefSerializer, RelationshipSerializer  # noqa: F401 (re-exported)
@@ -23,7 +24,14 @@ class FriendRequestsSerializer(serializers.Serializer):
 class NotificationRequestSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     status = serializers.ChoiceField(choices=RequestStatus.choices,
-                                     help_text="For the recipient: pending, accepted or declined")
+                                     help_text="For the recipient: pending, accepted, declined or expired")
+
+
+class NotificationClubSerializer(serializers.Serializer):
+    """The club a club invite is for"""
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    club_image = serializers.CharField(allow_null=True)
 
 
 class NotificationSerializer(serializers.Serializer):
@@ -33,6 +41,7 @@ class NotificationSerializer(serializers.Serializer):
     read = serializers.BooleanField()
     actor = ReaderBriefSerializer(allow_null=True)
     request = NotificationRequestSerializer(allow_null=True)
+    club = NotificationClubSerializer(allow_null=True)
 
 
 class NotificationListSerializer(serializers.Serializer):
@@ -62,11 +71,16 @@ def brief(user):
 
 def notification_data(note):
     request = note.request
+    club = request.club if request and request.club_id else None
+    status = request.status if request else None
+    if status == RequestStatus.PENDING and request.expires_on and request.expires_on <= timezone.now():
+        status = RequestStatus.EXPIRED  # not swept yet
     return {
         "id": note.id,
         "kind": note.kind,
         "created_on": note.created_on,
         "read": note.read_on is not None,
         "actor": brief(note.actor),
-        "request": {"id": request.id, "status": request.status} if request else None,
+        "request": {"id": request.id, "status": status} if request else None,
+        "club": {"id": club.id, "name": club.name, "club_image": club.club_image or None} if club else None,
     }

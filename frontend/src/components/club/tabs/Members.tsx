@@ -10,12 +10,16 @@
  *   (B) Ben    You           ▓▓▓░░░░░░░  page 80
  *
  * Owners can make someone else an owner, step them back down, or remove them.
+ * Members (or only owners, as the club decides) can invite readers
+ * (InviteDialog); a reader who accepts appears here.
  * Saving your page (in the Now reading card) moves you live: your marker
  * slides along the track, your bar grows, your page rolls, and the list
  * re-sorts with the rows gliding to their new places.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Crown, MoreHorizontal, UserMinus, UserCheck, UserX } from "lucide-react";
+import { Crown, MoreHorizontal, UserMinus, UserCheck, UserPlus, UserX } from "lucide-react";
+import { FRIENDS_CHANGED } from "@/lib/friends";
+import { InviteDialog } from "../InviteDialog";
 import type { ClubDetail } from "@/lib/clubs";
 import { plural } from "@/lib/clubs";
 import { dayLabel, fetchMembers, removeMember, setOwner, type Member } from "@/lib/clubRoom";
@@ -37,7 +41,10 @@ export function MembersTab({
 }) {
   const [members, setMembers] = useState<Member[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [inviting, setInviting] = useState(false);
+  const [version, setVersion] = useState(0);
   const total = club.book_details?.page_count ?? null;
+  const canInvite = !!club.is_user_member && (isOwner || club.members_can_invite !== false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -45,7 +52,14 @@ export function MembersTab({
       .then(setMembers)
       .catch((err) => !controller.signal.aborted && setError(err.message));
     return () => controller.abort();
-  }, [club.id]);
+  }, [club.id, version]);
+
+  // someone accepted an invite (the bell heard about it): show them
+  useEffect(() => {
+    const refresh = () => setVersion((v) => v + 1);
+    window.addEventListener(FRIENDS_CHANGED, refresh);
+    return () => window.removeEventListener(FRIENDS_CHANGED, refresh);
+  }, []);
 
   // Your page saved elsewhere on the page: move you without refetching everyone
   const viewerPage = club.viewer_page;
@@ -148,6 +162,12 @@ export function MembersTab({
             {plural(members.length, "member")}
           </h2>
           <p className={styles.sub}>{plural(owners, "owner")} running the club</p>
+          {canInvite && (
+            <button type="button" className={styles.inviteButton} onClick={() => setInviting(true)} aria-haspopup="dialog">
+              <UserPlus aria-hidden />
+              Invite readers
+            </button>
+          )}
         </div>
         <ol className={styles.list} ref={listRef}>
           {sorted.map((m, i) => (
@@ -171,6 +191,15 @@ export function MembersTab({
           ))}
         </ol>
       </section>
+      {canInvite && (
+        <InviteDialog
+          open={inviting}
+          onClose={() => setInviting(false)}
+          clubId={club.id}
+          clubName={club.name}
+          viewerId={viewerId}
+        />
+      )}
     </div>
   );
 }

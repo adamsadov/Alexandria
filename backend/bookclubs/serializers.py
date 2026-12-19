@@ -62,8 +62,8 @@ class BookClubSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BookClub
-        fields = ["id", "name", "club_desc", "is_private", "book", "is_user_member", "member_count",
-                  "book_title", "about_content", "club_image"]
+        fields = ["id", "name", "club_desc", "is_private", "members_can_invite", "book", "is_user_member",
+                  "member_count", "book_title", "about_content", "club_image"]
 
     def get_member_count(self, obj) -> int:
         return member_count(obj)
@@ -246,7 +246,7 @@ class BookClubDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = BookClub
         fields = [
-            "id", "name", "club_desc", "is_private", "book", "about_content",
+            "id", "name", "club_desc", "is_private", "members_can_invite", "book", "about_content",
             "members", "recent_posts", "book_details", "reading_history",
             "announcements", "reading_schedules", "is_user_member", "member_count",
             "created_on", "club_image", "viewer_is_admin", "viewer_page",

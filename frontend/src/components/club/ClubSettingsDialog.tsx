@@ -22,6 +22,7 @@ import { PrivacySwitch } from "@/components/shelves/ShelfFormDialog";
 import { clubImage, monogram, type ClubDetail } from "@/lib/clubs";
 import { deleteClub, updateClub, uploadClubImage } from "@/lib/clubRoom";
 import { CLUB_PRIVACY } from "./ClubFormDialog";
+import { InviteRule } from "./InviteDialog";
 import form from "@/components/shelves/ShelfFormDialog.module.css";
 import styles from "./ClubFormDialog.module.css";
 
@@ -46,6 +47,7 @@ export function ClubSettingsDialog({
   const [name, setName] = useState(club.name);
   const [desc, setDesc] = useState(club.club_desc ?? "");
   const [isPrivate, setIsPrivate] = useState(!!club.is_private);
+  const [membersInvite, setMembersInvite] = useState(club.members_can_invite !== false);
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [confirmClose, setConfirmClose] = useState(false);
@@ -61,6 +63,7 @@ export function ClubSettingsDialog({
       setName(club.name);
       setDesc(club.club_desc ?? "");
       setIsPrivate(!!club.is_private);
+      setMembersInvite(club.members_can_invite !== false);
       pick.reset();
       setError(null);
       setPhase("idle");
@@ -74,7 +77,12 @@ export function ClubSettingsDialog({
     setPhase("saving");
     setError(null);
     try {
-      await updateClub(club.id, { name: name.trim(), club_desc: desc.trim(), is_private: isPrivate });
+      await updateClub(club.id, {
+        name: name.trim(),
+        club_desc: desc.trim(),
+        is_private: isPrivate,
+        members_can_invite: membersInvite,
+      });
       if (pick.picked) await uploadClubImage(club.id, pick.picked.file, pick.picked.crop);
       await onSaved();
       setPhase("saved");
@@ -206,6 +214,7 @@ export function ClubSettingsDialog({
           </div>
 
           <PrivacySwitch value={isPrivate} onChange={setIsPrivate} copy={CLUB_PRIVACY} />
+          <InviteRule value={membersInvite} onChange={setMembersInvite} />
 
           <p className={styles.jumps}>
             Everything else is changed where it lives:{" "}

@@ -389,6 +389,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookclubs/clubs/{club_id}/invites/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bookclubs_clubs_invites_list"];
+        put?: never;
+        post: operations["bookclubs_clubs_invites_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookclubs/clubs/{club_id}/invites/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["bookclubs_clubs_invites_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookclubs/clubs/{club_id}/invites/candidates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Readers you could invite: with ?q=, a search by name; without, your friends. */
+        get: operations["bookclubs_clubs_invites_candidates_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bookclubs/clubs/{club_id}/members/": {
         parameters: {
             query?: never;
@@ -683,6 +732,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description Join a club. A private one takes an invite (bookclubs/invites.py); joining accepts yours. */
         post: operations["bookclubs_clubs_join_create"];
         delete?: never;
         options?: never;
@@ -837,6 +887,38 @@ export interface paths {
         get: operations["bookclubs_comments_replies_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookclubs/invites/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bookclubs_invites_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookclubs/invites/{id}/{action}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["bookclubs_invites_answer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1685,6 +1767,8 @@ export interface components {
             name: string;
             club_desc?: string | null;
             is_private?: boolean;
+            /** @description Members can invite readers too; off: owners only (bookclubs/invites.py) */
+            members_can_invite?: boolean;
             book?: number | null;
             readonly is_user_member: boolean;
             readonly member_count: number;
@@ -1705,6 +1789,8 @@ export interface components {
             name: string;
             club_desc?: string | null;
             is_private?: boolean;
+            /** @description Members can invite readers too; off: owners only (bookclubs/invites.py) */
+            members_can_invite?: boolean;
             book?: number | null;
             /** @description Detailed description for the club's About page, perhaps to be in markdown. */
             about_content?: string | null;
@@ -1754,6 +1840,8 @@ export interface components {
             name: string;
             club_desc?: string | null;
             is_private?: boolean;
+            /** @description Members can invite readers too; off: owners only (bookclubs/invites.py) */
+            members_can_invite?: boolean;
             book?: number | null;
             readonly is_user_member: boolean;
             readonly member_count: number;
@@ -1771,6 +1859,8 @@ export interface components {
             name: string;
             club_desc?: string | null;
             is_private?: boolean;
+            /** @description Members can invite readers too; off: owners only (bookclubs/invites.py) */
+            members_can_invite?: boolean;
             book?: number | null;
             /** @description Detailed description for the club's About page, perhaps to be in markdown. */
             about_content?: string | null;
@@ -1951,10 +2041,25 @@ export interface components {
             content?: string | null;
             page_num?: number | null;
         };
+        ClubPreview: {
+            id: number;
+            name: string;
+            club_image: string | null;
+            is_private: boolean;
+            member_count: number;
+            book_title: string | null;
+        };
         ClubRef: {
             id: number;
             name: string;
         };
+        /**
+         * @description * `member` - member
+         *     * `invited` - invited
+         *     * `none` - none
+         * @enum {string}
+         */
+        ClubStatusEnum: "member" | "invited" | "none";
         /** @description A club in a list of clubs reading a book. */
         ClubSummary: {
             readonly id: number;
@@ -2086,6 +2191,28 @@ export interface components {
         GenreRef: {
             id: number;
             name: string;
+        };
+        /** @description Another reader, small: in user search results and your friends list (accounts/people.py). */
+        InviteCandidate: {
+            id: number;
+            username: string;
+            profile_pic: string | null;
+            /** @description Cut to about 140 characters */
+            bio: string;
+            /** Format: date-time */
+            date_joined: string;
+            counts: components["schemas"]["ReaderCounts"];
+            /** @description Clubs you and this reader are both in */
+            shared_clubs: number;
+            is_friend: boolean;
+            /** Format: date-time */
+            friends_since: string | null;
+            relationship: components["schemas"]["Relationship"];
+            club_status: components["schemas"]["ClubStatusEnum"];
+        };
+        Joined: {
+            club_id: number;
+            message: string;
         };
         /**
          * @description Serializer for journals.
@@ -2221,6 +2348,15 @@ export interface components {
         Message: {
             message: string;
         };
+        MyInvite: {
+            id: number;
+            /** Format: date-time */
+            created_on: string;
+            /** Format: date-time */
+            expires_on: string;
+            sender: components["schemas"]["ReaderBrief"];
+            club: components["schemas"]["ClubPreview"];
+        };
         MyProfile: {
             bio?: string | null;
             zip_code?: string;
@@ -2239,13 +2375,22 @@ export interface components {
             read: boolean;
             actor: components["schemas"]["ReaderBrief"] | null;
             request: components["schemas"]["NotificationRequest"] | null;
+            club: components["schemas"]["NotificationClub"] | null;
+        };
+        /** @description The club a club invite is for */
+        NotificationClub: {
+            id: number;
+            name: string;
+            club_image: string | null;
         };
         /**
          * @description * `friend_request` - Friend request
          *     * `friend_accepted` - Friend request accepted
+         *     * `club_invite` - Club invite
+         *     * `club_invite_accepted` - Club invite accepted
          * @enum {string}
          */
-        NotificationKindEnum: "friend_request" | "friend_accepted";
+        NotificationKindEnum: "friend_request" | "friend_accepted" | "club_invite" | "club_invite_accepted";
         NotificationList: {
             unread: number;
             results: components["schemas"]["Notification"][];
@@ -2253,12 +2398,13 @@ export interface components {
         NotificationRequest: {
             id: number;
             /**
-             * @description For the recipient: pending, accepted or declined
+             * @description For the recipient: pending, accepted, declined or expired
              *
              *     * `pending` - Pending
              *     * `accepted` - Accepted
              *     * `declined` - Declined
              *     * `cancelled` - Cancelled
+             *     * `expired` - Expired
              */
             status: components["schemas"]["NotificationStatusEnum"];
         };
@@ -2267,9 +2413,10 @@ export interface components {
          *     * `accepted` - Accepted
          *     * `declined` - Declined
          *     * `cancelled` - Cancelled
+         *     * `expired` - Expired
          * @enum {string}
          */
-        NotificationStatusEnum: "pending" | "accepted" | "declined" | "cancelled";
+        NotificationStatusEnum: "pending" | "accepted" | "declined" | "cancelled" | "expired";
         PaginatedClubPostList: {
             /** @example 123 */
             count: number;
@@ -2295,6 +2442,8 @@ export interface components {
             name?: string;
             club_desc?: string | null;
             is_private?: boolean;
+            /** @description Members can invite readers too; off: owners only (bookclubs/invites.py) */
+            members_can_invite?: boolean;
             book?: number | null;
             /** @description Detailed description for the club's About page, perhaps to be in markdown. */
             about_content?: string | null;
@@ -2700,6 +2849,19 @@ export interface components {
         };
         SendFriendRequestRequest: {
             user_id: number;
+        };
+        SendInviteRequest: {
+            user_id: number;
+        };
+        SentInvite: {
+            id: number;
+            /** Format: date-time */
+            created_on: string;
+            /** Format: date-time */
+            expires_on: string;
+            /** @description Who was invited */
+            reader: components["schemas"]["ReaderBrief"];
+            sender: components["schemas"]["ReaderBrief"];
         };
         /** @description Serializer for shelf model */
         Shelf: {
@@ -3320,6 +3482,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookClubHistory"];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_invites_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentInvite"][];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_invites_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendInviteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SendInviteRequest"];
+                "multipart/form-data": components["schemas"]["SendInviteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentInvite"];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_invites_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    bookclubs_clubs_invites_candidates_list: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                club_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteCandidate"][];
                 };
             };
         };
@@ -4043,6 +4297,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommentPage"];
+                };
+            };
+        };
+    };
+    bookclubs_invites_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyInvite"][];
+                };
+            };
+        };
+    };
+    bookclubs_invites_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Joined"];
                 };
             };
         };

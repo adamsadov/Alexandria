@@ -1,4 +1,5 @@
 """Membership: join, leave, the member list, and your reading progress in a club."""
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, permissions, status
@@ -8,24 +9,30 @@ from rest_framework.views import APIView
 from library.models import BookClub, ClubMember
 from library.schema import MessageSerializer
 
+from .. import invites
 from ..permissions import get_visible_club, require_admin
 from ..progress import clamp_page, set_reading_page, sync_reading_page
 from ..serializers import ClubMemberSerializer, MemberManageSerializer, MemberProgressSerializer
 
 
 class JoinClubView(APIView):
+    """Join a club. A private one takes an invite (bookclubs/invites.py); joining accepts yours."""
     permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(request=None, responses={201: MessageSerializer})
     def post(self, request, pk):
         club = get_object_or_404(BookClub, pk=pk)
-        if club.is_private:
-            return Response({"error": "This is a private club. You need an invitation to join."},
-                            status=status.HTTP_403_FORBIDDEN)
         if ClubMember.objects.filter(club=club, user=request.user).exists():
             return Response({"error": "You are already a member of this club."},
                             status=status.HTTP_400_BAD_REQUEST)
-        ClubMember.objects.create(club=club, user=request.user)
+        with transaction.atomic():
+            if invites.accept_on_join(club, request.user):
+                return Response({"message": f"You have successfully joined {club.name}"},
+                                status=status.HTTP_201_CREATED)
+            if club.is_private:
+                return Response({"error": "This is a private club. You need an invitation to join."},
+                                status=status.HTTP_403_FORBIDDEN)
+            ClubMember.objects.create(club=club, user=request.user)
         return Response({"message": f"You have successfully joined {club.name}"}, status=status.HTTP_201_CREATED)
 
 

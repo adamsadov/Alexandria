@@ -234,7 +234,57 @@
 /* ---------------------------------------------------------------- list */
 
 .listHead {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 16px;
   margin-bottom: 14px;
+}
+
+.listHead > :not(.inviteButton) {
+  grid-column: 1;
+}
+
+.inviteButton {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -14px rgba(28, 42, 34, 0.7);
+  transition:
+    background 220ms var(--ease),
+    transform 220ms var(--ease);
+}
+
+.members .inviteButton svg {
+  width: 17px;
+  height: 17px;
+  color: currentColor;
+}
+
+.inviteButton:hover {
+  background: color-mix(in srgb, var(--ax-accent) 86%, var(--ax-ink));
+  transform: translateY(-2px);
+}
+
+.inviteButton:active {
+  transform: scale(0.97);
+}
+
+.inviteButton:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 3px;
 }
 
 .list {

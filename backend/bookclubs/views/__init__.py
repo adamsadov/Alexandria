@@ -19,3 +19,6 @@ from .schedule import (
     ScheduleMilestoneDetailView, ScheduleMilestoneView,
 )
 from .reports import ReportCreateView
+from .invites import (
+    AnswerInviteView, ClubInviteDetailView, ClubInvitesView, InviteCandidatesView, MyInvitesView,
+)
