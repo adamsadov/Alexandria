@@ -8,6 +8,12 @@
  *
  * There are no tokens to store: login sets Django's session cookie, and every
  * `apiFetch` call sends it automatically.
+ *
+ * That cookie is shared by every tab on the site, so signing in or out in one
+ * tab changes who the others are too. Each tab re-checks the session when it
+ * comes back into view, and tabs tell each other when someone signs in or out
+ * (a BroadcastChannel). If the account behind a tab has changed, the tab
+ * reloads, so it never shows one reader's page while acting as another.
  */
 
 import {
@@ -17,6 +23,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { apiFetch } from "./api";
@@ -104,18 +111,64 @@ function toResult(res: AllauthResponse): AuthResult {
   };
 }
 
+/** Tabs tell each other here when someone signs in or out */
+const SESSION_CHANNEL = "ax-session";
+/** Coming back to a tab re-checks the session, at most this often */
+const RECHECK_AFTER_MS = 2000;
+
+function announce() {
+  if (typeof BroadcastChannel === "undefined") return;
+  const channel = new BroadcastChannel(SESSION_CHANNEL);
+  channel.postMessage("changed");
+  channel.close();
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  /** who this tab is showing pages for, once known (null: signed out) */
+  const shownFor = useRef<number | null | undefined>(undefined);
 
   const apply = useCallback((res: AllauthResponse) => {
-    setUser(res.meta?.is_authenticated ? res.data?.user ?? null : null);
+    const next = res.meta?.is_authenticated ? res.data?.user ?? null : null;
+    shownFor.current = next?.id ?? null;
+    setUser(next);
+  }, []);
+
+  // Another tab (or this one, long ago) changed who's signed in: if this tab
+  // was showing someone else's pages, start it over as whoever it is now.
+  useEffect(() => {
+    let lastCheck = 0;
+    const recheck = async (force = false) => {
+      if (shownFor.current === undefined) return;
+      if (!force && Date.now() - lastCheck < RECHECK_AFTER_MS) return;
+      lastCheck = Date.now();
+      try {
+        const res = await call("/session", "GET");
+        const now = res.meta?.is_authenticated ? res.data?.user?.id ?? null : null;
+        if (now !== shownFor.current) window.location.reload();
+      } catch {
+        /* offline: check again next time */
+      }
+    };
+    const onVisible = () => document.visibilityState === "visible" && recheck();
+    const onFocus = () => recheck();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onFocus);
+    const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(SESSION_CHANNEL);
+    if (channel) channel.onmessage = () => recheck(true);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onFocus);
+      channel?.close();
+    };
   }, []);
 
   const refresh = useCallback(async () => {
     try {
       apply(await call("/session", "GET"));
     } catch {
+      shownFor.current = null;
       setUser(null);
     } finally {
       setIsLoaded(true);
@@ -130,7 +183,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     async (path: string, body: unknown) => {
       try {
         const res = await call(path, "POST", body);
+        const before = shownFor.current;
         apply(res);
+        if (shownFor.current !== before) announce();
         return toResult(res);
       } catch {
         return {
@@ -180,7 +235,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         try {
           await call("/session", "DELETE");
         } finally {
+          shownFor.current = null;
           setUser(null);
+          announce();
         }
       },
       refresh,

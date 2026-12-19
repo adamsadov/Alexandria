@@ -1,14 +1,15 @@
 /**
  * Other readers: finding them by name, and your friends.
  *
- *   GET /api/auth/users/search/?q=&limit=   readers by name (or a word in their bio), best first
+ *   GET /api/auth/users/search/?q=&limit=   readers by name, best first
  *   GET /api/auth/friends/                  your friends, by name
  *
- * Both answer with reader cards (accounts/people.py). Making friends comes
- * with friend requests (#74).
+ * Both answer with reader cards (accounts/people.py), which say where you
+ * stand with each reader. Friend requests are in lib/friends.ts.
  */
 import { apiFetch } from "./api";
 import type { components } from "./api-types";
+import { FRIENDS_CHANGED } from "./friends";
 
 export type ReaderCard = components["schemas"]["ReaderCard"];
 
@@ -16,6 +17,9 @@ export type ReaderCard = components["schemas"]["ReaderCard"];
 export class SlowDownError extends Error {}
 
 const searched = new Map<string, ReaderCard[]>();
+
+// a friend request or friendship changed: remembered results may say the wrong thing now
+if (typeof window !== "undefined") window.addEventListener(FRIENDS_CHANGED, () => searched.clear());
 
 /** Results already fetched for this query (so going back a letter is instant) */
 export function knownSearch(query: string): ReaderCard[] | undefined {

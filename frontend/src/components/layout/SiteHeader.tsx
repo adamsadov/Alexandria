@@ -3,7 +3,8 @@
 /**
  * The site header, matching the landing page's (public/landing): the "A" tile
  * and name, plain words with a line that draws under them on hover, one
- * filled button, and a sheet menu on tablets and phones. It also carries the theme toggle.
+ * filled button, and a sheet menu on tablets and phones. It also carries the theme toggle
+ * and, when you're signed in, the notification bell (NotificationBell.tsx).
  *
  * Used on Discover for now; other pages move to it as they're rebuilt (they
  * still use components/layout/Header.tsx).
@@ -13,6 +14,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { useSession } from "@/lib/session";
+import { NotificationBell } from "./NotificationBell";
 import styles from "./SiteHeader.module.css";
 
 const LINKS = [
@@ -81,6 +83,7 @@ export function SiteHeader() {
           <ThemeToggle className={styles.theme} />
           {user ? (
             <>
+              <NotificationBell userId={user.id} />
               <Link className={styles.link} href={`/profile/${user.id}`}>
                 My profile
               </Link>

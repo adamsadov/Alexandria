@@ -1,0 +1,461 @@
+/* The bell and its noticeboard (NotificationBell.tsx) */
+
+.root {
+  position: relative;
+  flex: none;
+}
+
+.bell {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ax-ink);
+  cursor: pointer;
+  transition:
+    background 200ms var(--ease),
+    border-color 200ms var(--ease);
+}
+
+.root .bell svg {
+  width: 20px;
+  height: 20px;
+  color: currentColor;
+  transform-origin: 50% 8%;
+}
+
+.bell:hover,
+.bell[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--ax-accent) 10%, transparent);
+}
+
+.bell:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+/* something new: it rings once when the count arrives, and again on hover */
+.bell[data-ringing] svg {
+  animation: ring 900ms 200ms var(--ease) both;
+}
+
+.bell:hover svg {
+  animation: ring 700ms var(--ease);
+}
+
+@keyframes ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(16deg);
+  }
+  30% {
+    transform: rotate(-13deg);
+  }
+  45% {
+    transform: rotate(9deg);
+  }
+  60% {
+    transform: rotate(-5deg);
+  }
+  75% {
+    transform: rotate(2deg);
+  }
+}
+
+.count {
+  position: absolute;
+  top: 5px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid var(--ax-paper);
+  border-radius: 999px;
+  background: var(--ax-heart);
+  color: #fff;
+  font: 600 0.66rem/1 var(--ax-font-text);
+  font-variant-numeric: tabular-nums;
+  animation: count-pop 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes count-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+/* --------------------------------------------------------- the board */
+
+.board {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: -8px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 24px));
+  max-height: min(540px, calc(100vh - 96px));
+  border: 1px solid var(--ax-line);
+  border-radius: 16px;
+  background: var(--ax-paper-raised);
+  color: var(--ax-ink);
+  box-shadow:
+    0 24px 48px -22px rgba(20, 30, 24, 0.45),
+    0 2px 6px rgba(20, 30, 24, 0.08);
+  transform-origin: calc(100% - 30px) 0;
+  animation: board-in 300ms var(--ease) both;
+  overflow: hidden;
+}
+
+.board:focus {
+  outline: none;
+}
+
+.board::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 22px;
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid var(--ax-line);
+  border-left: 1px solid var(--ax-line);
+  background: var(--ax-paper-raised);
+  transform: rotate(45deg);
+}
+
+@keyframes board-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+
+.head {
+  padding: 16px 18px 10px;
+  border-bottom: 1px solid var(--ax-line);
+}
+
+.title {
+  margin: 0;
+  color: var(--ax-ink);
+  font: 500 1.3rem/1.1 var(--ax-font-display);
+}
+
+.list {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.note {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  animation: note-in 380ms calc(var(--i) * 45ms) var(--ease) both;
+  transition: background 200ms var(--ease);
+}
+
+.note:hover {
+  background: color-mix(in srgb, var(--ax-accent) 6%, transparent);
+}
+
+/* new since you last looked: a tint and a bar down the left edge */
+.note[data-new] {
+  background: var(--ax-accent-tint);
+}
+
+.note[data-new]::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--ax-accent);
+}
+
+@keyframes note-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.who {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+}
+
+.kind {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--ax-paper-raised);
+  border-radius: 50%;
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+}
+
+.root .kind svg {
+  width: 11px;
+  height: 11px;
+  color: currentColor;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.actor {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.actor:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.actor:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.when {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ax-muted);
+  font-size: 0.78rem;
+}
+
+.newDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ax-accent);
+}
+
+.after {
+  display: flex;
+  margin-top: 6px;
+}
+
+.outcome {
+  color: var(--ax-muted);
+  font-size: 0.8rem;
+  font-style: italic;
+}
+
+.foot {
+  display: block;
+  padding: 12px 18px;
+  border-top: 1px solid var(--ax-line);
+  color: var(--ax-accent);
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  transition: background 200ms var(--ease);
+}
+
+.foot span {
+  display: inline-block;
+  transition: transform 240ms var(--ease);
+}
+
+.foot:hover {
+  background: color-mix(in srgb, var(--ax-accent) 7%, transparent);
+}
+
+.foot:hover span {
+  transform: translateX(4px);
+}
+
+.foot:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: -2px;
+}
+
+/* --------------------------------------------------------- quiet states */
+
+.quiet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 26px 24px 28px;
+  text-align: center;
+}
+
+.quietTitle {
+  margin: 0;
+  color: var(--ax-ink);
+  font: 500 1.15rem/1.2 var(--ax-font-display);
+}
+
+.quietLine {
+  max-width: 250px;
+  margin: 6px 0 0;
+  color: var(--ax-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.retry {
+  margin-top: 12px;
+  padding: 8px 16px;
+  border: 1px solid var(--ax-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.retry:hover {
+  border-color: var(--ax-accent);
+}
+
+.blank {
+  width: 120px;
+  margin-bottom: 12px;
+}
+
+.line,
+.door,
+.ground {
+  fill: none;
+  stroke: var(--ax-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ground {
+  stroke: var(--ax-line);
+}
+
+.line.inside {
+  fill: color-mix(in srgb, var(--ax-accent) 12%, transparent);
+}
+
+.pivot {
+  fill: var(--ax-heart);
+}
+
+/* the door swings a little on its hinge, as if just checked */
+.door {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: door 3.6s ease-in-out infinite;
+}
+
+.flag {
+  fill: none;
+  stroke: var(--ax-heart);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+@keyframes door {
+  0%,
+  70%,
+  100% {
+    scale: 1;
+  }
+  80% {
+    scale: 1 0.55;
+  }
+  90% {
+    scale: 1 1.08;
+  }
+}
+
+.skeleton {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  grid-template-rows: 12px 10px;
+  gap: 8px 12px;
+  padding: 12px;
+}
+
+.skeleton span {
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--ax-surface), color-mix(in srgb, var(--ax-surface) 45%, var(--ax-paper-raised)), var(--ax-surface));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s calc(var(--i) * 120ms) linear infinite;
+}
+
+.skeleton span:first-child {
+  grid-row: span 2;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+
+.skeleton span:last-child {
+  width: 70%;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* phones: the board spans the width under the header */
+@media (max-width: 479px) {
+  .board {
+    position: fixed;
+    top: calc(var(--nav-h, 64px) + 6px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+
+  .board::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bell[data-ringing] svg,
+  .bell:hover svg,
+  .count,
+  .board,
+  .note,
+  .door,
+  .skeleton span {
+    animation: none;
+  }
+}

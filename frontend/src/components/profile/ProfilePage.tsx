@@ -8,6 +8,7 @@
  *   └──────────────────────────────────────────────────────────────────┘
  *     (ring)      bio                                   ┌ favourite ┐
  *                 [Edit] [Friends] [Shelves] [Journals] └ bookplate ┘
+ *          (theirs) [Add friend] [Shelves] [Journals]
  *   ── ledger: books read · shelves · journals · reviews · clubs ──
  *   ┌ reading stand ────────────────────┐  ┌ showcase     ┐
  *   │ shelves (fanned stacks)           │  │ lantern      │
@@ -19,7 +20,9 @@
  *
  * Shelves and Journals open that reader's own pages (yours, or a read-only
  * view of theirs). Friends (your own page, or /profile/<you>#friends) slides
- * in a panel with your friends and a search for other readers. Achievements, the streak and reading stats are
+ * in a panel with your friends, requests for you and a search for other
+ * readers; it shows how many are waiting. On someone else's page, the
+ * FriendButton adds them (or accepts, or removes). Achievements, the streak and reading stats are
  * placeholders until their backends exist (#63, #68, #64).
  */
 import Image from "next/image";
@@ -28,6 +31,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Camera, Feather, Library, Palette, Pencil, Trash2, Users } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { fetchRelationship, type Relationship } from "@/lib/friends";
+import { FriendButton } from "./FriendButton";
+import { useFriendRequests } from "./useFriendRequests";
 import { LostInStacks } from "@/components/layout/LostInStacks";
 import { useSession } from "@/lib/session";
 import { initials } from "@/lib/portraits";
@@ -125,6 +131,17 @@ export function ProfilePage({ initial }: { initial: Profile }) {
   const [picks, setPicks] = useState(SAMPLE_SHOWCASE);
   const { isAuthenticated, refresh, logout } = useSession();
   const router = useRouter();
+  const requests = useFriendRequests(profile.is_you && isAuthenticated);
+  const waiting = requests?.incoming.length ?? 0;
+  const [relationship, setRelationship] = useState<Relationship | null>(null);
+
+  // someone else's page: where you stand with them
+  useEffect(() => {
+    if (profile.is_you || !isAuthenticated) return;
+    const controller = new AbortController();
+    fetchRelationship(profile.id, controller.signal).then(setRelationship, () => setRelationship(null));
+    return () => controller.abort();
+  }, [profile.id, profile.is_you, isAuthenticated]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -231,10 +248,23 @@ export function ProfilePage({ initial }: { initial: Profile }) {
                   className={styles.secondary}
                   onClick={() => setFriendsOpen(true)}
                   aria-haspopup="dialog"
+                  aria-label={waiting ? `Friends, ${waiting} ${waiting === 1 ? "request" : "requests"} waiting` : undefined}
                 >
                   <Users aria-hidden />
                   <span>Friends</span>
+                  {waiting > 0 && (
+                    <span key={waiting} className={styles.waitingBadge} aria-hidden>
+                      {waiting}
+                    </span>
+                  )}
                 </button>
+              )}
+              {!profile.is_you && isAuthenticated && (
+                relationship ? (
+                  <FriendButton userId={profile.id} username={name} relationship={relationship} onChange={setRelationship} />
+                ) : (
+                  <span className={styles.friendSkeleton} aria-hidden />
+                )
               )}
               <Link href={shelves} className={styles.secondary}>
                 <Library aria-hidden />

@@ -6,7 +6,8 @@ Finding other readers, and your friends.
 
 Both answer with the same small "reader card": name, picture, a short bio,
 counts (counted from what the viewer may see, like the profile page),
-how many clubs you share, and whether you're friends.
+how many clubs you share, and where you stand with them (friends, or a
+friend request either way; social/friends.py).
 
 Who can turn up: active accounts that have picked a username. Sign-up sets
 the username to the email until the reader chooses one, so any username that
@@ -28,7 +29,7 @@ from django.db.models import (Case, Count, IntegerField, OuterRef, Q, Subquery, 
 from django.db.models.functions import Coalesce, Lower
 
 from bookclubs.permissions import visible_clubs
-from library.models import ClubMember, Friendship, ShelfEdition, User, UserProfile
+from library.models import ClubMember, Friendship, RequestKind, RequestStatus, ShelfEdition, User, UserProfile, UserRequest
 
 WORD_SIMILARITY_THRESHOLD = 0.45
 MIN_TRIGRAM_LENGTH = 3
@@ -74,12 +75,19 @@ def with_card(readers, viewer):
         Q(user_one=viewer, user_two=OuterRef("pk")) | Q(user_one=OuterRef("pk"), user_two=viewer)
     ).values("created_on")[:1]
     bio = UserProfile.objects.filter(user=OuterRef("pk")).values("bio")[:1]
+    requests = UserRequest.objects.filter(kind=RequestKind.FRIEND)
+    # as social/friends.relationship decides it: theirs waiting on the viewer, else the viewer's still open
+    received = requests.filter(sender=OuterRef("pk"), recipient=viewer, status=RequestStatus.PENDING).values("id")[:1]
+    sent = requests.filter(sender=viewer, recipient=OuterRef("pk"),
+                           status__in=[RequestStatus.PENDING, RequestStatus.DECLINED]).values("id")[:1]
     return readers.annotate(
         books_read=count(books_read),
         club_count=count(clubs),
         shared_clubs=count(shared),
         friends_since=Subquery(since),
         card_bio=Subquery(bio),
+        request_received=Subquery(received),
+        request_sent=Subquery(sent),
     )
 
 
@@ -104,7 +112,18 @@ def reader_card(reader):
         "shared_clubs": reader.shared_clubs,
         "is_friend": reader.friends_since is not None,
         "friends_since": reader.friends_since,
+        "relationship": card_relationship(reader),
     }
+
+
+def card_relationship(reader):
+    if reader.friends_since is not None:
+        return {"status": "friends", "request_id": None}
+    if reader.request_received:
+        return {"status": "request_received", "request_id": reader.request_received}
+    if reader.request_sent:
+        return {"status": "request_sent", "request_id": reader.request_sent}
+    return {"status": "none", "request_id": None}
 
 
 def clean_query(query):
