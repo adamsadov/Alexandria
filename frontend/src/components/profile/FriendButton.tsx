@@ -8,7 +8,7 @@
  *                                        (not until the pointer has left once, so a
  *                                        double click on Add can't take it straight back)
  *   request_received  [✓ Accept] [×]     they asked you
- *   friends           [✓ Friends]        on a profile: click asks "Remove?" first
+ *   friends           [− Remove]         on a profile: asks "Remove from your circle?" first
  *                                        in a list row: nothing (the row says Friend)
  *
  * It keeps its own copy of the relationship and updates it from the server's
@@ -16,7 +16,7 @@
  * (the bell, say). A problem shows under it in words.
  */
 import { useEffect, useState } from "react";
-import { Check, UserCheck, UserPlus, X } from "lucide-react";
+import { Check, UserMinus, UserPlus, X } from "lucide-react";
 import {
   answerFriendRequest,
   FRIENDS_CHANGED,
@@ -82,7 +82,7 @@ export function FriendButton({ userId, username, relationship, size = "profile",
 
   if (rel.status === "none") {
     body = (
-      <button type="button" data-action="add" className={`${styles.button} ${styles.add}`} disabled={busy}
+      <button type="button" className={`${styles.button} ${styles.add}`} disabled={busy}
         onClick={() => run(() => sendFriendRequest(userId))} aria-label={size === "row" ? `Add ${username} as a friend` : undefined}>
         <UserPlus aria-hidden />
         <span>{size === "row" ? "Add" : "Add friend"}</span>
@@ -137,9 +137,9 @@ export function FriendButton({ userId, username, relationship, size = "profile",
   } else {
     body = (
       <button type="button" className={`${styles.button} ${styles.friends}`} onClick={() => setConfirming(true)}
-        aria-label={`You and ${username} are friends. Remove from your circle`}>
-        <UserCheck aria-hidden className={styles.tick} />
-        <span>Friends</span>
+        aria-label={`Remove ${username} from your circle`}>
+        <UserMinus aria-hidden />
+        <span>Remove</span>
       </button>
     );
   }

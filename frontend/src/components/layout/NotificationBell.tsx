@@ -187,7 +187,7 @@ function Board({
   if (notes.length === 0) {
     return (
       <div className={styles.quiet}>
-        <BlankBoard />
+        <EmptyMailbox />
         <p className={styles.quietTitle}>Nothing pinned up yet</p>
         <p className={styles.quietLine}>Friend requests and news from your circle will be posted here.</p>
       </div>
@@ -254,14 +254,22 @@ function Note({ note, isNew, index, onPick }: { note: Notification; isNew: boole
   );
 }
 
-/** Nothing yet: a corkboard with one pin and no notes */
-function BlankBoard() {
+/** Nothing yet: a mailbox on its post, door open, nothing inside, flag down */
+function EmptyMailbox() {
   return (
-    <svg className={styles.blank} viewBox="0 0 120 80" aria-hidden>
-      <rect className={styles.frame} x="14" y="10" width="92" height="60" rx="4" />
-      <rect className={styles.cork} x="20" y="16" width="80" height="48" rx="2" />
-      <path className={styles.paper} d="M44 28 h30 v24 h-30 z" transform="rotate(-6 59 40)" />
-      <circle className={styles.pin} cx="58" cy="27" r="3.2" />
+    <svg className={styles.blank} viewBox="0 0 120 90" aria-hidden>
+      <path className={styles.ground} d="M28 84 H92" />
+      {/* the post */}
+      <path className={styles.line} d="M54 52 V84" />
+      {/* the box, from the side: a rounded top, a flat floor */}
+      <path className={styles.line} d="M80 24 H40 a14 14 0 0 0 -14 14 V52 H80" />
+      {/* its open front, with nothing inside */}
+      <path className={`${styles.line} ${styles.inside}`} d="M80 52 V38 a8 14 0 0 1 16 0 V52 Z" />
+      {/* the door, hanging open */}
+      <path className={styles.door} d="M80 52 L83 65 H99 L96 52" />
+      {/* the flag, lowered */}
+      <circle className={styles.pivot} cx="38" cy="40" r="1.6" />
+      <path className={styles.flag} d="M38 40 H58 V46 H48 V40" />
     </svg>
   );
 }
