@@ -190,6 +190,19 @@ class ReaderCountsSerializer(serializers.Serializer):
     clubs = serializers.IntegerField()
 
 
+class RelationshipSerializer(serializers.Serializer):
+    """Where you stand with another reader (social/friends.py)."""
+    status = serializers.ChoiceField(choices=["none", "friends", "request_sent", "request_received"])
+    request_id = serializers.IntegerField(allow_null=True, help_text="The friend request it's about, if any")
+
+
+class ReaderBriefSerializer(serializers.Serializer):
+    """Another reader, smallest: who sent a request or a notification."""
+    id = serializers.IntegerField()
+    username = serializers.CharField()
+    profile_pic = serializers.CharField(allow_null=True)
+
+
 class ReaderCardSerializer(serializers.Serializer):
     """Another reader, small: in user search results and your friends list (accounts/people.py)."""
     id = serializers.IntegerField()
@@ -201,3 +214,4 @@ class ReaderCardSerializer(serializers.Serializer):
     shared_clubs = serializers.IntegerField(help_text="Clubs you and this reader are both in")
     is_friend = serializers.BooleanField()
     friends_since = serializers.DateTimeField(allow_null=True)
+    relationship = RelationshipSerializer()

@@ -1,0 +1,217 @@
+/* FriendButton: add, requested, accept/decline, friends (FriendButton.tsx) */
+
+.wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.wrap[data-size="row"] {
+  align-items: flex-end;
+}
+
+.state {
+  display: inline-flex;
+  animation: state-in 380ms var(--ease) both;
+}
+
+@keyframes state-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(3px);
+  }
+}
+
+.pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px 0 15px;
+  border: 1px solid var(--ax-line);
+  border-radius: 999px;
+  background: var(--ax-paper-raised);
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 220ms var(--ease),
+    border-color 220ms var(--ease),
+    color 220ms var(--ease),
+    transform 220ms var(--ease),
+    opacity 220ms var(--ease);
+}
+
+.wrap .button svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: currentColor;
+}
+
+.button:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(0) scale(0.96);
+  transition-duration: 90ms;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 3px;
+}
+
+.button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* the row size: smaller, so it sits at the end of a reader row */
+.wrap[data-size="row"] .button {
+  min-height: 34px;
+  gap: 6px;
+  padding: 0 13px 0 11px;
+  font-size: 0.82rem;
+}
+
+.wrap[data-size="row"] .button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.wrap[data-size="row"] .decline {
+  padding: 0;
+  width: 34px;
+  justify-content: center;
+}
+
+/* Add friend: the accent, filled */
+.add,
+.accept {
+  border-color: transparent;
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+  box-shadow: 0 10px 22px -14px rgba(28, 42, 34, 0.7);
+}
+
+.add:hover:not(:disabled),
+.accept:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ax-accent) 86%, var(--ax-ink));
+}
+
+/* Requested: quiet, and it offers to take it back on hover */
+.sent {
+  background: var(--ax-accent-tint);
+  border-color: color-mix(in srgb, var(--ax-accent) 30%, transparent);
+  color: var(--ax-accent);
+}
+
+.swap {
+  display: grid;
+}
+
+.swap > span {
+  grid-area: 1 / 1;
+  transition:
+    opacity 180ms var(--ease),
+    transform 220ms var(--ease);
+}
+
+.swap > span:last-child {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.sent:hover:not(:disabled):not([data-settling]) .swap > span:first-child,
+.sent:focus-visible .swap > span:first-child {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.sent:hover:not(:disabled):not([data-settling]) .swap > span:last-child,
+.sent:focus-visible .swap > span:last-child {
+  opacity: 1;
+  transform: none;
+}
+
+.sent:hover:not(:disabled):not([data-settling]),
+.sent:focus-visible {
+  border-color: color-mix(in srgb, var(--ax-heart) 45%, transparent);
+  color: var(--ax-heart);
+  background: color-mix(in srgb, var(--ax-heart) 8%, transparent);
+}
+
+/* the tick draws itself in when a request goes out or a friendship starts */
+.tick {
+  animation: tick-pop 520ms 60ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes tick-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-25deg);
+  }
+}
+
+.decline:hover:not(:disabled) {
+  border-color: var(--ax-ink);
+}
+
+.friends {
+  border-color: color-mix(in srgb, var(--ax-accent) 35%, var(--ax-line));
+}
+
+.ask {
+  color: var(--ax-muted);
+  font-size: 0.9rem;
+}
+
+.remove {
+  border-color: transparent;
+  background: var(--ax-heart);
+  color: #fff;
+}
+
+.keep {
+  background: transparent;
+}
+
+.problem {
+  max-width: 260px;
+  color: var(--ax-heart);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.problem:not(:empty) {
+  margin-top: 6px;
+  animation: state-in 260ms var(--ease) both;
+}
+
+.wrap[data-size="row"] .problem {
+  text-align: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state,
+  .tick,
+  .problem:not(:empty) {
+    animation: none;
+  }
+
+  .button:hover:not(:disabled) {
+    transform: none;
+  }
+}

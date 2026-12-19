@@ -1,0 +1,267 @@
+"use client";
+
+/**
+ * The bell in the header (#75): a count of what's new, and a noticeboard
+ * that drops down under it.
+ *
+ *   🔔³  →  ┌ Noticeboard ─────────────── Mark all read ┐
+ *           │ (ce) celsus wants to join your circle      │
+ *           │      2h ago            [✓ Accept] [×]      │
+ *           │ (ad) ada accepted your friend request      │
+ *           └─────────────── See your circle → ──────────┘
+ *
+ * The count is checked when the page loads, every minute while the tab is
+ * in front, when you come back to the tab, and after any friend change.
+ * Opening the board marks everything read, but what was new stays marked
+ * until it closes, so you can see what you came for.
+ */
+import Link from "next/link";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Bell, UserCheck, UserPlus } from "lucide-react";
+import { ReaderAvatar } from "@/components/club/room/Social";
+import { FriendButton } from "@/components/profile/FriendButton";
+import { ago } from "@/lib/clubRoom";
+import { FRIENDS_CHANGED } from "@/lib/friends";
+import { fetchNotifications, fetchUnread, markAllRead, type Notification } from "@/lib/notifications";
+import styles from "./NotificationBell.module.css";
+
+const CHECK_EVERY_MS = 60_000;
+
+export function NotificationBell({ userId }: { userId: number }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const [notes, setNotes] = useState<Notification[] | "error" | null>(null);
+  /** what was unread when the board opened: those stay marked as new until it closes */
+  const [fresh, setFresh] = useState<Set<number>>(new Set());
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  const checkCount = useCallback(() => {
+    if (document.visibilityState !== "visible") return;
+    fetchUnread().then(setUnread, () => {});
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      const list = await fetchNotifications();
+      setNotes(list.results);
+      setUnread(list.unread);
+      return list;
+    } catch {
+      setNotes((n) => (Array.isArray(n) ? n : "error"));
+      return null;
+    }
+  }, []);
+
+  // the count: now, every minute in front, on coming back, and after friend changes
+  useEffect(() => {
+    checkCount();
+    const timer = window.setInterval(checkCount, CHECK_EVERY_MS);
+    const onChanged = () => (open ? load() : checkCount());
+    document.addEventListener("visibilitychange", checkCount);
+    window.addEventListener("focus", checkCount);
+    window.addEventListener(FRIENDS_CHANGED, onChanged);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", checkCount);
+      window.removeEventListener("focus", checkCount);
+      window.removeEventListener(FRIENDS_CHANGED, onChanged);
+    };
+  }, [checkCount, load, open]);
+
+  // opening: fetch the list, remember what was new, then mark it all read
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    load().then((list) => {
+      if (!live || !list) return;
+      setFresh(new Set(list.results.filter((n) => !n.read).map((n) => n.id)));
+      if (list.unread > 0) markAllRead().then((n) => live && setUnread(n), () => {});
+    });
+    return () => {
+      live = false;
+    };
+  }, [open, load]);
+
+  // closing: outside click, Escape (focus back to the bell)
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        button.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    panel.current?.focus();
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+      setFresh(new Set());
+    };
+  }, [open]);
+
+  const label = unread ? `Notifications, ${unread} new` : "Notifications";
+
+  return (
+    <div className={styles.root} ref={root}>
+      <button
+        ref={button}
+        type="button"
+        className={styles.bell}
+        aria-label={label}
+        aria-expanded={open}
+        aria-controls={`${id}-board`}
+        data-ringing={unread > 0 || undefined}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <Bell aria-hidden />
+        {unread > 0 && (
+          <span key={unread} className={styles.count} aria-hidden>
+            {unread > 9 ? "9+" : unread}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div
+          ref={panel}
+          id={`${id}-board`}
+          className={styles.board}
+          role="region"
+          aria-label="Notifications"
+          tabIndex={-1}
+        >
+          <div className={styles.head}>
+            <p className={styles.title}>Noticeboard</p>
+          </div>
+          <Board notes={notes} fresh={fresh} onRetry={load} onPick={() => setOpen(false)} />
+          <Link href={`/profile/${userId}#friends`} className={styles.foot} onClick={() => setOpen(false)}>
+            See your circle <span aria-hidden>→</span>
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Board({
+  notes,
+  fresh,
+  onRetry,
+  onPick,
+}: {
+  notes: Notification[] | "error" | null;
+  fresh: Set<number>;
+  onRetry: () => void;
+  onPick: () => void;
+}) {
+  if (notes === null) {
+    return (
+      <ul className={styles.list} aria-hidden>
+        {[0, 1, 2].map((i) => (
+          <li key={i} className={styles.skeleton} style={{ "--i": i } as React.CSSProperties}>
+            <span />
+            <span />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  if (notes === "error") {
+    return (
+      <div className={styles.quiet}>
+        <p className={styles.quietTitle}>The noticeboard is out of reach</p>
+        <button type="button" className={styles.retry} onClick={onRetry}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+  if (notes.length === 0) {
+    return (
+      <div className={styles.quiet}>
+        <BlankBoard />
+        <p className={styles.quietTitle}>Nothing pinned up yet</p>
+        <p className={styles.quietLine}>Friend requests and news from your circle will be posted here.</p>
+      </div>
+    );
+  }
+  return (
+    <ul className={styles.list}>
+      {notes.map((n, i) => (
+        <Note key={n.id} note={n} isNew={fresh.has(n.id)} index={i} onPick={onPick} />
+      ))}
+    </ul>
+  );
+}
+
+function Note({ note, isNew, index, onPick }: { note: Notification; isNew: boolean; index: number; onPick: () => void }) {
+  const actor = note.actor;
+  const request = note.request;
+  const asking = note.kind === "friend_request";
+
+  let line: React.ReactNode;
+  let after: React.ReactNode = null;
+  if (asking) {
+    line = <>wants to join your circle</>;
+    if (request?.status === "pending" && actor) {
+      after = (
+        <FriendButton size="row" userId={actor.id} username={actor.username}
+          relationship={{ status: "request_received", request_id: request.id }} />
+      );
+    } else if (request?.status === "accepted") {
+      after = <span className={styles.outcome}>You&rsquo;re friends now</span>;
+    } else if (request?.status === "declined") {
+      after = <span className={styles.outcome}>Declined</span>;
+    }
+  } else {
+    line = <>accepted your friend request</>;
+  }
+
+  return (
+    <li className={styles.note} data-new={isNew || undefined} style={{ "--i": Math.min(index, 8) } as React.CSSProperties}>
+      <span className={styles.who}>
+        {actor && <ReaderAvatar name={actor.username} src={actor.profile_pic} size={38} />}
+        <span className={styles.kind} aria-hidden>
+          {asking ? <UserPlus /> : <UserCheck />}
+        </span>
+      </span>
+      <span className={styles.text}>
+        <span>
+          {actor ? (
+            <Link href={`/profile/${actor.id}`} className={styles.actor} onClick={onPick}>
+              {actor.username}
+            </Link>
+          ) : (
+            "A reader"
+          )}{" "}
+          {line}
+        </span>
+        <span className={styles.when}>
+          {isNew && <span className={styles.newDot} aria-label="New" />}
+          {ago(note.created_on)}
+        </span>
+        {after && <span className={styles.after}>{after}</span>}
+      </span>
+    </li>
+  );
+}
+
+/** Nothing yet: a corkboard with one pin and no notes */
+function BlankBoard() {
+  return (
+    <svg className={styles.blank} viewBox="0 0 120 80" aria-hidden>
+      <rect className={styles.frame} x="14" y="10" width="92" height="60" rx="4" />
+      <rect className={styles.cork} x="20" y="16" width="80" height="48" rx="2" />
+      <path className={styles.paper} d="M44 28 h30 v24 h-30 z" transform="rotate(-6 59 40)" />
+      <circle className={styles.pin} cx="58" cy="27" r="3.2" />
+    </svg>
+  );
+}

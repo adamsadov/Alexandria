@@ -48,7 +48,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GET: your friends, by name. (Making friends is #74.) */
+        /** @description GET: your friends, by name. Requests and unfriending are under /api/friends/ (social/). */
         get: operations["auth_friends_list"];
         put?: never;
         post?: never;
@@ -201,7 +201,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description GET ?q=hypatia: other readers by name (or a word in their bio), best match
+         * @description GET ?q=hypatia: other readers by name, best match
          *     first. Signed-in readers only, and rate-limited, so the list of readers
          *     can't be scraped. Emails are never searched or shown (accounts/people.py).
          */
@@ -998,6 +998,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/friends/requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["friends_requests_retrieve"];
+        put?: never;
+        post: operations["friends_requests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/friends/requests/{id}/{action}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["friends_requests_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/friends/with/{user_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["friends_with_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["friends_with_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/journal-entries/": {
         parameters: {
             query?: never;
@@ -1144,6 +1192,55 @@ export interface paths {
          *     profile page's Journals link opens those).
          */
         get: operations["journals_my_journals_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Your newest notifications, and how many are unread. */
+        get: operations["notifications_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["notifications_read_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/unread/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notifications_unread_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1975,6 +2072,17 @@ export interface components {
             image?: string;
             readonly books: components["schemas"]["FeaturedBook"][];
         };
+        /** @description A friend request, from the side of whoever's looking: ``reader`` is the other person. */
+        FriendRequest: {
+            id: number;
+            /** Format: date-time */
+            created_on: string;
+            reader: components["schemas"]["ReaderBrief"];
+        };
+        FriendRequests: {
+            incoming: components["schemas"]["FriendRequest"][];
+            outgoing: components["schemas"]["FriendRequest"][];
+        };
         GenreRef: {
             id: number;
             name: string;
@@ -2097,6 +2205,14 @@ export interface components {
             like_count: number;
             liked: boolean;
         };
+        MarkReadRequest: {
+            /** @description Leave out to mark them all read */
+            ids?: number[];
+        };
+        Marked: {
+            marked: number;
+            unread: number;
+        };
         /** @description Your reading status and page in a club. */
         MemberProgress: {
             reading_status?: components["schemas"]["ReadingStatusEnum"];
@@ -2115,6 +2231,45 @@ export interface components {
             /** @description The username is still the email: ask for one */
             need_setup: boolean;
         };
+        Notification: {
+            id: number;
+            kind: components["schemas"]["NotificationKindEnum"];
+            /** Format: date-time */
+            created_on: string;
+            read: boolean;
+            actor: components["schemas"]["ReaderBrief"] | null;
+            request: components["schemas"]["NotificationRequest"] | null;
+        };
+        /**
+         * @description * `friend_request` - Friend request
+         *     * `friend_accepted` - Friend request accepted
+         * @enum {string}
+         */
+        NotificationKindEnum: "friend_request" | "friend_accepted";
+        NotificationList: {
+            unread: number;
+            results: components["schemas"]["Notification"][];
+        };
+        NotificationRequest: {
+            id: number;
+            /**
+             * @description For the recipient: pending, accepted or declined
+             *
+             *     * `pending` - Pending
+             *     * `accepted` - Accepted
+             *     * `declined` - Declined
+             *     * `cancelled` - Cancelled
+             */
+            status: components["schemas"]["NotificationStatusEnum"];
+        };
+        /**
+         * @description * `pending` - Pending
+         *     * `accepted` - Accepted
+         *     * `declined` - Declined
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        NotificationStatusEnum: "pending" | "accepted" | "declined" | "cancelled";
         PaginatedClubPostList: {
             /** @example 123 */
             count: number;
@@ -2360,6 +2515,12 @@ export interface components {
         ReactionToggleRequest: {
             emoji: components["schemas"]["EmojiEnum"];
         };
+        /** @description Another reader, smallest: who sent a request or a notification. */
+        ReaderBrief: {
+            id: number;
+            username: string;
+            profile_pic: string | null;
+        };
         /** @description Another reader, small: in user search results and your friends list (accounts/people.py). */
         ReaderCard: {
             id: number;
@@ -2375,6 +2536,7 @@ export interface components {
             is_friend: boolean;
             /** Format: date-time */
             friends_since: string | null;
+            relationship: components["schemas"]["Relationship"];
         };
         ReaderCounts: {
             books_read: number;
@@ -2436,6 +2598,20 @@ export interface components {
          * @enum {string}
          */
         ReasonEnum: "spam" | "harassment" | "spoilers" | "inappropriate" | "other";
+        /** @description Where you stand with another reader (social/friends.py). */
+        Relationship: {
+            status: components["schemas"]["RelationshipStatusEnum"];
+            /** @description The friend request it's about, if any */
+            request_id: number | null;
+        };
+        /**
+         * @description * `none` - none
+         *     * `friends` - friends
+         *     * `request_sent` - request_sent
+         *     * `request_received` - request_received
+         * @enum {string}
+         */
+        RelationshipStatusEnum: "none" | "friends" | "request_sent" | "request_received";
         /** @description Flag a club, a post or a comment: send ``kind`` and that thing's ``target`` id. */
         Report: {
             readonly id: number;
@@ -2522,6 +2698,9 @@ export interface components {
             books: components["schemas"]["BookSearch"][];
             authors: components["schemas"]["AuthorSearch"][];
         };
+        SendFriendRequestRequest: {
+            user_id: number;
+        };
         /** @description Serializer for shelf model */
         Shelf: {
             readonly id: number;
@@ -2583,6 +2762,9 @@ export interface components {
          * @enum {string}
          */
         ShelfTypeEnum: "Owned" | "Read" | "Reading" | "Want to Read" | "Favorites" | "Available" | "Lent Out" | "Custom";
+        Unread: {
+            unread: number;
+        };
         /** @description Added to the book and edition pages when you track the book. */
         UserBookStatus: {
             read_status: string | null;
@@ -4068,6 +4250,113 @@ export interface operations {
             };
         };
     };
+    friends_requests_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FriendRequests"];
+                };
+            };
+        };
+    };
+    friends_requests_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendFriendRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SendFriendRequestRequest"];
+                "multipart/form-data": components["schemas"]["SendFriendRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Relationship"];
+                };
+            };
+        };
+    };
+    friends_requests_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Relationship"];
+                };
+            };
+        };
+    };
+    friends_with_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Relationship"];
+                };
+            };
+        };
+    };
+    friends_with_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     journal_entries_list: {
         parameters: {
             query?: {
@@ -4455,6 +4744,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JournalList"][];
+                };
+            };
+        };
+    };
+    notifications_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationList"];
+                };
+            };
+        };
+    };
+    notifications_read_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MarkReadRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MarkReadRequest"];
+                "multipart/form-data": components["schemas"]["MarkReadRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Marked"];
+                };
+            };
+        };
+    };
+    notifications_unread_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unread"];
                 };
             };
         };

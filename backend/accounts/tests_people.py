@@ -133,13 +133,15 @@ class ReaderSearchTests(TestCase):
         self.assertLessEqual(len(card["bio"]), 141)
         self.assertTrue(card["bio"].endswith("…"))
         self.assertEqual(set(card), {"id", "username", "profile_pic", "bio", "date_joined", "counts",
-                                     "shared_clubs", "is_friend", "friends_since"})
+                                     "shared_clubs", "is_friend", "friends_since", "relationship"})
+        self.assertEqual(card["relationship"], {"status": "none", "request_id": None})
 
     def test_friends_are_marked(self):
         Friendship.between(self.me, self.homer).save()
         card = self.search("homer")[0]
         self.assertTrue(card["is_friend"])
         self.assertIsNotNone(card["friends_since"])
+        self.assertEqual(card["relationship"], {"status": "friends", "request_id": None})
 
     def test_query_count_does_not_grow_with_results(self):
         for n in range(12):
@@ -159,11 +161,12 @@ class ReaderSearchTests(TestCase):
     def test_rate_limited(self):
         from rest_framework.settings import api_settings
         from rest_framework.throttling import ScopedRateThrottle
+        original = ScopedRateThrottle.THROTTLE_RATES  # read once at import: point it at the override for now
         ScopedRateThrottle.THROTTLE_RATES = api_settings.DEFAULT_THROTTLE_RATES
         try:
             codes = [self.api.get(SEARCH, {"q": "homer"}).status_code for _ in range(4)]
         finally:
-            ScopedRateThrottle.THROTTLE_RATES = api_settings.DEFAULT_THROTTLE_RATES
+            ScopedRateThrottle.THROTTLE_RATES = original
         self.assertEqual(codes, [200, 200, 200, 429])
 
 

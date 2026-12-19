@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "bookclubs",
     "journals",
     "userbooks",
+    "social",
 ]
 
 # Set custom user model
@@ -221,6 +222,8 @@ REST_FRAMEWORK = {
         # Search as you type sends one request per pause, so this is generous;
         # it stops a script walking the whole list of readers.
         "reader-search": "60/min",
+        # Sending friend requests: plenty for a person, not for a script asking everyone
+        "friend-request": "30/hour",
     },
 }
 

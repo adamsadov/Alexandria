@@ -8,24 +8,31 @@
  *   │ YOUR CIRCLE                 × │
  *   │ Friends                       │
  *   ├─[ 🔍 Find a reader by name ]──┤
+ *   │ ASKING TO JOIN YOUR CIRCLE    │   ← friend requests for you
+ *   │ (ce) celsus     [Accept] [×]  │
  *   │ (ad) Ada · 12 books · 2 clubs │   ← your friends, or with a query,
- *   │ (ze) zeno                     │     the readers matching it
+ *   │ (ze) zeno            [+ Add]  │     the readers matching it
  *   └───────────────────────────────┘
  *
  * The band takes the profile's banner colour over the library engraving.
  * It's a native <dialog>: focus stays inside, Escape or a click beside it
  * closes it, and focus goes back to the button that opened it. Typing
  * searches after a short pause; ↓ and ↑ move between the input and the
- * results. Adding friends comes with friend requests (#74).
+ * results. Search results carry a FriendButton (Add / Requested / Accept);
+ * removing a friend is on their profile.
  */
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowRight, Search, X } from "lucide-react";
+import { ago } from "@/lib/clubRoom";
+import { FRIENDS_CHANGED, type FriendRequest } from "@/lib/friends";
 import { ReaderAvatar } from "@/components/club/room/Social";
 import { useModalDialog } from "@/components/ui/useModalDialog";
 import { fetchFriends, knownSearch, searchReaders, SlowDownError, type ReaderCard } from "@/lib/people";
 import { lineFor, voice } from "@/lib/voice";
+import { FriendButton } from "./FriendButton";
 import styles from "./FriendsPanel.module.css";
+import { useFriendRequests } from "./useFriendRequests";
 
 /** How long typing has to pause before it searches */
 const SEARCH_DELAY_MS = 220;
@@ -55,6 +62,15 @@ export function FriendsPanel({
   const [attempt, setAttempt] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const requests = useFriendRequests(open);
+
+  // a friend accepted (or removed) anywhere: the list catches up
+  useEffect(() => {
+    if (!open) return;
+    const refresh = () => setAttempt((n) => n + 1);
+    window.addEventListener(FRIENDS_CHANGED, refresh);
+    return () => window.removeEventListener(FRIENDS_CHANGED, refresh);
+  }, [open]);
 
   // Your friends, fetched each time the panel opens
   useEffect(() => {
@@ -182,7 +198,12 @@ export function FriendsPanel({
           {q ? (
             <Results search={search} query={q} onRetry={retry} onPick={close} />
           ) : (
-            <Friends friends={friends} onRetry={retry} onPick={close} onFind={() => inputRef.current?.focus()} />
+            <>
+              {requests && (requests.incoming.length > 0 || requests.outgoing.length > 0) && (
+                <Requests incoming={requests.incoming} outgoing={requests.outgoing} onPick={close} />
+              )}
+              <Friends friends={friends} onRetry={retry} onPick={close} onFind={() => inputRef.current?.focus()} />
+            </>
           )}
         </div>
       </div>
@@ -231,11 +252,88 @@ function Results({
       ) : (
         <ul className={styles.list} key={search.state === "done" ? search.query : undefined} data-stale={search.state === "loading" || undefined}>
           {results.map((r, i) => (
-            <ReaderRow key={r.id} reader={r} index={i} query={query} onPick={onPick} />
+            <ReaderRow key={r.id} reader={r} index={i} query={query} onPick={onPick} withButton />
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+/* ------------------------------------------------------------ requests */
+
+function Requests({
+  incoming,
+  outgoing,
+  onPick,
+}: {
+  incoming: FriendRequest[];
+  outgoing: FriendRequest[];
+  onPick: () => void;
+}) {
+  return (
+    <>
+      {incoming.length > 0 && (
+        <section aria-label="Friend requests for you" className={`${styles.section} ${styles.requests}`}>
+          <p className={styles.sectionHead}>
+            <span className={styles.pulse} aria-hidden />
+            {incoming.length === 1 ? "Asking to join your circle" : `${incoming.length} asking to join your circle`}
+          </p>
+          <ul className={styles.list}>
+            {incoming.map((r, i) => (
+              <RequestRow key={r.id} request={r} index={i} onPick={onPick} status="request_received" />
+            ))}
+          </ul>
+        </section>
+      )}
+      {outgoing.length > 0 && (
+        <details className={`${styles.section} ${styles.waiting}`}>
+          <summary className={styles.sectionHead}>
+            Waiting on {outgoing.length} {outgoing.length === 1 ? "reply" : "replies"}
+          </summary>
+          <ul className={styles.list}>
+            {outgoing.map((r, i) => (
+              <RequestRow key={r.id} request={r} index={i} onPick={onPick} status="request_sent" />
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  );
+}
+
+function RequestRow({
+  request,
+  index,
+  status,
+  onPick,
+}: {
+  request: FriendRequest;
+  index: number;
+  status: "request_received" | "request_sent";
+  onPick: () => void;
+}) {
+  const { reader } = request;
+  return (
+    <li className={`${styles.item} ${styles.withButton}`} style={{ "--i": Math.min(index, 10) } as React.CSSProperties}>
+      <Link href={`/profile/${reader.id}`} className={styles.row} data-row onClick={onPick}>
+        <span className={styles.avatar}>
+          <ReaderAvatar name={reader.username} src={reader.profile_pic} size={46} />
+        </span>
+        <span className={styles.who}>
+          <span className={styles.name}>
+            <span className={styles.nameText}>{reader.username}</span>
+          </span>
+          <span className={styles.meta}>
+            {status === "request_received" ? "Asked" : "You asked"} {ago(request.created_on)}
+          </span>
+        </span>
+      </Link>
+      <span className={styles.rowAction}>
+        <FriendButton size="row" userId={reader.id} username={reader.username}
+          relationship={{ status, request_id: request.id }} />
+      </span>
+    </li>
   );
 }
 
@@ -283,12 +381,16 @@ function ReaderRow({
   index,
   query,
   onPick,
+  withButton = false,
 }: {
   reader: ReaderCard;
   index: number;
   query?: string;
   onPick: () => void;
+  /** Search results: Add / Requested / Accept at the end of the row */
+  withButton?: boolean;
 }) {
+  const button = withButton && reader.relationship.status !== "friends";
   const { books_read: books, clubs } = reader.counts;
   const meta = [
     `${books} ${books === 1 ? "book" : "books"} read`,
@@ -303,7 +405,7 @@ function ReaderRow({
       : null;
 
   return (
-    <li className={styles.item} style={{ "--i": Math.min(index, 10) } as React.CSSProperties}>
+    <li className={`${styles.item} ${button ? styles.withButton : ""}`} style={{ "--i": Math.min(index, 10) } as React.CSSProperties}>
       <Link href={`/profile/${reader.id}`} className={styles.row} data-row onClick={onPick}>
         <span className={styles.avatar}>
           <ReaderAvatar name={reader.username} src={reader.profile_pic} size={46} />
@@ -321,8 +423,13 @@ function ReaderRow({
           </span>
           {reader.bio && <span className={styles.bio}>{reader.bio}</span>}
         </span>
-        <ArrowRight aria-hidden className={styles.go} />
+        {!button && <ArrowRight aria-hidden className={styles.go} />}
       </Link>
+      {button && (
+        <span className={styles.rowAction}>
+          <FriendButton size="row" userId={reader.id} username={reader.username} relationship={reader.relationship} />
+        </span>
+      )}
     </li>
   );
 }

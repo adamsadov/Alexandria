@@ -5,7 +5,7 @@ from .models import (
     User, UserBook, Achievement, UserAchievement, UserProfile, Shelf, ShelfEdition, Journal,
     JournalEntry, Review, Community, CommunityUser, BookClub, ClubMember,
     Post, PostComment, ReviewComment, ShelfComment, Announcement, ReadingSchedule, ScheduleMilestone, Report,
-    Friendship,
+    Friendship, UserRequest, Notification,
 ) 
 
 
@@ -311,3 +311,17 @@ class FriendshipAdmin(admin.ModelAdmin):
     """Friend requests aren't built yet (#74): friendships can be added here."""
     list_display = ("user_one", "user_two", "created_on")
     raw_id_fields = ("user_one", "user_two")
+
+
+@admin.register(UserRequest)
+class UserRequestAdmin(admin.ModelAdmin):
+    list_display = ("kind", "sender", "recipient", "status", "created_on")
+    list_filter = ("kind", "status")
+    raw_id_fields = ("sender", "recipient", "club")
+
+
+@admin.register(Notification)
+class NotificationAdmin(admin.ModelAdmin):
+    list_display = ("kind", "recipient", "actor", "created_on", "read_on")
+    list_filter = ("kind",)
+    raw_id_fields = ("recipient", "actor", "request")

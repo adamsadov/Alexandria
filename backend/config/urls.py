@@ -26,6 +26,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from entity_pages.urls import author_urls, book_urls, edition_urls
 from journals.urls import entry_urls, journal_urls
+from social.urls import friend_urls, notification_urls
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -43,6 +44,8 @@ urlpatterns = [
     path("api/bookclubs/", include("bookclubs.urls")),
     path("api/discovery/", include("discovery.urls")),
     path("api/progress/", include("userbooks.urls")),
+    path("api/friends/", include((friend_urls, "friends"))),
+    path("api/notifications/", include((notification_urls, "notifications"))),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="api-docs"),
 ]

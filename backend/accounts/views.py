@@ -220,7 +220,7 @@ class UserPublicProfileView(APIView):
 
 class UserSearchView(APIView):
     """
-    GET ?q=hypatia: other readers by name (or a word in their bio), best match
+    GET ?q=hypatia: other readers by name, best match
     first. Signed-in readers only, and rate-limited, so the list of readers
     can't be scraped. Emails are never searched or shown (accounts/people.py).
     """
@@ -241,7 +241,7 @@ class UserSearchView(APIView):
 
 
 class FriendsView(APIView):
-    """GET: your friends, by name. (Making friends is #74.)"""
+    """GET: your friends, by name. Requests and unfriending are under /api/friends/ (social/)."""
     permission_classes = [IsAuthenticated]
 
     @extend_schema(responses=ReaderCardSerializer(many=True))

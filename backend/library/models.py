@@ -1267,7 +1267,7 @@ class Friendship(models.Model):
     """
     Two readers who are friends. One row per pair, stored with the lower user
     id first so a pair can only be saved once (accounts/people.py reads it
-    both ways). Friend requests, which create these, are #74.
+    both ways). Accepting a friend request (social/friends.py) creates one.
     """
     user_one = models.ForeignKey("User", on_delete=models.CASCADE, related_name="+")
     user_two = models.ForeignKey("User", on_delete=models.CASCADE, related_name="+")
@@ -1289,3 +1289,73 @@ class Friendship(models.Model):
 
     def __str__(self):
         return f"{self.user_one} & {self.user_two}"
+
+
+class RequestKind(models.TextChoices):
+    """What one reader is asking another. Club invites (#57) and join requests (#58) come later."""
+    FRIEND = "friend", "Friend request"
+
+
+class RequestStatus(models.TextChoices):
+    PENDING = "pending", "Pending"
+    ACCEPTED = "accepted", "Accepted"
+    DECLINED = "declined", "Declined"
+    CANCELLED = "cancelled", "Cancelled"
+
+
+class UserRequest(models.Model):
+    """
+    One reader asking another for something: to be friends now, later to join
+    a club (#57, with ``club`` set). Only one can be pending per kind, sender
+    and recipient. The rules for each kind live in social/ (friends.py).
+    """
+    kind = models.CharField(max_length=16, choices=RequestKind.choices)
+    sender = models.ForeignKey("User", on_delete=models.CASCADE, related_name="requests_sent")
+    recipient = models.ForeignKey("User", on_delete=models.CASCADE, related_name="requests_received")
+    club = models.ForeignKey("BookClub", null=True, blank=True, on_delete=models.CASCADE, related_name="+",
+                             help_text="For club kinds only (#57)")
+    status = models.CharField(max_length=16, choices=RequestStatus.choices, default=RequestStatus.PENDING)
+    created_on = models.DateTimeField(auto_now_add=True)
+    responded_on = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_on"]
+        constraints = [
+            models.UniqueConstraint(fields=["kind", "sender", "recipient"], condition=models.Q(status="pending"),
+                                    name="one_pending_request"),
+            models.CheckConstraint(condition=~models.Q(sender=models.F("recipient")), name="request_not_to_self"),
+        ]
+        indexes = [
+            models.Index(fields=["recipient", "status"]),
+            models.Index(fields=["sender", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} {self.sender} → {self.recipient} ({self.status})"
+
+
+class NotificationKind(models.TextChoices):
+    FRIEND_REQUEST = "friend_request", "Friend request"
+    FRIEND_ACCEPTED = "friend_accepted", "Friend request accepted"
+
+
+class Notification(models.Model):
+    """
+    Something a reader should hear about (#75): for now, a friend request for
+    them, or one of theirs accepted. ``actor`` is who did it; ``request`` is
+    the request it's about, so the notification can show where it stands.
+    """
+    recipient = models.ForeignKey("User", on_delete=models.CASCADE, related_name="notifications")
+    kind = models.CharField(max_length=24, choices=NotificationKind.choices)
+    actor = models.ForeignKey("User", null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    request = models.ForeignKey(UserRequest, null=True, blank=True, on_delete=models.CASCADE,
+                                related_name="notifications")
+    created_on = models.DateTimeField(auto_now_add=True)
+    read_on = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_on", "-id"]
+        indexes = [models.Index(fields=["recipient", "read_on"]), models.Index(fields=["recipient", "created_on"])]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} for {self.recipient}"
