@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, re_path
 from . import views
 
 app_name = 'bookclubs'
@@ -17,6 +17,14 @@ urlpatterns = [
     path('clubs/<int:pk>/leave/', views.LeaveClubView.as_view(), name='club-leave'),
     path('clubs/<int:club_id>/members/', views.ClubMemberView.as_view(), name='club-members'),
     path('clubs/<int:club_id>/members/<int:member_id>/', views.ManageMemberView.as_view(), name='club-member-manage'),
+
+    # Club invites (bookclubs/invites.py)
+    path('clubs/<int:club_id>/invites/', views.ClubInvitesView.as_view(), name='club-invites'),
+    path('clubs/<int:club_id>/invites/candidates/', views.InviteCandidatesView.as_view(), name='club-invite-candidates'),
+    path('clubs/<int:club_id>/invites/<int:pk>/', views.ClubInviteDetailView.as_view(), name='club-invite-detail'),
+    path('invites/', views.MyInvitesView.as_view(), name='my-invites'),
+    re_path(r'^invites/(?P<pk>[0-9]+)/(?P<action>accept|decline)/$', views.AnswerInviteView.as_view(),
+            name='invite-answer'),
     
     # Existing Post routes
     path('clubs/<int:club_id>/posts/', views.ClubPostView.as_view(), name='club-posts'),

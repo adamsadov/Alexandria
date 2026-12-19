@@ -230,7 +230,7 @@ export function deleteMilestone(clubId: number, scheduleId: number, id: number) 
 
 export function updateClub(
   clubId: number,
-  draft: Partial<{ name: string; club_desc: string; about_content: string; is_private: boolean }>
+  draft: Partial<{ name: string; club_desc: string; about_content: string; is_private: boolean; members_can_invite: boolean }>
 ) {
   return send<unknown>(`${B}/clubs/${clubId}/update/`, "PATCH", draft, "Couldn't save the club.");
 }

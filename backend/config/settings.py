@@ -224,6 +224,7 @@ REST_FRAMEWORK = {
         "reader-search": "60/min",
         # Sending friend requests: plenty for a person, not for a script asking everyone
         "friend-request": "30/hour",
+        "club-invite": "30/hour",
     },
 }
 
