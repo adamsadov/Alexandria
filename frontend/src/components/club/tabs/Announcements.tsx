@@ -151,7 +151,7 @@ export function AnnouncementsTab({ clubId, isOwner }: { clubId: number; isOwner:
                   key={item.id}
                   className={styles.slot}
                   data-dropping={dropping.has(item.id) || undefined}
-                  style={{ "--i": Math.min(i, 8), "--tilt": `${((item.id * 37) % 7) / 2 - 1.5}deg` } as React.CSSProperties}
+                  style={{ "--i": Math.min(i, 8), "--tilt": `${((item.id * 37) % 5) / 2 - 1}deg` } as React.CSSProperties}
                 >
                   {editing === item.id ? (
                     <NoteForm

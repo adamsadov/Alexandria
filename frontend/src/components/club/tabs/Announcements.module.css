@@ -142,8 +142,11 @@
 
 /* ---------------------------------------------------------------- a sheet */
 
-/* The sheet: its text stays upright and only the paper behind it (.paper)
-   is tilted, because rotated text is drawn soft. */
+/* The sheet, set a little crooked. Tilted text can't use the system's
+   subpixel smoothing, so to keep it sharp: the tilt stays within a degree,
+   the ink is a touch heavier, and the sheet is never left on its own
+   compositing layer at rest (no will-change; the landing animation fills
+   backwards only), which would blur it further. */
 .note {
   position: relative;
   isolation: isolate;
@@ -151,6 +154,8 @@
   gap: 10px;
   padding: 26px 22px 18px;
   color: var(--paper-ink);
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 50% 0;
   transition: transform 420ms var(--spring);
   animation: pin-up 620ms var(--ease) backwards;
   animation-delay: calc(var(--i, 0) * 70ms);
@@ -172,9 +177,7 @@
   box-shadow:
     0 1px 1px rgba(0, 0, 0, 0.12),
     0 14px 22px -14px rgba(40, 22, 6, 0.75);
-  transform: rotate(var(--tilt, 0deg));
-  transform-origin: 50% 0;
-  transition: transform 420ms var(--spring), box-shadow 300ms var(--ease);
+  transition: box-shadow 300ms var(--ease);
   pointer-events: none;
 }
 
@@ -190,11 +193,10 @@
 }
 
 .note:hover {
-  transform: translateY(-2px);
+  transform: rotate(0deg) translateY(-2px);
 }
 
 .note:hover .paper {
-  transform: rotate(0deg);
   box-shadow:
     0 1px 1px rgba(0, 0, 0, 0.12),
     0 22px 30px -16px rgba(40, 22, 6, 0.8);
@@ -269,7 +271,7 @@
 .wrap .title {
   margin: 0;
   font-family: var(--ax-font-display);
-  font-weight: 500;
+  font-weight: 560;
   font-size: 1.4rem;
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -278,8 +280,9 @@
 }
 
 .text {
-  color: var(--paper-ink);
+  color: #211b12;
   font-size: 0.97rem;
+  font-weight: 450;
   line-height: 1.6;
 }
 
@@ -399,9 +402,7 @@
 
 /* the sheet you're writing on sits straight */
 .formNote,
-.formNote:hover,
-.formNote .paper,
-.formNote:hover .paper {
+.formNote:hover {
   gap: 12px;
   transform: none;
 }
@@ -512,7 +513,7 @@
 @keyframes pin-up {
   from {
     opacity: 0;
-    transform: translateY(-18px) rotate(calc(var(--tilt, 0deg) * 2)) scale(1.03);
+    transform: translateY(-18px) rotate(calc(var(--tilt, 0deg) * 3)) scale(1.03);
   }
 }
 
@@ -728,14 +729,14 @@
 
 @keyframes drop-off {
   0% {
-    transform: none;
+    transform: rotate(var(--tilt, 0deg));
   }
   22% {
-    transform: rotate(7deg);
+    transform: rotate(calc(var(--tilt, 0deg) + 7deg));
   }
   100% {
     opacity: 0;
-    transform: translate(18px, 150px) rotate(18deg);
+    transform: translate(18px, 150px) rotate(calc(var(--tilt, 0deg) + 18deg));
   }
 }
 
