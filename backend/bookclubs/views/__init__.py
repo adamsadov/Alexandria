@@ -1,6 +1,7 @@
 """Book club views, one module per area. Re-exported here for bookclubs/urls.py."""
 from .announcements import (
-    AnnouncementCreateView, AnnouncementDeleteView, AnnouncementListView, AnnouncementUpdateView,
+    AnnouncementCreateView, AnnouncementDeleteView, AnnouncementListView, AnnouncementTakeDownView,
+    AnnouncementUpdateView,
 )
 from .clubs import (
     BookClubCreateView, BookClubDeleteView, BookClubDetailView, BookClubHistoryCreateView,

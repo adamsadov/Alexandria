@@ -39,6 +39,7 @@ urlpatterns = [
     path('clubs/<int:club_id>/announcements/create/', views.AnnouncementCreateView.as_view(), name='club-announcement-create'),
     path('announcements/<int:pk>/update/', views.AnnouncementUpdateView.as_view(), name='announcement-update'),
     path('announcements/<int:pk>/delete/', views.AnnouncementDeleteView.as_view(), name='announcement-delete'),
+    path('announcements/<int:pk>/take-down/', views.AnnouncementTakeDownView.as_view(), name='announcement-take-down'),
 
     # Reading schedules
     path('clubs/<int:club_id>/schedules/', views.ReadingScheduleListView.as_view(), name='club-schedules'),

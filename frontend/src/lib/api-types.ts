@@ -248,6 +248,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookclubs/announcements/{id}/take-down/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Off the board now (and unpinned), into the past ones; an owner can put it back up. */
+        post: operations["bookclubs_announcements_take_down_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bookclubs/announcements/{id}/update/": {
         parameters: {
             query?: never;
@@ -307,7 +324,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Pinned first, then newest. */
+        /** @description What's on the board, pinned first, then newest. */
         get: operations["bookclubs_clubs_announcements_list"];
         put?: never;
         post?: never;
@@ -1694,6 +1711,10 @@ export interface components {
             edition_id?: number;
             book?: number;
         };
+        /**
+         * @description ``expires_on`` is when it comes off the board (null: when someone takes
+         *     it down). Setting it again on an expired one puts it back up.
+         */
         Announcement: {
             readonly id: number;
             title: string;
@@ -1703,12 +1724,20 @@ export interface components {
             /** Format: date-time */
             readonly created_on: string;
             is_pinned?: boolean;
+            /** Format: date-time */
+            expires_on?: string | null;
             readonly club: number;
         };
+        /**
+         * @description ``expires_on`` is when it comes off the board (null: when someone takes
+         *     it down). Setting it again on an expired one puts it back up.
+         */
         AnnouncementRequest: {
             title: string;
             content: string;
             is_pinned?: boolean;
+            /** Format: date-time */
+            expires_on?: string | null;
         };
         AuthorBook: {
             /** @description Open Library work id, e.g. OL123W */
@@ -2438,10 +2467,16 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["ClubPost"][];
         };
+        /**
+         * @description ``expires_on`` is when it comes off the board (null: when someone takes
+         *     it down). Setting it again on an expired one puts it back up.
+         */
         PatchedAnnouncementRequest: {
             title?: string;
             content?: string;
             is_pinned?: boolean;
+            /** Format: date-time */
+            expires_on?: string | null;
         };
         /** @description A club's basic information; also used to create and update clubs. */
         PatchedBookClubRequest: {
@@ -3276,6 +3311,27 @@ export interface operations {
             };
         };
     };
+    bookclubs_announcements_take_down_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"];
+                };
+            };
+        };
+    };
     bookclubs_announcements_update_update: {
         parameters: {
             query?: never;
@@ -3372,7 +3428,10 @@ export interface operations {
     };
     bookclubs_clubs_announcements_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Owners only: the announcements that have come down, most recently first */
+                past?: boolean;
+            };
             header?: never;
             path: {
                 club_id: number;

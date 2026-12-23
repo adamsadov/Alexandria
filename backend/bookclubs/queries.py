@@ -62,7 +62,7 @@ def club_detail_queryset(clubs, user):
                  to_attr="first_members"),
         Prefetch("club_posts", queryset=posts_queryset(user=user).order_by("-created_on")[:3], to_attr="latest_posts"),
         Prefetch("reading_history", queryset=history_queryset()[:5], to_attr="latest_history"),
-        Prefetch("announcements", queryset=announcements_queryset()[:5], to_attr="latest_announcements"),
+        Prefetch("announcements", queryset=announcements_queryset().live()[:5], to_attr="latest_announcements"),
         Prefetch("reading_schedules", queryset=schedules_queryset().filter(is_active=True)[:1],
                  to_attr="active_schedules"),
     )

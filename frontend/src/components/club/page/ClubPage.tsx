@@ -8,7 +8,7 @@
  *   READING ROOM · SINCE MARCH 2025           ░░ right of the band, full       │
  *   The Night Owls                            ░░ height, fading into the green │
  *   Slow reads, long talks…                   ░░ on its left and bottom, and   │
- *   12 members · Invite-only · 3 books        ░░ drifting slowly               │
+ *   12 members · Invite-only · 3 books        ░░                               │
  *   [Join the club] / [Leave]  [Run the club]  [⧉] [⚑]                         │
  *   └───────────────────────────────────────────────────────────────────────────┘
  *     ┌ Now reading ──────────────────────────────────────────────────────┐
@@ -205,6 +205,29 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
     url.searchParams.delete("post");
     window.history.pushState(null, "", url);
     if (scroll) document.getElementById("club-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    else glideToTop();
+  }
+
+  /**
+   * Scrolled down when the tab changes: glide back to the top. The panel
+   * keeps its old height until the glide ends, so a shorter tab can't make
+   * the page shrink under you and jump.
+   */
+  function glideToTop() {
+    if (window.scrollY <= 0) return;
+    const panel = document.getElementById("club-panel");
+    if (panel) panel.style.minHeight = `${panel.offsetHeight}px`;
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      window.removeEventListener("scrollend", release);
+      if (panel) panel.style.minHeight = "";
+    };
+    window.addEventListener("scrollend", release);
+    window.setTimeout(release, 1400);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
   }
 
   async function join() {
