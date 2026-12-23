@@ -157,8 +157,15 @@
   transform: rotate(var(--tilt, 0deg));
   transform-origin: 50% 0;
   transition: transform 420ms var(--spring), box-shadow 300ms var(--ease);
-  animation: pin-up 620ms var(--ease) both;
+  /* backwards, not both: once it has landed the sheet stops being an animated
+     layer, so its tilted text is drawn crisp instead of blurred */
+  animation: pin-up 620ms var(--ease) backwards;
   animation-delay: calc(var(--i, 0) * 70ms);
+  /* paper is paper in dark mode too: keep the light palette on it */
+  --ax-accent: #2c5a43;
+  --ax-accent-ink: #fbf6ea;
+  --ax-accent-tint: #e2eadf;
+  color-scheme: light;
 }
 
 /* The bottom corner lifts off the cork a little */
@@ -377,16 +384,15 @@
 
 /* ---------------------------------------------------------------- writing one */
 
-.formNote {
-  gap: 12px;
-}
-
+/* the sheet you're writing on sits straight */
+.formNote,
 .formNote:hover {
-  transform: rotate(var(--tilt, 0deg));
+  gap: 12px;
+  transform: none;
 }
 
-.formTitle,
-.formText {
+.wrap .formTitle,
+.wrap .formText {
   width: 100%;
   padding: 8px 10px;
   border: 1px solid rgba(111, 99, 76, 0.3);
@@ -396,25 +402,25 @@
   font: inherit;
 }
 
-.formTitle {
+.wrap .formTitle {
   font-family: var(--ax-font-display);
   font-size: 1.3rem;
 }
 
-.formText {
+.wrap .formText {
   resize: vertical;
   line-height: 1.55;
 }
 
-.formTitle:focus,
-.formText:focus {
+.wrap .formTitle:focus,
+.wrap .formText:focus {
   border-color: var(--ax-accent);
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ax-accent) 18%, transparent);
 }
 
-.formTitle::placeholder,
-.formText::placeholder {
+.wrap .formTitle::placeholder,
+.wrap .formText::placeholder {
   color: color-mix(in srgb, var(--paper-muted) 75%, transparent);
 }
 
@@ -625,7 +631,7 @@
   animation: verdict-in 320ms var(--ease) both;
 }
 
-.dateInput {
+.wrap .dateInput {
   padding: 5px 9px;
   border: 1px solid rgba(111, 99, 76, 0.38);
   border-radius: 8px;
@@ -637,36 +643,23 @@
 }
 
 .verdict {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin: 0;
-  color: var(--paper-muted);
-  font-family: var(--ax-font-display);
-  font-size: 1rem;
-  font-style: italic;
-  line-height: 1.3;
+  color: var(--paper-ink);
+  font-family: var(--ax-font-text);
+  font-size: 0.9rem;
+  line-height: 1.4;
   animation: verdict-in 340ms var(--ease) both;
 }
 
-.wrap .verdict svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
+.verdict strong {
   color: var(--ax-accent);
-  animation: hourglass-flip 620ms var(--spring) both;
+  font-weight: 600;
 }
 
 @keyframes verdict-in {
   from {
     opacity: 0;
     transform: translateY(4px);
-  }
-}
-
-@keyframes hourglass-flip {
-  from {
-    transform: rotate(-180deg);
   }
 }
 
@@ -858,6 +851,9 @@
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1), 0 8px 14px -12px rgba(40, 22, 6, 0.6);
   filter: sepia(0.4) saturate(0.7);
   opacity: 0.86;
+  --ax-accent: #2c5a43;
+  --ax-accent-ink: #fbf6ea;
+  color-scheme: light;
   animation: card-in 460ms calc(var(--i) * 50ms) var(--ease) both;
   transition:
     filter 260ms var(--ease),
@@ -904,6 +900,7 @@
 
 .wrap .pastTitle {
   margin: 0;
+  color: var(--paper-ink);
   font-family: var(--ax-font-display);
   font-size: 1.15rem;
   font-weight: 500;
@@ -1014,7 +1011,6 @@
 @media (prefers-reduced-motion: reduce) {
   .chip[aria-checked="true"],
   .verdict,
-  .wrap .verdict svg,
   .wrap .expiry[data-soon] svg,
   .note[data-soon]::after,
   .pastCard,

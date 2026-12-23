@@ -7,9 +7,9 @@
  *
  *   KEEP IT UP
  *   (1 day) (3 days) (1 week) [2 weeks] (1 month) (Until I take it down) (📅 Pick a date)
- *   ⌛ Comes down on Sunday · 5 January
+ *   It comes down **on Sunday** · 5 January.
  */
-import { CalendarDays, Hourglass } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { useId } from "react";
 import { isoDay } from "@/lib/clubRoom";
 import { comesDownAt, downWhen, KEEP_CHOICES, longDate, type KeepFor } from "./expiry";
@@ -39,7 +39,7 @@ export function ExpiryPicker({
   inAYear.setDate(inAYear.getDate() + 365);
 
   const when = comesDownAt(value, date, current ?? null);
-  const sentence = verdict(value, when, !!pinned, date);
+  const line = verdict(value, when, !!pinned, date);
 
   const chip = (key: KeepFor, label: React.ReactNode) => (
     <button
@@ -87,9 +87,8 @@ export function ExpiryPicker({
           />
         </label>
       )}
-      <p key={sentence} className={styles.verdict} aria-live="polite">
-        <Hourglass aria-hidden />
-        <span>{sentence}</span>
+      <p key={line.key} className={styles.verdict} aria-live="polite">
+        {line.text}
       </p>
     </fieldset>
   );
@@ -101,12 +100,23 @@ function nextWeek() {
   return d;
 }
 
+/** The line under the chips, with the "when" in bold; key re-runs its fade-in when it changes */
 function verdict(value: KeepFor, when: Date | null, pinned: boolean, date: string) {
-  if (value === "date" && !date) return "Pick the day it comes down.";
-  const plain = when ? `comes down ${downWhen(when)}` : null;
-  const full = when && !/^on \d/.test(downWhen(when)) ? ` · ${longDate(when)}` : "";
-  if (pinned) {
-    return plain ? `Pinned, so it stays up. Once unpinned, it ${plain}${full}.` : "Pinned, and stays up until you take it down.";
+  if (value === "date" && !date) return { key: "pick", text: "Pick the day it comes down." };
+  if (!when) {
+    const text = pinned ? "Pinned, and stays up until you take it down." : "Stays up until you take it down.";
+    return { key: text, text };
   }
-  return plain ? `It ${plain}${full}.` : "Stays up until you take it down.";
+  const plain = downWhen(when);
+  const full = /^on \d/.test(plain) ? "" : ` · ${longDate(when)}`;
+  const comesDown = (
+    <>
+      comes down <strong>{plain}</strong>
+      {full}.
+    </>
+  );
+  return {
+    key: `${pinned}${plain}${full}`,
+    text: pinned ? <>Pinned, so it stays up. Once unpinned, it {comesDown}</> : <>It {comesDown}</>,
+  };
 }
