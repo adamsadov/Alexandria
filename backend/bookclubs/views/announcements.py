@@ -1,10 +1,15 @@
 """
 Club announcements: anyone who can see the club reads them; admins write
 them. A new one lands in every other member's noticeboard (#75).
+
+Each can come down on its own (#76): the board shows the live ones, and
+owners can ask for the past ones (?past=1) to put one back up. Taking one
+down moves it to the past ones; deleting it is for good.
 """
 from django.db import transaction
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import extend_schema
+from django.utils import timezone
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 
@@ -16,14 +21,20 @@ from ..queries import announcements_queryset
 from ..serializers import AnnouncementSerializer
 
 
+@extend_schema(parameters=[OpenApiParameter(
+    "past", bool, description="Owners only: the announcements that have come down, most recently first")])
 class AnnouncementListView(generics.ListAPIView):
-    """Pinned first, then newest."""
+    """What's on the board, pinned first, then newest."""
     serializer_class = AnnouncementSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         club = get_visible_club(self.request.user, self.kwargs["club_id"])
-        return announcements_queryset().filter(club=club)
+        announcements = announcements_queryset().filter(club=club)
+        if self.request.query_params.get("past") in ("1", "true"):
+            require_admin(club, self.request.user, "see past announcements")
+            return announcements.past().order_by("-expires_on", "-id")
+        return announcements.live()
 
 
 class AnnouncementCreateView(generics.CreateAPIView):
@@ -68,6 +79,20 @@ class AnnouncementUpdateView(AdminAnnouncementMixin, generics.UpdateAPIView):
 
     def put(self, request, *args, **kwargs):
         return self.partial_update(request, *args, **kwargs)
+
+
+@extend_schema(request=None, responses=AnnouncementSerializer)
+class AnnouncementTakeDownView(AdminAnnouncementMixin, generics.GenericAPIView):
+    """Off the board now (and unpinned), into the past ones; an owner can put it back up."""
+    serializer_class = AnnouncementSerializer
+    action_name = "take announcements down"
+
+    def post(self, request, *args, **kwargs):
+        announcement = self.get_object()
+        announcement.expires_on = timezone.now()
+        announcement.is_pinned = False
+        announcement.save(update_fields=["expires_on", "is_pinned"])
+        return Response(self.get_serializer(announcement).data)
 
 
 @extend_schema(request=None, responses=MessageSerializer)

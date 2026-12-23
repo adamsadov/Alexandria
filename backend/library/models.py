@@ -904,6 +904,25 @@ class BookClubHistory(models.Model):
     def __str__(self):
         return f"{self.club.name} - {self.book.title}"
 
+def live_announcement(prefix=""):
+    """
+    Q for announcements still on the board: pinned ones, ones that never
+    come down, and ones whose time isn't up (#76). ``prefix`` reaches them
+    through a relation, e.g. ``"announcement__"``.
+    """
+    from django.utils import timezone
+    return (models.Q(**{f"{prefix}is_pinned": True}) | models.Q(**{f"{prefix}expires_on__isnull": True})
+            | models.Q(**{f"{prefix}expires_on__gt": timezone.now()}))
+
+
+class AnnouncementQuerySet(models.QuerySet):
+    def live(self):
+        return self.filter(live_announcement())
+
+    def past(self):
+        return self.exclude(live_announcement())
+
+
 class Announcement(models.Model):
     """
     Announcement Table
@@ -917,6 +936,8 @@ class Announcement(models.Model):
         created_by: User who created the announcement
         created_on: When the announcement was created
         is_pinned: Whether the announcement should be pinned to the top
+        expires_on: When it comes off the board; null keeps it up until
+            someone takes it down. Pinned ones stay up regardless (#76).
     """
     club = models.ForeignKey(
         "BookClub", 
@@ -932,6 +953,9 @@ class Announcement(models.Model):
     )
     created_on = models.DateTimeField(auto_now_add=True)
     is_pinned = models.BooleanField(default=False)
+    expires_on = models.DateTimeField(null=True, blank=True)
+
+    objects = AnnouncementQuerySet.as_manager()
 
     class Meta:
         verbose_name = "Announcement"

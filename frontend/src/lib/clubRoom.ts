@@ -122,16 +122,31 @@ export function report(kind: "club" | "post" | "comment", target: number, reason
 
 /* ------------------------------------------------------------------ announcements */
 
+/** expires_on: when it comes down (null: when someone takes it down); left out, it stays as it is */
+export type AnnouncementDraft = { title: string; content: string; is_pinned: boolean; expires_on?: string | null };
+
 export async function fetchAnnouncements(clubId: number, signal?: AbortSignal) {
   return list(await getJson<Announcement[]>(`${B}/clubs/${clubId}/announcements/`, "Couldn't load the announcements.", signal));
 }
 
-export function createAnnouncement(clubId: number, draft: { title: string; content: string; is_pinned: boolean }) {
+/** Owners only: the ones that have come down, most recently first */
+export async function fetchPastAnnouncements(clubId: number, signal?: AbortSignal) {
+  return list(
+    await getJson<Announcement[]>(`${B}/clubs/${clubId}/announcements/?past=1`, "Couldn't load the past announcements.", signal)
+  );
+}
+
+export function createAnnouncement(clubId: number, draft: AnnouncementDraft) {
   return send<Announcement>(`${B}/clubs/${clubId}/announcements/create/`, "POST", draft, "Couldn't post the announcement.");
 }
 
-export function updateAnnouncement(id: number, draft: Partial<{ title: string; content: string; is_pinned: boolean }>) {
+export function updateAnnouncement(id: number, draft: Partial<AnnouncementDraft>) {
   return send<Announcement>(`${B}/announcements/${id}/update/`, "PATCH", draft, "Couldn't change the announcement.");
+}
+
+/** Off the board and into the past ones (unpinned); it can go back up */
+export function takeDownAnnouncement(id: number) {
+  return send<Announcement>(`${B}/announcements/${id}/take-down/`, "POST", undefined, "Couldn't take the announcement down.");
 }
 
 export function deleteAnnouncement(id: number) {

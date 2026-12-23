@@ -6,6 +6,9 @@ the view's queryset provides them (see bookclubs/queries.py) and fall back to
 a query otherwise. Books read from library.selectors, so a queryset built with
 books_with_details() costs no extra queries per book.
 """
+from datetime import timedelta
+
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -198,12 +201,32 @@ class BookClubHistorySerializer(serializers.ModelSerializer):
 
 
 class AnnouncementSerializer(serializers.ModelSerializer):
+    """
+    ``expires_on`` is when it comes off the board (null: when someone takes
+    it down). Setting it again on an expired one puts it back up.
+    """
     created_by_username = serializers.CharField(source="created_by.username", read_only=True, allow_null=True)
+
+    #: The furthest ahead an announcement can be set to come down
+    LONGEST = timedelta(days=366)
 
     class Meta:
         model = Announcement
-        fields = ["id", "title", "content", "created_by", "created_by_username", "created_on", "is_pinned", "club"]
+        fields = ["id", "title", "content", "created_by", "created_by_username", "created_on", "is_pinned",
+                  "expires_on", "club"]
         read_only_fields = ["created_by", "created_on", "club"]
+        extra_kwargs = {"expires_on": {"required": False, "allow_null": True}}
+
+    def validate_expires_on(self, value):
+        if value is None:
+            return value
+        now = timezone.now()
+        if value <= now:
+            raise serializers.ValidationError("Pick a time that's still ahead.")
+        if value > now + self.LONGEST:
+            raise serializers.ValidationError("An announcement can stay up for a year at most. "
+                                              "Choose “until I take it down” to keep it longer.")
+        return value
 
 
 class ScheduleMilestoneSerializer(serializers.ModelSerializer):
@@ -298,7 +321,7 @@ class BookClubDetailSerializer(serializers.ModelSerializer):
     def get_announcements(self, obj):
         announcements = getattr(obj, "latest_announcements", None)
         if announcements is None:
-            announcements = obj.announcements.order_by("-is_pinned", "-created_on")[:5]
+            announcements = obj.announcements.live().order_by("-is_pinned", "-created_on")[:5]
         return AnnouncementSerializer(announcements, many=True).data
 
     @extend_schema_field(ReadingScheduleSerializer(allow_null=True))

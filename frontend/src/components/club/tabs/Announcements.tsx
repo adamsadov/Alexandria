@@ -15,28 +15,46 @@
  *   └──────────────────────────────────────────────────────┘
  *
  * Owners post a new sheet, and pin, edit or take one down from the sheet itself.
+ *
+ * Each sheet can come down on its own (#76): whoever posts it picks how
+ * long it stays up. Close to its time the corner curls and it says when;
+ * when the time comes, it drops off the board, even with the page open.
+ * Owners keep the ones that came down in a drawer under the board
+ * (PastAnnouncements), to put back up or delete for good.
  */
-import { FormEvent, useEffect, useId, useState } from "react";
-import { Pencil, Pin, PinOff, Plus, ScrollText, Trash2 } from "lucide-react";
+import { FormEvent, useCallback, useEffect, useId, useState } from "react";
+import { Hourglass, Pencil, Pin, PinOff, Plus, ScrollText, Trash2 } from "lucide-react";
 import {
   createAnnouncement,
   dayLabel,
-  deleteAnnouncement,
   fetchAnnouncements,
+  takeDownAnnouncement,
   updateAnnouncement,
   type Announcement,
+  type AnnouncementDraft,
 } from "@/lib/clubRoom";
+import { ExpiryPicker } from "./ExpiryPicker";
+import { PastAnnouncements } from "./PastAnnouncements";
+import { comesDownAt, DEFAULT_KEEP, downWhen, isLive, msLeft, SOON_MS, type KeepFor } from "./expiry";
 import { AnnouncementsSkeleton } from "./TabSkeletons";
 import styles from "./Announcements.module.css";
 
 /** Pin colours, picked by id so a sheet keeps its pin */
 const PINS = ["red", "green", "blue", "cream"] as const;
 
+/** How often the board looks at the clock (to curl corners and drop sheets) */
+const TICK_MS = 20_000;
+/** Matches the drop-off animation in the CSS */
+const DROP_MS = 760;
+
 export function AnnouncementsTab({ clubId, isOwner }: { clubId: number; isOwner: boolean }) {
   const [items, setItems] = useState<Announcement[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [composing, setComposing] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
+  const [past, setPast] = useState<Announcement[] | null>(null);
+  const [dropping, setDropping] = useState<Set<number>>(() => new Set());
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -46,11 +64,43 @@ export function AnnouncementsTab({ clubId, isOwner }: { clubId: number; isOwner:
     return () => controller.abort();
   }, [clubId]);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), TICK_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  /** Let a sheet fall off the board, then file it with the past ones */
+  const drop = useCallback((gone: Announcement) => {
+    setDropping((s) => new Set(s).add(gone.id));
+    window.setTimeout(() => {
+      setItems((list) => (list ?? []).filter((x) => x.id !== gone.id));
+      setPast((list) => (list ? [gone, ...list.filter((x) => x.id !== gone.id)] : list));
+      setDropping((s) => {
+        const next = new Set(s);
+        next.delete(gone.id);
+        return next;
+      });
+    }, DROP_MS);
+  }, []);
+
+  // time's up for a sheet while the page is open
+  useEffect(() => {
+    for (const item of items ?? []) {
+      if (!isLive(item, now) && !dropping.has(item.id) && editing !== item.id) drop(item);
+    }
+  }, [now, items, dropping, editing, drop]);
+
   if (error && !items) return <p className={styles.error}>{error}</p>;
   if (!items) return <AnnouncementsSkeleton />;
 
-  const replace = (saved: Announcement) =>
+  const replace = (saved: Announcement) => {
+    if (!isLive(saved)) {
+      setItems((list) => (list ?? []).map((x) => (x.id === saved.id ? saved : x)));
+      drop(saved);
+      return;
+    }
     setItems((list) => sorted((list ?? []).map((x) => (x.id === saved.id ? saved : x))));
+  };
 
   return (
     <div className={styles.wrap}>
@@ -100,6 +150,7 @@ export function AnnouncementsTab({ clubId, isOwner }: { clubId: number; isOwner:
                 <li
                   key={item.id}
                   className={styles.slot}
+                  data-dropping={dropping.has(item.id) || undefined}
                   style={{ "--i": Math.min(i, 8), "--tilt": `${((item.id * 37) % 7) / 2 - 1.5}deg` } as React.CSSProperties}
                 >
                   {editing === item.id ? (
@@ -115,12 +166,10 @@ export function AnnouncementsTab({ clubId, isOwner }: { clubId: number; isOwner:
                     <Note
                       item={item}
                       isOwner={isOwner}
+                      now={now}
                       onEdit={() => setEditing(item.id)}
                       onPin={async () => replace(await updateAnnouncement(item.id, { is_pinned: !item.is_pinned }))}
-                      onDelete={async () => {
-                        await deleteAnnouncement(item.id);
-                        setItems((list) => (list ?? []).filter((x) => x.id !== item.id));
-                      }}
+                      onTakeDown={async () => drop(await takeDownAnnouncement(item.id))}
                     />
                   )}
                 </li>
@@ -129,6 +178,15 @@ export function AnnouncementsTab({ clubId, isOwner }: { clubId: number; isOwner:
           )}
         </div>
       </div>
+
+      {isOwner && (
+        <PastAnnouncements
+          clubId={clubId}
+          items={past}
+          setItems={setPast}
+          onRestored={(saved) => setItems((list) => sorted([saved, ...(list ?? []).filter((x) => x.id !== saved.id)]))}
+        />
+      )}
     </div>
   );
 }
@@ -142,16 +200,22 @@ function sorted(list: Announcement[]) {
 function Note({
   item,
   isOwner,
+  now,
   onEdit,
   onPin,
-  onDelete,
+  onTakeDown,
 }: {
   item: Announcement;
   isOwner: boolean;
+  now: number;
   onEdit: () => void;
   onPin: () => Promise<void>;
-  onDelete: () => Promise<void>;
+  onTakeDown: () => Promise<void>;
 }) {
+  const left = item.is_pinned ? Infinity : msLeft(item, now);
+  const soon = left < SOON_MS;
+  // everyone sees it once it's close; owners always know when theirs come down
+  const showWhen = item.expires_on && !item.is_pinned && (soon || isOwner);
   const long = item.content.length > 420;
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -171,7 +235,7 @@ function Note({
   }
 
   return (
-    <article className={styles.note} data-pinned={item.is_pinned || undefined}>
+    <article className={styles.note} data-pinned={item.is_pinned || undefined} data-soon={soon || undefined}>
       <span className={styles.pin} data-color={item.is_pinned ? "brass" : PINS[item.id % PINS.length]} aria-hidden />
       {item.is_pinned && <span className={styles.pinnedTag}>Pinned</span>}
       <h3 className={styles.title}>{item.title}</h3>
@@ -185,6 +249,14 @@ function Note({
           {open ? "Show less" : "Read the rest"}
         </button>
       )}
+      {showWhen && (
+        <p className={styles.expiry} data-soon={soon || undefined}>
+          <Hourglass aria-hidden />
+          <span>
+            Comes down <time dateTime={item.expires_on!}>{downWhen(item.expires_on!, new Date(now))}</time>
+          </span>
+        </p>
+      )}
       <p className={styles.sign}>
         <span>— {item.created_by_username || "The owners"}</span>
         <time dateTime={item.created_on}>{dayLabel(item.created_on)}</time>
@@ -193,11 +265,11 @@ function Note({
         <div className={styles.tools}>
           {confirming ? (
             <>
-              <span className={styles.confirmText}>Take this one down?</span>
+              <span className={styles.confirmText}>Take this one down? It moves to past announcements.</span>
               <button type="button" className={styles.tool} onClick={() => setConfirming(false)} disabled={busy}>
                 Keep it
               </button>
-              <button type="button" className={styles.toolDanger} onClick={() => run(onDelete)} disabled={busy}>
+              <button type="button" className={styles.toolDanger} onClick={() => run(onTakeDown)} disabled={busy}>
                 {busy ? "Taking it down" : "Take it down"}
               </button>
             </>
@@ -234,12 +306,14 @@ function NoteForm({
 }: {
   item?: Announcement;
   onCancel: () => void;
-  onSave: (draft: { title: string; content: string; is_pinned: boolean }) => Promise<void>;
+  onSave: (draft: AnnouncementDraft) => Promise<void>;
 }) {
   const id = useId();
   const [title, setTitle] = useState(item?.title ?? "");
   const [content, setContent] = useState(item?.content ?? "");
   const [pinned, setPinned] = useState(!!item?.is_pinned);
+  const [keep, setKeep] = useState<KeepFor>(item ? "asis" : DEFAULT_KEEP);
+  const [date, setDate] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -249,10 +323,20 @@ function NoteForm({
       setError("It needs a heading and a few words.");
       return;
     }
+    if (keep === "date" && !date) {
+      setError("Pick the day it comes down.");
+      return;
+    }
+    const when = comesDownAt(keep, date, item?.expires_on ?? null);
     setBusy(true);
     setError(null);
     try {
-      await onSave({ title: title.trim(), content: content.trim(), is_pinned: pinned });
+      await onSave({
+        title: title.trim(),
+        content: content.trim(),
+        is_pinned: pinned,
+        ...(keep === "asis" ? {} : { expires_on: when ? when.toISOString() : null }),
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't post it.");
       setBusy(false);
@@ -284,6 +368,16 @@ function NoteForm({
         <input id={`${id}-pin`} type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
         <span>Pin it to the top</span>
       </label>
+      <ExpiryPicker
+        value={keep}
+        date={date}
+        onChange={(k, d) => {
+          setKeep(k);
+          setDate(d);
+        }}
+        current={item ? (item.expires_on ?? null) : undefined}
+        pinned={pinned}
+      />
       {error && (
         <span className={styles.toolError} role="alert">
           {error}

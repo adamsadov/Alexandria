@@ -9,12 +9,12 @@ them, theirs that were accepted, and new announcements in their clubs.
 A request notification carries its request (and, for a club invite, the
 club), so the bell can offer Accept and Decline while it's waiting and say
 how it ended once it isn't. An announcement notification carries its club
-and title, and goes quiet once you've left the club.
+and title, and goes quiet once you've left the club or it has come down (#76).
 """
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
-from library.models import ClubMember, Notification
+from library.models import ClubMember, Notification, live_announcement
 
 #: How many the list sends; older ones are still kept
 PAGE_SIZE = 30
@@ -24,7 +24,7 @@ def notifications_for(user):
     still_member = ClubMember.objects.filter(club_id=OuterRef("announcement__club_id"), user=user)
     return (Notification.objects.filter(recipient=user)
             .exclude(actor__is_active=False)
-            .filter(Q(announcement__isnull=True) | Exists(still_member))
+            .filter(Q(announcement__isnull=True) | (Exists(still_member) & live_announcement("announcement__")))
             .select_related("actor", "request", "request__club", "announcement", "announcement__club"))
 
 
