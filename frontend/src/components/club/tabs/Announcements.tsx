@@ -141,7 +141,7 @@ export function AnnouncementsTab({ clubId, isOwner }: { clubId: number; isOwner:
         <div className={styles.cork}>
           {items.length === 0 && !composing ? (
             <div className={styles.empty}>
-              <span className={styles.lonePin} aria-hidden />
+              <span className={`${styles.pin} ${styles.lonePin}`} data-color="red" aria-hidden />
               <ScrollText aria-hidden />
               <p>The board is bare.</p>
               <span>

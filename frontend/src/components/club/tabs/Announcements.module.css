@@ -203,8 +203,10 @@
   transform: translateY(-5px);
 }
 
+/* pressed a touch further into the cork: it sinks a pixel and its shadow tightens */
 .note:hover .pin {
-  transform: translateY(2px) scale(0.86);
+  transform: rotate(var(--pin-tilt)) translateY(1px) scale(var(--pin-scale));
+  filter: drop-shadow(1px 2px 1.5px rgba(30, 16, 4, 0.5));
 }
 
 .note:hover .paper::after {
@@ -225,22 +227,56 @@
 }
 
 /* A push pin: a round head with a highlight and a shadow on the paper */
+/* A push pin seen at an angle, leaning on its needle: a domed head, a
+   grip under it (the element's own background) and the steel needle going
+   into the paper. One drop shadow falls from all three onto the sheet. */
 .pin {
+  --pin-tilt: -26deg;
+  --pin-scale: 1;
   position: absolute;
-  top: -9px;
+  top: -15px;
   left: 50%;
   z-index: 1;
   width: 20px;
-  height: 20px;
+  height: 27px;
   margin-left: -10px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.85) 0 2px, var(--pin) 3.5px, var(--pin-dark) 100%);
-  box-shadow:
-    0 2px 0 var(--pin-dark),
-    3px 6px 6px rgba(30, 16, 4, 0.45);
-  transition: transform 380ms var(--spring);
+  background: linear-gradient(90deg, var(--pin-dark), var(--pin) 45%, var(--pin-dark)) center 11px / 9px 8px no-repeat;
+  transform: rotate(var(--pin-tilt)) scale(var(--pin-scale));
+  transform-origin: 50% 100%;
+  filter: drop-shadow(3px 5px 3px rgba(30, 16, 4, 0.42));
+  transition:
+    transform 380ms var(--spring),
+    filter 300ms var(--ease);
   animation: pin-press 520ms var(--spring) backwards;
   animation-delay: calc(var(--i, 0) * 70ms + 260ms);
+}
+
+/* the needle */
+.pin::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 2px;
+  height: 9px;
+  margin-left: -1px;
+  background: linear-gradient(90deg, #6d6a64, #f1efea 50%, #7b7770);
+  clip-path: polygon(0 0, 100% 0, 65% 100%, 35% 100%);
+}
+
+/* the head */
+.pin::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 34% 28%, rgba(255, 255, 255, 0.9) 0 2px, var(--pin) 4px, var(--pin-dark) 100%);
+  box-shadow:
+    inset 0 -2px 0 color-mix(in srgb, var(--pin-dark) 80%, #000),
+    inset -2px -1px 3px rgba(0, 0, 0, 0.18);
 }
 
 .pin[data-color="red"] {
@@ -266,10 +302,7 @@
 .pin[data-color="brass"] {
   --pin: #e3c15a;
   --pin-dark: #8a6a1f;
-  width: 24px;
-  height: 24px;
-  margin-left: -12px;
-  top: -11px;
+  --pin-scale: 1.18;
 }
 
 .pinnedTag {
@@ -277,8 +310,8 @@
   margin-bottom: -2px;
   padding: 2px 8px;
   border-radius: 4px;
-  background: rgba(138, 106, 31, 0.14);
-  color: #7a5c16;
+  background: rgba(155, 74, 60, 0.12);
+  color: #9b4a3c;
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -495,16 +528,9 @@
   transform: rotate(-1deg);
 }
 
+/* the empty board's pin: the same pin, already in */
 .lonePin {
-  position: absolute;
-  top: -9px;
-  left: 50%;
-  width: 20px;
-  height: 20px;
-  margin-left: -10px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.85) 0 2px, #c0412f 3.5px, #7d2216 100%);
-  box-shadow: 3px 6px 6px rgba(30, 16, 4, 0.45);
+  animation: none;
 }
 
 .wrap .empty svg {
@@ -537,11 +563,11 @@
 @keyframes pin-press {
   0% {
     opacity: 0;
-    transform: translateY(-10px) scale(1.5);
+    transform: rotate(var(--pin-tilt)) translateY(-12px) scale(calc(var(--pin-scale) * 1.3));
   }
   60% {
     opacity: 1;
-    transform: scale(0.88);
+    transform: rotate(var(--pin-tilt)) translateY(1px) scale(var(--pin-scale));
   }
 }
 
@@ -760,7 +786,7 @@
 @keyframes pin-out {
   to {
     opacity: 0;
-    transform: translateY(-14px) scale(1.3);
+    transform: rotate(var(--pin-tilt)) translateY(-16px) scale(calc(var(--pin-scale) * 1.2));
   }
 }
 
