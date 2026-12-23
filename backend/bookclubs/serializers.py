@@ -209,6 +209,8 @@ class AnnouncementSerializer(serializers.ModelSerializer):
 
     #: The furthest ahead an announcement can be set to come down
     LONGEST = timedelta(days=366)
+    #: The most announcements a club's board shows at once
+    BOARD_LIMIT = 9
 
     class Meta:
         model = Announcement
@@ -227,6 +229,27 @@ class AnnouncementSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("An announcement can stay up for a year at most. "
                                               "Choose “until I take it down” to keep it longer.")
         return value
+
+    def validate(self, attrs):
+        """Room on the board: posting, or putting one back up, needs fewer than BOARD_LIMIT up."""
+        instance = self.instance
+        pinned = attrs.get("is_pinned", instance.is_pinned if instance else False)
+        expires_on = attrs["expires_on"] if "expires_on" in attrs else (instance.expires_on if instance else None)
+        now = timezone.now()
+
+        def is_up(pinned, expires_on):
+            return pinned or expires_on is None or expires_on > now
+
+        if not is_up(pinned, expires_on) or (instance and is_up(instance.is_pinned, instance.expires_on)):
+            return attrs
+        club_id = instance.club_id if instance else self.context["view"].kwargs["club_id"]
+        up = Announcement.objects.filter(club_id=club_id).live()
+        if instance:
+            up = up.exclude(pk=instance.pk)
+        if up.count() >= self.BOARD_LIMIT:
+            raise serializers.ValidationError(
+                f"The board holds {self.BOARD_LIMIT} announcements. Take one down to make room.")
+        return attrs
 
 
 class ScheduleMilestoneSerializer(serializers.ModelSerializer):

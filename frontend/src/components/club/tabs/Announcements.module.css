@@ -34,6 +34,12 @@
   color: var(--ax-ink);
 }
 
+.full {
+  margin: 6px 0 0;
+  color: var(--ax-heart);
+  font-size: 0.85rem;
+}
+
 .sub {
   margin: 4px 0 0;
   color: var(--ax-muted);
@@ -142,11 +148,11 @@
 
 /* ---------------------------------------------------------------- a sheet */
 
-/* The sheet, set a little crooked. Tilted text can't use the system's
-   subpixel smoothing, so to keep it sharp: the tilt stays within a degree,
-   the ink is a touch heavier, and the sheet is never left on its own
-   compositing layer at rest (no will-change; the landing animation fills
-   backwards only), which would blur it further. */
+/* The sheet hangs straight, so its text stays sharp (tilted text can't use
+   the system's subpixel smoothing). On hover it lifts toward you: the pin
+   presses in, the shadow deepens and the corner turns up. The landing
+   animation fills backwards only, so nothing holds the sheet on its own
+   compositing layer at rest. */
 .note {
   position: relative;
   isolation: isolate;
@@ -154,8 +160,6 @@
   gap: 10px;
   padding: 26px 22px 18px;
   color: var(--paper-ink);
-  transform: rotate(var(--tilt, 0deg));
-  transform-origin: 50% 0;
   transition: transform 420ms var(--spring);
   animation: pin-up 620ms var(--ease) backwards;
   animation-delay: calc(var(--i, 0) * 70ms);
@@ -190,10 +194,22 @@
   width: 26px;
   height: 26px;
   background: linear-gradient(135deg, transparent 50%, rgba(0, 0, 0, 0.06) 50%, rgba(255, 255, 255, 0.6));
+  transition:
+    width 380ms var(--spring),
+    height 380ms var(--spring);
 }
 
 .note:hover {
-  transform: rotate(0deg) translateY(-2px);
+  transform: translateY(-5px);
+}
+
+.note:hover .pin {
+  transform: translateY(2px) scale(0.86);
+}
+
+.note:hover .paper::after {
+  width: 34px;
+  height: 34px;
 }
 
 .note:hover .paper {
@@ -222,7 +238,8 @@
   box-shadow:
     0 2px 0 var(--pin-dark),
     3px 6px 6px rgba(30, 16, 4, 0.45);
-  animation: pin-press 520ms var(--spring) both;
+  transition: transform 380ms var(--spring);
+  animation: pin-press 520ms var(--spring) backwards;
   animation-delay: calc(var(--i, 0) * 70ms + 260ms);
 }
 
@@ -513,7 +530,7 @@
 @keyframes pin-up {
   from {
     opacity: 0;
-    transform: translateY(-18px) rotate(calc(var(--tilt, 0deg) * 3)) scale(1.03);
+    transform: translateY(-18px) scale(1.03);
   }
 }
 
@@ -729,14 +746,14 @@
 
 @keyframes drop-off {
   0% {
-    transform: rotate(var(--tilt, 0deg));
+    transform: none;
   }
   22% {
-    transform: rotate(calc(var(--tilt, 0deg) + 7deg));
+    transform: rotate(6deg);
   }
   100% {
     opacity: 0;
-    transform: translate(18px, 150px) rotate(calc(var(--tilt, 0deg) + 18deg));
+    transform: translate(18px, 150px) rotate(16deg);
   }
 }
 

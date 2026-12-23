@@ -24,10 +24,13 @@ export function PastAnnouncements({
   clubId,
   items,
   setItems,
+  boardFull,
   onRestored,
 }: {
   clubId: number;
   items: Announcement[] | null;
+  /** No room on the board: putting one back up waits until one comes down */
+  boardFull: boolean;
   setItems: (update: (list: Announcement[] | null) => Announcement[] | null) => void;
   onRestored: (saved: Announcement) => void;
 }) {
@@ -72,6 +75,7 @@ export function PastAnnouncements({
                   key={item.id}
                   item={item}
                   index={i}
+                  boardFull={boardFull}
                   onRestored={(saved) => {
                     setItems((list) => (list ?? []).filter((x) => x.id !== saved.id));
                     onRestored(saved);
@@ -90,11 +94,13 @@ export function PastAnnouncements({
 function PastCard({
   item,
   index,
+  boardFull,
   onRestored,
   onDeleted,
 }: {
   item: Announcement;
   index: number;
+  boardFull: boolean;
   onRestored: (saved: Announcement) => void;
   onDeleted: () => void;
 }) {
@@ -164,7 +170,13 @@ function PastCard({
         </div>
       ) : (
         <div className={styles.pastActions}>
-          <button type="button" className={styles.restoreButton} onClick={() => setMode("restoring")}>
+          <button
+            type="button"
+            className={styles.restoreButton}
+            onClick={() => setMode("restoring")}
+            disabled={boardFull}
+            title={boardFull ? "The board is full. Take one down first." : undefined}
+          >
             <ArchiveRestore aria-hidden />
             Put back up
           </button>

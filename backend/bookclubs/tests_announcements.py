@@ -201,6 +201,26 @@ class AnnouncementExpiryTests(TestCase):
         self.assertEqual(self.titles(self.board(self.owner, past=True)), ["Pinned"])
         self.assertEqual(client(self.member).get("/api/notifications/").json()["unread"], 0)
 
+    def test_the_board_holds_nine(self):
+        for i in range(9):
+            self.make(f"Note {i}", timedelta(days=2) if i % 2 else None, pinned=i == 0)
+        gone = self.make("Gone", timedelta(days=-1))
+        url = f"{API}/clubs/{self.club.id}/announcements/create/"
+        r = client(self.owner).post(url, {"title": "Tenth", "content": "…"}, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("holds 9", str(r.json()))
+        # putting one back up needs room too
+        r = client(self.owner).patch(f"{API}/announcements/{gone.id}/update/", {"expires_on": None}, format="json")
+        self.assertEqual(r.status_code, 400)
+        # editing one that's up is fine
+        up = Announcement.objects.get(title="Note 3")
+        r = client(self.owner).patch(f"{API}/announcements/{up.id}/update/", {"title": "Note three"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        # take one down and there's room again
+        client(self.owner).post(f"{API}/announcements/{up.id}/take-down/")
+        r = client(self.owner).post(url, {"title": "Tenth", "content": "…"}, format="json")
+        self.assertEqual(r.status_code, 201)
+
     def test_its_notification_goes_when_it_comes_down(self):
         self.make("Gone", timedelta(minutes=-1))
         self.make("Live", timedelta(days=1))

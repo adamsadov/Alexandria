@@ -20,7 +20,8 @@
  * long it stays up. Close to its time the corner curls and it says when;
  * when the time comes, it drops off the board, even with the page open.
  * Owners keep the ones that came down in a drawer under the board
- * (PastAnnouncements), to put back up or delete for good.
+ * (PastAnnouncements), to put back up or delete for good. The board holds
+ * BOARD_LIMIT at once; the API refuses more.
  */
 import { FormEvent, useCallback, useEffect, useId, useState } from "react";
 import { Pencil, Pin, PinOff, Plus, ScrollText, Trash2 } from "lucide-react";
@@ -41,6 +42,9 @@ import styles from "./Announcements.module.css";
 
 /** Pin colours, picked by id so a sheet keeps its pin */
 const PINS = ["red", "green", "blue", "cream"] as const;
+
+/** The most announcements up at once (the API holds to it too) */
+export const BOARD_LIMIT = 9;
 
 /** How often the board looks at the clock (to curl corners and drop sheets) */
 const TICK_MS = 20_000;
@@ -93,6 +97,8 @@ export function AnnouncementsTab({ clubId, isOwner }: { clubId: number; isOwner:
   if (error && !items) return <p className={styles.error}>{error}</p>;
   if (!items) return <AnnouncementsSkeleton />;
 
+  const full = items.filter((x) => !dropping.has(x.id)).length >= BOARD_LIMIT;
+
   const replace = (saved: Announcement) => {
     if (!isLive(saved)) {
       setItems((list) => (list ?? []).map((x) => (x.id === saved.id ? saved : x)));
@@ -110,9 +116,21 @@ export function AnnouncementsTab({ clubId, isOwner }: { clubId: number; isOwner:
           <p className={styles.sub}>
             {items.length ? "Word from the club's owners. Pinned ones stay at the top." : "Nothing on the board yet."}
           </p>
+          {isOwner && full && (
+            <p className={styles.full} role="status">
+              The board is full ({BOARD_LIMIT} of {BOARD_LIMIT}). Take one down to post another.
+            </p>
+          )}
         </div>
         {isOwner && !composing && (
-          <button data-action="add" type="button" className={styles.primary} onClick={() => setComposing(true)}>
+          <button
+            data-action="add"
+            type="button"
+            className={styles.primary}
+            onClick={() => setComposing(true)}
+            disabled={full}
+            title={full ? `The board holds ${BOARD_LIMIT} announcements` : undefined}
+          >
             <Plus aria-hidden />
             <span>Post an announcement</span>
           </button>
@@ -135,7 +153,7 @@ export function AnnouncementsTab({ clubId, isOwner }: { clubId: number; isOwner:
           ) : (
             <ol className={styles.notes}>
               {composing && (
-                <li className={styles.slot} style={{ "--tilt": "-0.6deg", "--i": 0 } as React.CSSProperties}>
+                <li className={styles.slot} style={{ "--i": 0 } as React.CSSProperties}>
                   <NoteForm
                     onCancel={() => setComposing(false)}
                     onSave={async (draft) => {
@@ -151,7 +169,7 @@ export function AnnouncementsTab({ clubId, isOwner }: { clubId: number; isOwner:
                   key={item.id}
                   className={styles.slot}
                   data-dropping={dropping.has(item.id) || undefined}
-                  style={{ "--i": Math.min(i, 8), "--tilt": `${((item.id * 37) % 5) / 2 - 1}deg` } as React.CSSProperties}
+                  style={{ "--i": Math.min(i, 8) } as React.CSSProperties}
                 >
                   {editing === item.id ? (
                     <NoteForm
@@ -184,6 +202,7 @@ export function AnnouncementsTab({ clubId, isOwner }: { clubId: number; isOwner:
           clubId={clubId}
           items={past}
           setItems={setPast}
+          boardFull={full}
           onRestored={(saved) => setItems((list) => sorted([saved, ...(list ?? []).filter((x) => x.id !== saved.id)]))}
         />
       )}
