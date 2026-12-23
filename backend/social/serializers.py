@@ -28,10 +28,15 @@ class NotificationRequestSerializer(serializers.Serializer):
 
 
 class NotificationClubSerializer(serializers.Serializer):
-    """The club a club invite is for"""
+    """The club a club invite or announcement is for"""
     id = serializers.IntegerField()
     name = serializers.CharField()
     club_image = serializers.CharField(allow_null=True)
+
+
+class NotificationAnnouncementSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    title = serializers.CharField()
 
 
 class NotificationSerializer(serializers.Serializer):
@@ -42,6 +47,7 @@ class NotificationSerializer(serializers.Serializer):
     actor = ReaderBriefSerializer(allow_null=True)
     request = NotificationRequestSerializer(allow_null=True)
     club = NotificationClubSerializer(allow_null=True)
+    announcement = NotificationAnnouncementSerializer(allow_null=True)
 
 
 class NotificationListSerializer(serializers.Serializer):
@@ -71,7 +77,9 @@ def brief(user):
 
 def notification_data(note):
     request = note.request
-    club = request.club if request and request.club_id else None
+    announcement = note.announcement
+    club = (request.club if request and request.club_id
+            else announcement.club if announcement else None)
     status = request.status if request else None
     if status == RequestStatus.PENDING and request.expires_on and request.expires_on <= timezone.now():
         status = RequestStatus.EXPIRED  # not swept yet
@@ -83,4 +91,5 @@ def notification_data(note):
         "actor": brief(note.actor),
         "request": {"id": request.id, "status": status} if request else None,
         "club": {"id": club.id, "name": club.name, "club_image": club.club_image or None} if club else None,
+        "announcement": {"id": announcement.id, "title": announcement.title} if announcement else None,
     }

@@ -1350,19 +1350,23 @@ class NotificationKind(models.TextChoices):
     FRIEND_ACCEPTED = "friend_accepted", "Friend request accepted"
     CLUB_INVITE = "club_invite", "Club invite"
     CLUB_INVITE_ACCEPTED = "club_invite_accepted", "Club invite accepted"
+    ANNOUNCEMENT = "announcement", "Club announcement"
 
 
 class Notification(models.Model):
     """
     Something a reader should hear about (#75): a friend request or club
-    invite for them, or one of theirs accepted. ``actor`` is who did it; ``request`` is
-    the request it's about, so the notification can show where it stands.
+    invite for them, one of theirs accepted, or a new announcement in one of
+    their clubs. ``actor`` is who did it; ``request`` or ``announcement`` is
+    what it's about (deleting the announcement takes its notifications too).
     """
     recipient = models.ForeignKey("User", on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=24, choices=NotificationKind.choices)
     actor = models.ForeignKey("User", null=True, blank=True, on_delete=models.CASCADE, related_name="+")
     request = models.ForeignKey(UserRequest, null=True, blank=True, on_delete=models.CASCADE,
                                 related_name="notifications")
+    announcement = models.ForeignKey(Announcement, null=True, blank=True, on_delete=models.CASCADE,
+                                     related_name="notifications")
     created_on = models.DateTimeField(auto_now_add=True)
     read_on = models.DateTimeField(null=True, blank=True)
 

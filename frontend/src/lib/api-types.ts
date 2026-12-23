@@ -2376,8 +2376,13 @@ export interface components {
             actor: components["schemas"]["ReaderBrief"] | null;
             request: components["schemas"]["NotificationRequest"] | null;
             club: components["schemas"]["NotificationClub"] | null;
+            announcement: components["schemas"]["NotificationAnnouncement"] | null;
         };
-        /** @description The club a club invite is for */
+        NotificationAnnouncement: {
+            id: number;
+            title: string;
+        };
+        /** @description The club a club invite or announcement is for */
         NotificationClub: {
             id: number;
             name: string;
@@ -2388,9 +2393,10 @@ export interface components {
          *     * `friend_accepted` - Friend request accepted
          *     * `club_invite` - Club invite
          *     * `club_invite_accepted` - Club invite accepted
+         *     * `announcement` - Club announcement
          * @enum {string}
          */
-        NotificationKindEnum: "friend_request" | "friend_accepted" | "club_invite" | "club_invite_accepted";
+        NotificationKindEnum: "friend_request" | "friend_accepted" | "club_invite" | "club_invite_accepted" | "announcement";
         NotificationList: {
             unread: number;
             results: components["schemas"]["Notification"][];
