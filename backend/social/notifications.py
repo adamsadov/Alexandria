@@ -1,6 +1,6 @@
 """
 A reader's notifications (#75): friend requests and club invites for
-them, and theirs that were accepted. Announcements will join them later.
+them, theirs that were accepted, and new announcements in their clubs.
 
     GET  /api/notifications/                  newest first, with the unread count
     GET  /api/notifications/unread/           just the count (the header asks often)
@@ -8,20 +8,24 @@ them, and theirs that were accepted. Announcements will join them later.
 
 A request notification carries its request (and, for a club invite, the
 club), so the bell can offer Accept and Decline while it's waiting and say
-how it ended once it isn't.
+how it ended once it isn't. An announcement notification carries its club
+and title, and goes quiet once you've left the club.
 """
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
-from library.models import Notification
+from library.models import ClubMember, Notification
 
 #: How many the list sends; older ones are still kept
 PAGE_SIZE = 30
 
 
 def notifications_for(user):
+    still_member = ClubMember.objects.filter(club_id=OuterRef("announcement__club_id"), user=user)
     return (Notification.objects.filter(recipient=user)
             .exclude(actor__is_active=False)
-            .select_related("actor", "request", "request__club"))
+            .filter(Q(announcement__isnull=True) | Exists(still_member))
+            .select_related("actor", "request", "request__club", "announcement", "announcement__club"))
 
 
 def unread_count(user):

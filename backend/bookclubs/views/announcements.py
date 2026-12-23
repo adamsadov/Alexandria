@@ -1,10 +1,14 @@
-"""Club announcements: anyone who can see the club reads them; admins write them."""
+"""
+Club announcements: anyone who can see the club reads them; admins write
+them. A new one lands in every other member's noticeboard (#75).
+"""
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 
-from library.models import Announcement, BookClub
+from library.models import Announcement, BookClub, ClubMember, Notification, NotificationKind
 from library.schema import MessageSerializer
 
 from ..permissions import IsClubAdmin, get_visible_club, require_admin
@@ -28,7 +32,21 @@ class AnnouncementCreateView(generics.CreateAPIView):
 
     def perform_create(self, serializer):
         club = get_object_or_404(BookClub, id=self.kwargs["club_id"])
-        serializer.save(club=club, created_by=self.request.user)
+        with transaction.atomic():
+            announcement = serializer.save(club=club, created_by=self.request.user)
+            notify_members(announcement)
+
+
+def notify_members(announcement):
+    """Tell every active member but the one who posted it; one insert, however big the club."""
+    readers = (ClubMember.objects.filter(club_id=announcement.club_id, user__is_active=True)
+               .exclude(user_id=announcement.created_by_id)
+               .values_list("user_id", flat=True))
+    Notification.objects.bulk_create(
+        Notification(recipient_id=reader, actor_id=announcement.created_by_id,
+                     announcement=announcement, kind=NotificationKind.ANNOUNCEMENT)
+        for reader in readers
+    )
 
 
 class AdminAnnouncementMixin:

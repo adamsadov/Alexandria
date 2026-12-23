@@ -10,6 +10,8 @@
  *           │ (ad) ada accepted your friend request      │
  *           │ (ol) olga invited you to Night Readers     │
  *           │      1d ago        [✓ Join] [Not now]       │
+ *           │ (ol) olga posted in Night Readers          │
+ *           │      ┃ Meeting moved to Thursday           │   ← opens the club's announcements
  *           └─────────────── See your circle → ──────────┘
  *
  * The count is checked when the page loads, every minute while the tab is
@@ -20,7 +22,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Bell, Check, UserCheck, UserPlus, Users } from "lucide-react";
+import { Bell, Check, Megaphone, UserCheck, UserPlus, Users } from "lucide-react";
 import { ReaderAvatar } from "@/components/club/room/Social";
 import { FriendButton } from "@/components/profile/FriendButton";
 import { ago } from "@/lib/clubRoom";
@@ -193,7 +195,7 @@ function Board({
       <div className={styles.quiet}>
         <EmptyMailbox />
         <p className={styles.quietTitle}>Nothing pinned up yet</p>
-        <p className={styles.quietLine}>Friend requests, club invites and news from your circle will turn up here.</p>
+        <p className={styles.quietLine}>Friend requests, club invites and announcements from your clubs will turn up here.</p>
       </div>
     );
   }
@@ -212,7 +214,8 @@ function Note({ note, isNew, index, onPick }: { note: Notification; isNew: boole
   const asking = note.kind === "friend_request";
   const club = note.club;
   // until you've joined, a private club's page is closed to you: just its name
-  const joined = note.kind === "club_invite_accepted" || request?.status === "accepted";
+  const joined =
+    note.kind === "club_invite_accepted" || note.kind === "announcement" || request?.status === "accepted";
   const clubLink = club && !joined ? (
     <strong className={styles.clubName}>{club.name}</strong>
   ) : club ? (
@@ -225,7 +228,16 @@ function Note({ note, isNew, index, onPick }: { note: Notification; isNew: boole
 
   let line: React.ReactNode;
   let after: React.ReactNode = null;
-  if (note.kind === "club_invite") {
+  if (note.kind === "announcement") {
+    line = <>posted in {clubLink}</>;
+    if (club && note.announcement) {
+      after = (
+        <Link href={`/club/${club.id}?tab=announcements`} className={styles.notice} onClick={onPick}>
+          {note.announcement.title}
+        </Link>
+      );
+    }
+  } else if (note.kind === "club_invite") {
     line = <>invited you to {clubLink}</>;
     if (request?.status === "pending") after = <InviteAnswer inviteId={request.id} onPick={onPick} />;
     else if (request?.status === "accepted") after = <span className={styles.outcome}>You joined</span>;
@@ -255,7 +267,9 @@ function Note({ note, isNew, index, onPick }: { note: Notification; isNew: boole
       <span className={styles.who}>
         {actor && <ReaderAvatar name={actor.username} src={actor.profile_pic} size={38} />}
         <span className={styles.kind} aria-hidden>
-          {note.kind === "club_invite" || note.kind === "club_invite_accepted" ? (
+          {note.kind === "announcement" ? (
+            <Megaphone />
+          ) : note.kind === "club_invite" || note.kind === "club_invite_accepted" ? (
             <Users />
           ) : asking ? (
             <UserPlus />
