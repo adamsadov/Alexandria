@@ -142,23 +142,16 @@
 
 /* ---------------------------------------------------------------- a sheet */
 
+/* The sheet: its text stays upright and only the paper behind it (.paper)
+   is tilted, because rotated text is drawn soft. */
 .note {
   position: relative;
+  isolation: isolate;
   display: grid;
   gap: 10px;
   padding: 26px 22px 18px;
-  background:
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.5), transparent 30%),
-    var(--paper);
   color: var(--paper-ink);
-  box-shadow:
-    0 1px 1px rgba(0, 0, 0, 0.12),
-    0 14px 22px -14px rgba(40, 22, 6, 0.75);
-  transform: rotate(var(--tilt, 0deg));
-  transform-origin: 50% 0;
-  transition: transform 420ms var(--spring), box-shadow 300ms var(--ease);
-  /* backwards, not both: once it has landed the sheet stops being an animated
-     layer, so its tilted text is drawn crisp instead of blurred */
+  transition: transform 420ms var(--spring);
   animation: pin-up 620ms var(--ease) backwards;
   animation-delay: calc(var(--i, 0) * 70ms);
   /* paper is paper in dark mode too: keep the light palette on it */
@@ -169,7 +162,24 @@
 }
 
 /* The bottom corner lifts off the cork a little */
-.note::after {
+.paper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.5), transparent 30%),
+    var(--paper);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.12),
+    0 14px 22px -14px rgba(40, 22, 6, 0.75);
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 50% 0;
+  transition: transform 420ms var(--spring), box-shadow 300ms var(--ease);
+  pointer-events: none;
+}
+
+/* the little turned-up corner */
+.paper::after {
   content: "";
   position: absolute;
   right: 0;
@@ -177,17 +187,20 @@
   width: 26px;
   height: 26px;
   background: linear-gradient(135deg, transparent 50%, rgba(0, 0, 0, 0.06) 50%, rgba(255, 255, 255, 0.6));
-  pointer-events: none;
 }
 
 .note:hover {
-  transform: rotate(0deg) translateY(-2px);
+  transform: translateY(-2px);
+}
+
+.note:hover .paper {
+  transform: rotate(0deg);
   box-shadow:
     0 1px 1px rgba(0, 0, 0, 0.12),
     0 22px 30px -16px rgba(40, 22, 6, 0.8);
 }
 
-.note[data-pinned] {
+.note[data-pinned] .paper {
   background:
     linear-gradient(to bottom, rgba(255, 255, 255, 0.45), transparent 30%),
     #fdf0c8;
@@ -386,7 +399,9 @@
 
 /* the sheet you're writing on sits straight */
 .formNote,
-.formNote:hover {
+.formNote:hover,
+.formNote .paper,
+.formNote:hover .paper {
   gap: 12px;
   transform: none;
 }
@@ -497,7 +512,7 @@
 @keyframes pin-up {
   from {
     opacity: 0;
-    transform: translateY(-18px) rotate(calc(var(--tilt, 0deg) * 3)) scale(1.03);
+    transform: translateY(-18px) rotate(calc(var(--tilt, 0deg) * 2)) scale(1.03);
   }
 }
 
@@ -520,6 +535,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .note,
+  .paper,
   .pin {
     animation: none;
     transition: none;
@@ -665,42 +681,24 @@
 
 /* on the sheet: "Comes down tomorrow" */
 .expiry {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   margin: 2px 0 -4px;
-  color: var(--paper-muted);
-  font-family: var(--ax-font-display);
-  font-size: 0.95rem;
-  font-style: italic;
+  color: var(--paper-ink);
+  font-family: var(--ax-font-text);
+  font-size: 0.86rem;
+  line-height: 1.4;
 }
 
-.wrap .expiry svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
+.expiry strong {
+  color: var(--ax-accent);
+  font-weight: 600;
 }
 
-.expiry[data-soon] {
+.expiry[data-soon] strong {
   color: #9b4a3c;
 }
 
-.wrap .expiry[data-soon] svg {
-  animation: hourglass-turn 5s var(--ease) infinite;
-}
-
-@keyframes hourglass-turn {
-  0%,
-  80% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(180deg);
-  }
-}
-
 /* close to its time, the corner lifts off the cork */
-.note[data-soon]::after {
+.note[data-soon] .paper::after {
   width: 34px;
   height: 34px;
   background:
@@ -730,14 +728,14 @@
 
 @keyframes drop-off {
   0% {
-    transform: rotate(var(--tilt, 0deg));
+    transform: none;
   }
   22% {
-    transform: rotate(calc(var(--tilt, 0deg) + 7deg));
+    transform: rotate(7deg);
   }
   100% {
     opacity: 0;
-    transform: translate(18px, 150px) rotate(calc(var(--tilt, 0deg) + 18deg));
+    transform: translate(18px, 150px) rotate(18deg);
   }
 }
 
@@ -1011,8 +1009,7 @@
 @media (prefers-reduced-motion: reduce) {
   .chip[aria-checked="true"],
   .verdict,
-  .wrap .expiry[data-soon] svg,
-  .note[data-soon]::after,
+  .note[data-soon] .paper::after,
   .pastCard,
   .pastSkeleton,
   .dateRow,

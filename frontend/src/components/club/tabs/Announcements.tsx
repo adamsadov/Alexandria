@@ -23,7 +23,7 @@
  * (PastAnnouncements), to put back up or delete for good.
  */
 import { FormEvent, useCallback, useEffect, useId, useState } from "react";
-import { Hourglass, Pencil, Pin, PinOff, Plus, ScrollText, Trash2 } from "lucide-react";
+import { Pencil, Pin, PinOff, Plus, ScrollText, Trash2 } from "lucide-react";
 import {
   createAnnouncement,
   dayLabel,
@@ -236,6 +236,7 @@ function Note({
 
   return (
     <article className={styles.note} data-pinned={item.is_pinned || undefined} data-soon={soon || undefined}>
+      <span className={styles.paper} aria-hidden />
       <span className={styles.pin} data-color={item.is_pinned ? "brass" : PINS[item.id % PINS.length]} aria-hidden />
       {item.is_pinned && <span className={styles.pinnedTag}>Pinned</span>}
       <h3 className={styles.title}>{item.title}</h3>
@@ -251,10 +252,10 @@ function Note({
       )}
       {showWhen && (
         <p className={styles.expiry} data-soon={soon || undefined}>
-          <Hourglass aria-hidden />
-          <span>
-            Comes down <time dateTime={item.expires_on!}>{downWhen(item.expires_on!, new Date(now))}</time>
-          </span>
+          Comes down{" "}
+          <strong>
+            <time dateTime={item.expires_on!}>{downWhen(item.expires_on!, new Date(now))}</time>
+          </strong>
         </p>
       )}
       <p className={styles.sign}>
@@ -345,6 +346,7 @@ function NoteForm({
 
   return (
     <form className={`${styles.note} ${styles.formNote}`} onSubmit={submit} noValidate>
+      <span className={styles.paper} aria-hidden />
       <span className={styles.pin} data-color="brass" aria-hidden />
       <input
         className={styles.formTitle}
