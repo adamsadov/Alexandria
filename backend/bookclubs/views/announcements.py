@@ -1,6 +1,7 @@
 """
 Club announcements: anyone who can see the club reads them; admins write
-them. A new one lands in every other member's noticeboard (#75).
+them. A new one lands in every other member's noticeboard (#75), unless
+they've muted the club (#81).
 
 Each can come down on its own (#76): the board shows the live ones, and
 owners can ask for the past ones (?past=1) to put one back up. Taking one
@@ -16,6 +17,7 @@ from rest_framework.response import Response
 from library.models import Announcement, BookClub, ClubMember, Notification, NotificationKind
 from library.schema import MessageSerializer
 
+from ..mute import hears_club
 from ..permissions import IsClubAdmin, get_visible_club, require_admin
 from ..queries import announcements_queryset
 from ..serializers import AnnouncementSerializer
@@ -49,8 +51,8 @@ class AnnouncementCreateView(generics.CreateAPIView):
 
 
 def notify_members(announcement):
-    """Tell every active member but the one who posted it; one insert, however big the club."""
-    readers = (ClubMember.objects.filter(club_id=announcement.club_id, user__is_active=True)
+    """Tell every active member but the one who posted it and those who muted the club; one insert."""
+    readers = (ClubMember.objects.filter(hears_club(), club_id=announcement.club_id, user__is_active=True)
                .exclude(user_id=announcement.created_by_id)
                .values_list("user_id", flat=True))
     Notification.objects.bulk_create(

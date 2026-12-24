@@ -499,6 +499,24 @@ export interface paths {
         patch: operations["bookclubs_clubs_members_partial_update"];
         trace?: never;
     };
+    "/api/bookclubs/clubs/{club_id}/mute/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Stop (POST) or bring back (DELETE) this club's notifications, for you only (bookclubs/mute.py). */
+        post: operations["bookclubs_clubs_mute_create"];
+        /** @description Stop (POST) or bring back (DELETE) this club's notifications, for you only (bookclubs/mute.py). */
+        delete: operations["bookclubs_clubs_mute_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bookclubs/clubs/{club_id}/posts/": {
         parameters: {
             query?: never;
@@ -1838,6 +1856,7 @@ export interface components {
             readonly viewer_is_admin: boolean;
             /** @description The page you're on in the club's book; null if you're not a member */
             readonly viewer_page: number | null;
+            readonly viewer_mute: components["schemas"]["Mute"] | null;
         };
         BookClubHistory: {
             readonly id: number;
@@ -1882,6 +1901,8 @@ export interface components {
             readonly owner: components["schemas"]["ClubOwner"] | null;
             /** @description The viewer owns (runs) this club */
             readonly is_user_owner: boolean;
+            /** @description The viewer muted this club */
+            readonly is_muted: boolean;
         };
         /** @description A club's basic information; also used to create and update clubs. */
         BookClubRequest: {
@@ -2377,6 +2398,20 @@ export interface components {
         Message: {
             message: string;
         };
+        Mute: {
+            /**
+             * Format: date-time
+             * @description When it ends by itself; null: when you unmute
+             */
+            until: string | null;
+        };
+        MuteChoiceRequest: {
+            until: components["schemas"]["UntilEnum"];
+        };
+        MuteState: {
+            /** @description Null: not muted */
+            mute: components["schemas"]["Mute"] | null;
+        };
         MyInvite: {
             id: number;
             /** Format: date-time */
@@ -2410,6 +2445,8 @@ export interface components {
         NotificationAnnouncement: {
             id: number;
             title: string;
+            /** @description You've muted its club since */
+            club_muted: boolean;
         };
         /** @description The club a club invite or announcement is for */
         NotificationClub: {
@@ -2968,6 +3005,12 @@ export interface components {
         Unread: {
             unread: number;
         };
+        /**
+         * @description * `week` - week
+         *     * `forever` - forever
+         * @enum {string}
+         */
+        UntilEnum: "week" | "forever";
         /** @description Added to the book and edition pages when you track the book. */
         UserBookStatus: {
             read_status: string | null;
@@ -3710,6 +3753,53 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ClubMember"];
                 };
+            };
+        };
+    };
+    bookclubs_clubs_mute_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MuteChoiceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MuteChoiceRequest"];
+                "multipart/form-data": components["schemas"]["MuteChoiceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MuteState"];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_mute_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

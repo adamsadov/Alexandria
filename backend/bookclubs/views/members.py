@@ -1,4 +1,4 @@
-"""Membership: join, leave, the member list, and your reading progress in a club."""
+"""Membership: join, leave, mute, the member list, and your reading progress in a club."""
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
@@ -10,9 +10,12 @@ from library.models import BookClub, ClubMember
 from library.schema import MessageSerializer
 
 from .. import invites
+from ..mute import mute_data, mute_until
 from ..permissions import get_visible_club, require_admin
 from ..progress import clamp_page, set_reading_page, sync_reading_page
-from ..serializers import ClubMemberSerializer, MemberManageSerializer, MemberProgressSerializer
+from ..serializers import (
+    ClubMemberSerializer, MemberManageSerializer, MemberProgressSerializer, MuteChoiceSerializer, MuteStateSerializer,
+)
 
 
 class JoinClubView(APIView):
@@ -59,6 +62,27 @@ class LeaveClubView(APIView):
             club.delete()
             return Response({"message": f"You have left {name}. The club has been deleted as it has no more members."})
         return Response({"message": f"You have left {club.name}"})
+
+
+class MuteClubView(APIView):
+    """Stop (POST) or bring back (DELETE) this club's notifications, for you only (bookclubs/mute.py)."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def answer(self, request, club_id, muted_until):
+        changed = ClubMember.objects.filter(club_id=club_id, user=request.user).update(muted_until=muted_until)
+        if not changed:
+            return Response({"error": "You are not a member of this club."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(MuteStateSerializer({"mute": mute_data(muted_until)}).data)
+
+    @extend_schema(request=MuteChoiceSerializer, responses=MuteStateSerializer)
+    def post(self, request, club_id):
+        choice = MuteChoiceSerializer(data=request.data)
+        choice.is_valid(raise_exception=True)
+        return self.answer(request, club_id, mute_until(choice.validated_data["until"]))
+
+    @extend_schema(request=None, responses=MuteStateSerializer)
+    def delete(self, request, club_id):
+        return self.answer(request, club_id, None)
 
 
 class ClubMemberView(generics.ListAPIView):

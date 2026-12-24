@@ -6,7 +6,7 @@
  * shelves' popover.
  *
  *   I'M ON PAGE                    ✓ Saved
- *   (−) [ 1 2 0 ] (+)  of 412
+ *   ( −  1 2 0  + )  of 412
  *   ████████████░░░░░░░░░░░░░░░░░░░░
  *   29% of the way · 292 pages to go
  *   (Reading with The Night Owls →)
@@ -178,36 +178,38 @@ export function PageProgress({
         </span>
       </div>
       <div className={styles.control}>
-        <button type="button" className={styles.step} onClick={() => nudge(-STEP)} aria-label={`Back ${STEP} pages`}>
-          <Minus aria-hidden />
-        </button>
-        {/* The counter rolls its digits; focus it to type a page */}
-        <span className={styles.field} data-typing={typing || undefined}>
-          <input
-            id={`${id}-page`}
-            className={styles.input}
-            inputMode="numeric"
-            autoComplete="off"
-            enterKeyHint="done"
-            autoFocus={autoFocus}
-            value={text}
-            onFocus={(e) => {
-              setTyping(true);
-              e.currentTarget.select();
-            }}
-            onBlur={() => {
-              setTyping(false);
-              setText(String(value));
-              if (dirty && state !== "saving") void save(value);
-            }}
-            onChange={(e) => change(e.target.value.replace(/\D/g, "").slice(0, 5))}
-            aria-describedby={length ? `${id}-of` : undefined}
-          />
-          <Odometer value={value} className={styles.reels} />
-        </span>
-        <button type="button" className={styles.step} onClick={() => nudge(STEP)} aria-label={`Forward ${STEP} pages`}>
-          <Plus aria-hidden />
-        </button>
+        <div className={styles.counter}>
+          <button type="button" className={styles.step} onClick={() => nudge(-STEP)} aria-label={`Back ${STEP} pages`}>
+            <Minus aria-hidden />
+          </button>
+          {/* The counter rolls its digits; focus it to type a page */}
+          <span className={styles.field} data-typing={typing || undefined}>
+            <input
+              id={`${id}-page`}
+              className={styles.input}
+              inputMode="numeric"
+              autoComplete="off"
+              enterKeyHint="done"
+              autoFocus={autoFocus}
+              value={text}
+              onFocus={(e) => {
+                setTyping(true);
+                e.currentTarget.select();
+              }}
+              onBlur={() => {
+                setTyping(false);
+                setText(String(value));
+                if (dirty && state !== "saving") void save(value);
+              }}
+              onChange={(e) => change(e.target.value.replace(/\D/g, "").slice(0, 5))}
+              aria-describedby={length ? `${id}-of` : undefined}
+            />
+            <Odometer value={value} className={styles.reels} />
+          </span>
+          <button type="button" className={styles.step} onClick={() => nudge(STEP)} aria-label={`Forward ${STEP} pages`}>
+            <Plus aria-hidden />
+          </button>
+        </div>
         {length && (
           <span className={styles.of} id={`${id}-of`}>
             of <span className={styles.total}>{length}</span>

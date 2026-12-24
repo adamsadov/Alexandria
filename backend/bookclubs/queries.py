@@ -2,7 +2,7 @@
 Querysets for the club endpoints, loaded so the query count stays fixed no
 matter how many clubs, members, posts or books there are.
 """
-from django.db.models import Count, Exists, IntegerField, OuterRef, Prefetch, Subquery, Value
+from django.db.models import Count, DateTimeField, Exists, IntegerField, OuterRef, Prefetch, Subquery, Value
 
 from collections import defaultdict
 
@@ -11,6 +11,8 @@ from library.models import (
     ReadingSchedule,
 )
 from library.selectors import books_with_details
+
+from .mute import is_muted
 
 
 def with_counts(clubs, user):
@@ -34,12 +36,13 @@ def posts_queryset(posts=None, user=None):
 def club_list_queryset(clubs, user):
     # The book with its cover and authors, and the club's first owner, for
     # BookClubListSerializer: one query each for all clubs. viewer_is_owner
-    # marks the clubs the viewer runs.
+    # marks the clubs the viewer runs, viewer_has_muted the ones they muted.
     if user.is_authenticated:
-        owner = Exists(ClubMember.objects.filter(club=OuterRef("pk"), user=user, is_admin=True))
+        mine = ClubMember.objects.filter(club=OuterRef("pk"), user=user)
+        owner, muted = Exists(mine.filter(is_admin=True)), Exists(mine.filter(is_muted()))
     else:
-        owner = Value(False)
-    return with_counts(clubs, user).annotate(viewer_is_owner=owner).prefetch_related(
+        owner = muted = Value(False)
+    return with_counts(clubs, user).annotate(viewer_is_owner=owner, viewer_has_muted=muted).prefetch_related(
         Prefetch("book", queryset=books_with_details()),
         Prefetch("clubmember_set", queryset=ClubMember.objects.filter(is_admin=True).select_related("user")
                  .order_by("id")[:1], to_attr="first_owners"),
@@ -53,9 +56,11 @@ def club_detail_queryset(clubs, user):
     if user.is_authenticated:
         mine = ClubMember.objects.filter(club=OuterRef("pk"), user=user)
         viewer = {"viewer_is_admin": Exists(mine.filter(is_admin=True)),
-                  "viewer_page": Subquery(mine.values("current_page")[:1])}
+                  "viewer_page": Subquery(mine.values("current_page")[:1]),
+                  "viewer_muted_until": Subquery(mine.values("muted_until")[:1])}
     else:
-        viewer = {"viewer_is_admin": Value(False), "viewer_page": Value(None, output_field=IntegerField())}
+        viewer = {"viewer_is_admin": Value(False), "viewer_page": Value(None, output_field=IntegerField()),
+                  "viewer_muted_until": Value(None, output_field=DateTimeField())}
     return with_counts(clubs, user).annotate(**viewer).prefetch_related(
         Prefetch("book", queryset=books_with_details()),
         Prefetch("clubmember_set", queryset=ClubMember.objects.select_related("user").order_by("id")[:5],

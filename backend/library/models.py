@@ -811,6 +811,7 @@ class ClubMember(models.Model):
         join_date: When the user joined the club
         is_admin: Whether this member has admin privileges
         reading_status: Optional status for current book
+        muted_until: No club notifications before this (null: not muted; see bookclubs/mute.py)
     """
     READING_STATUS_CHOICES = [
         ('Not Started', 'Not Started'),
@@ -829,6 +830,7 @@ class ClubMember(models.Model):
         default='Not Started'
     )
     current_page = models.PositiveIntegerField(default=0)
+    muted_until = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [

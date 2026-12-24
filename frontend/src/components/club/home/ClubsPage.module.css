@@ -442,6 +442,11 @@
   color: var(--ax-brass);
 }
 
+.page .meta .muted {
+  margin-right: 4px;
+  color: var(--ax-muted);
+}
+
 .searchingNote {
   margin: 0;
   padding: 36px 0;

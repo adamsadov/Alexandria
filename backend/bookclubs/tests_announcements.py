@@ -60,7 +60,8 @@ class AnnouncementNotificationTests(TestCase):
         self.assertEqual(note["kind"], "announcement")
         self.assertEqual(note["actor"]["username"], "olga")
         self.assertEqual(note["club"], {"id": self.club.id, "name": "Night Readers", "club_image": None})
-        self.assertEqual(note["announcement"], {"id": announcement.id, "title": "Meeting moved to Thursday"})
+        self.assertEqual(note["announcement"], {"id": announcement.id, "title": "Meeting moved to Thursday",
+                                                "club_muted": False})
         self.assertIsNone(note["request"])
 
     def test_inactive_members_are_skipped(self):
