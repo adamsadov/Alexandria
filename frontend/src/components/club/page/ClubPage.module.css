@@ -66,6 +66,7 @@
 .portrait[data-empty] {
   display: grid;
   place-items: center;
+  padding-bottom: var(--grown, 0px); /* holds still while the band grows */
   background: radial-gradient(circle at 60% 40%, color-mix(in srgb, var(--ax-gold) 14%, transparent), transparent 60%);
 }
 
@@ -208,9 +209,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  align-content: flex-start; /* buttons stay at the top while the height glides */
   gap: 10px;
   margin-top: 26px;
   animation: rise 800ms var(--ease) 260ms both;
+}
+
+/* The buttons fade back in when a question closes */
+.actions > button {
+  animation: fade-in 320ms ease backwards;
 }
 
 .join,
@@ -792,6 +799,12 @@
   }
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes shake-in {
   0% {
     opacity: 0;
@@ -830,6 +843,7 @@
   .desc,
   .meta,
   .actions,
+  .actions > button,
   .portrait,
   .confirm,
   .muteChoice,

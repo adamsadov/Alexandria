@@ -46,6 +46,7 @@ import { LostInStacks } from "@/components/layout/LostInStacks";
 import { BookCover } from "@/components/books/BookCover";
 import { PageProgress } from "@/components/books/PageProgress";
 import { joinAuthors } from "@/lib/books";
+import { useSmoothHeight } from "@/hooks/useSmoothHeight";
 import { useSession } from "@/lib/session";
 import {
   CLUB_MUTE_CHANGED,
@@ -71,6 +72,27 @@ import { MembersTab } from "../tabs/Members";
 import { AboutTab } from "../tabs/About";
 import { ClubSkeleton } from "./ClubSkeleton";
 import styles from "./ClubPage.module.css";
+
+/** Focus a question's first answer as it opens, without the page scrolling to it */
+const focusStill = (el: HTMLButtonElement | null) => el?.focus({ preventScroll: true });
+
+/**
+ * The band grows while a question is open. Its pictures are cropped from a
+ * point part-way down, so they'd slide as it grows; this takes that slide back
+ * out. `grown` is how much taller the band is than with just the buttons.
+ */
+function holdPictures(band: HTMLElement, grown: number) {
+  band.style.setProperty("--grown", `${grown}px`);
+  band.querySelectorAll<HTMLImageElement>("img").forEach((img) => {
+    img.style.objectPosition = "";
+    if (!grown || !img.naturalWidth) return;
+    const [x, y] = getComputedStyle(img).objectPosition.split(" ");
+    const crop = parseFloat(y) / 100;
+    const spare = (img.naturalHeight * img.clientWidth) / img.naturalWidth - img.clientHeight; // hidden above and below
+    const shift = Math.min(crop * grown, (1 - crop) * spare); // never past the picture's own bottom edge
+    if (shift > 0) img.style.objectPosition = `${x} calc(${y} - ${shift}px)`;
+  });
+}
 
 type Load =
   | { state: "loading" }
@@ -184,9 +206,25 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
   const isOwner = !!club.viewer_is_admin; // a club can have several owners
   const mute = club.viewer_mute;
   const asking = confirmLeave || choosingMute; // a question has taken the buttons' place
+  const actions = useSmoothHeight<HTMLDivElement>(confirmLeave ? "leave" : choosingMute ? "mute" : "buttons");
   const finished = club.reading_history?.length ?? 0;
   const since = monthYear(club.created_on);
   const imageFailed = params.get("image") === "failed";
+
+  // Runs before each frame of the glide is painted, so the pictures never slip
+  const rest = useRef(0); // the height of just the buttons
+  useEffect(() => {
+    const el = actions.current;
+    const band = el?.closest("header");
+    if (!el || !band) return;
+    const watch = new ResizeObserver(() => {
+      const gliding = el.style.overflowY === "clip"; // set by useSmoothHeight
+      if (!asking && !gliding) rest.current = el.offsetHeight;
+      holdPictures(band, Math.max(0, el.offsetHeight - rest.current));
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [actions, asking]);
 
   // Muted or unmuted, here or from the bell
   useEffect(() => {
@@ -339,7 +377,7 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
                 )}
               </p>
 
-              <div className={styles.actions}>
+              <div className={styles.actions} ref={actions}>
                 {!asking && isOwner && (
                   <>
                     <button type="button" className={styles.run} onClick={() => setSettings(true)} aria-haspopup="dialog">
@@ -368,7 +406,7 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
                     <span className={styles.confirmText}>
                       Stop announcements from this club reaching your noticeboard? You stay a member.
                     </span>
-                    <button type="button" className={styles.ghost} onClick={() => changeMute("week")} disabled={!!busy} autoFocus>
+                    <button type="button" className={styles.ghost} onClick={() => changeMute("week")} disabled={!!busy} ref={focusStill}>
                       For a week
                     </button>
                     <button type="button" className={styles.ghost} onClick={() => changeMute("forever")} disabled={!!busy}>
@@ -388,7 +426,7 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
                         className={styles.ghost}
                         onClick={() => setConfirmLeave(false)}
                         disabled={!!busy}
-                        autoFocus
+                        ref={focusStill}
                       >
                         Stay
                       </button>
