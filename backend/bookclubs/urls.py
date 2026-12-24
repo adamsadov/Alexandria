@@ -15,6 +15,7 @@ urlpatterns = [
     # Existing Membership routes
     path('clubs/<int:pk>/join/', views.JoinClubView.as_view(), name='club-join'),
     path('clubs/<int:pk>/leave/', views.LeaveClubView.as_view(), name='club-leave'),
+    path('clubs/<int:club_id>/mute/', views.MuteClubView.as_view(), name='club-mute'),
     path('clubs/<int:club_id>/members/', views.ClubMemberView.as_view(), name='club-members'),
     path('clubs/<int:club_id>/members/<int:member_id>/', views.ManageMemberView.as_view(), name='club-member-manage'),
 

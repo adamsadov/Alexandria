@@ -18,7 +18,20 @@ from library.models import (
 )
 from library.selectors import author_names, book_cover, book_page_count
 
+from .mute import is_muted, mute_data
 from .progress import is_spoiler
+
+
+class MuteChoiceSerializer(serializers.Serializer):
+    until = serializers.ChoiceField(choices=["week", "forever"])
+
+
+class MuteSerializer(serializers.Serializer):
+    until = serializers.DateTimeField(allow_null=True, help_text="When it ends by itself; null: when you unmute")
+
+
+class MuteStateSerializer(serializers.Serializer):
+    mute = MuteSerializer(allow_null=True, help_text="Null: not muted")
 
 
 class ClubBookSerializer(serializers.ModelSerializer):
@@ -95,9 +108,18 @@ class BookClubListSerializer(BookClubSerializer):
     book_details = ClubBookSerializer(source="book", read_only=True, allow_null=True)
     owner = serializers.SerializerMethodField()
     is_user_owner = serializers.SerializerMethodField(help_text="The viewer owns (runs) this club")
+    is_muted = serializers.SerializerMethodField(help_text="The viewer muted this club")
 
     class Meta(BookClubSerializer.Meta):
-        fields = BookClubSerializer.Meta.fields + ["book_details", "owner", "is_user_owner"]
+        fields = BookClubSerializer.Meta.fields + ["book_details", "owner", "is_user_owner", "is_muted"]
+
+    def get_is_muted(self, obj) -> bool:
+        if hasattr(obj, "viewer_has_muted"):
+            return obj.viewer_has_muted
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            return obj.clubmember_set.filter(is_muted(), user=request.user).exists()
+        return False
 
     def get_is_user_owner(self, obj) -> bool:
         if hasattr(obj, "viewer_is_owner"):
@@ -288,6 +310,7 @@ class BookClubDetailSerializer(serializers.ModelSerializer):
     member_count = serializers.SerializerMethodField()
     viewer_is_admin = serializers.SerializerMethodField()
     viewer_page = serializers.SerializerMethodField()
+    viewer_mute = serializers.SerializerMethodField()
 
     class Meta:
         model = BookClub
@@ -295,7 +318,7 @@ class BookClubDetailSerializer(serializers.ModelSerializer):
             "id", "name", "club_desc", "is_private", "members_can_invite", "book", "about_content",
             "members", "recent_posts", "book_details", "reading_history",
             "announcements", "reading_schedules", "is_user_member", "member_count",
-            "created_on", "club_image", "viewer_is_admin", "viewer_page",
+            "created_on", "club_image", "viewer_is_admin", "viewer_page", "viewer_mute",
         ]
 
     def _viewer_membership(self, obj):
@@ -317,6 +340,14 @@ class BookClubDetailSerializer(serializers.ModelSerializer):
             return obj.viewer_page
         member = self._viewer_membership(obj)
         return member.current_page if member else None
+
+    @extend_schema_field(MuteSerializer(allow_null=True))
+    def get_viewer_mute(self, obj):
+        """Your mute on this club's notifications; null if it isn't muted"""
+        if hasattr(obj, "viewer_muted_until"):
+            return mute_data(obj.viewer_muted_until)
+        member = self._viewer_membership(obj)
+        return mute_data(member.muted_until) if member else None
 
     @extend_schema_field(ClubMemberSerializer(many=True))
     def get_members(self, obj):

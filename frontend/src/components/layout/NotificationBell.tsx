@@ -12,6 +12,7 @@
  *           │      1d ago        [✓ Join] [Not now]       │
  *           │ (ol) olga posted in Night Readers          │
  *           │      ┃ Meeting moved to Thursday           │   ← opens the club's announcements
+ *           │      Mute this club                        │   ← then: For a week · Until I unmute
  *           └─────────────── See your circle → ──────────┘
  *
  * The count is checked when the page loads, every minute while the tab is
@@ -22,10 +23,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Bell, Check, Megaphone, UserCheck, UserPlus, Users } from "lucide-react";
+import { Bell, BellOff, Check, Megaphone, UserCheck, UserPlus, Users } from "lucide-react";
 import { ReaderAvatar } from "@/components/club/room/Social";
 import { FriendButton } from "@/components/profile/FriendButton";
 import { ago } from "@/lib/clubRoom";
+import { muteClub } from "@/lib/clubs";
 import { FRIENDS_CHANGED } from "@/lib/friends";
 import { answerInvite, InviteError } from "@/lib/invites";
 import { fetchNotifications, fetchUnread, markAllRead, type Notification } from "@/lib/notifications";
@@ -59,6 +61,17 @@ export function NotificationBell({ userId }: { userId: number }) {
       setNotes((n) => (Array.isArray(n) ? n : "error"));
       return null;
     }
+  }, []);
+
+  /** Every note from a club says whether it's muted, so they all change together */
+  const markMuted = useCallback((clubId: number, muted: boolean) => {
+    setNotes((list) =>
+      Array.isArray(list)
+        ? list.map((n) =>
+            n.announcement && n.club?.id === clubId ? { ...n, announcement: { ...n.announcement, club_muted: muted } } : n
+          )
+        : list
+    );
   }, []);
 
   // the count: now, every minute in front, on coming back, and after friend changes
@@ -147,7 +160,7 @@ export function NotificationBell({ userId }: { userId: number }) {
           <div className={styles.head}>
             <p className={styles.title}>Noticeboard</p>
           </div>
-          <Board notes={notes} fresh={fresh} onRetry={load} onPick={() => setOpen(false)} />
+          <Board notes={notes} fresh={fresh} onRetry={load} onPick={() => setOpen(false)} onMuted={markMuted} />
           <Link href={`/profile/${userId}#friends`} className={styles.foot} onClick={() => setOpen(false)}>
             See your circle <span aria-hidden>→</span>
           </Link>
@@ -162,11 +175,13 @@ function Board({
   fresh,
   onRetry,
   onPick,
+  onMuted,
 }: {
   notes: Notification[] | "error" | null;
   fresh: Set<number>;
   onRetry: () => void;
   onPick: () => void;
+  onMuted: (clubId: number, muted: boolean) => void;
 }) {
   if (notes === null) {
     return (
@@ -202,13 +217,25 @@ function Board({
   return (
     <ul className={styles.list}>
       {notes.map((n, i) => (
-        <Note key={n.id} note={n} isNew={fresh.has(n.id)} index={i} onPick={onPick} />
+        <Note key={n.id} note={n} isNew={fresh.has(n.id)} index={i} onPick={onPick} onMuted={onMuted} />
       ))}
     </ul>
   );
 }
 
-function Note({ note, isNew, index, onPick }: { note: Notification; isNew: boolean; index: number; onPick: () => void }) {
+function Note({
+  note,
+  isNew,
+  index,
+  onPick,
+  onMuted,
+}: {
+  note: Notification;
+  isNew: boolean;
+  index: number;
+  onPick: () => void;
+  onMuted: (clubId: number, muted: boolean) => void;
+}) {
   const actor = note.actor;
   const request = note.request;
   const asking = note.kind === "friend_request";
@@ -228,6 +255,7 @@ function Note({ note, isNew, index, onPick }: { note: Notification; isNew: boole
 
   let line: React.ReactNode;
   let after: React.ReactNode = null;
+  let mute: React.ReactNode = null;
   if (note.kind === "announcement") {
     line = <>posted in {clubLink}</>;
     if (club && note.announcement) {
@@ -236,6 +264,7 @@ function Note({ note, isNew, index, onPick }: { note: Notification; isNew: boole
           {note.announcement.title}
         </Link>
       );
+      mute = <MuteFromNote clubId={club.id} clubName={club.name} muted={note.announcement.club_muted} onMuted={onMuted} />;
     }
   } else if (note.kind === "club_invite") {
     line = <>invited you to {clubLink}</>;
@@ -294,8 +323,75 @@ function Note({ note, isNew, index, onPick }: { note: Notification; isNew: boole
           {ago(note.created_on)}
         </span>
         {after && <span className={styles.after}>{after}</span>}
+        {mute}
       </span>
     </li>
+  );
+}
+
+/** Mute the club an announcement came from, right where the noise is */
+function MuteFromNote({
+  clubId,
+  clubName,
+  muted,
+  onMuted,
+}: {
+  clubId: number;
+  clubName: string;
+  muted: boolean;
+  onMuted: (clubId: number, muted: boolean) => void;
+}) {
+  const [choosing, setChoosing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const change = async (until: "week" | "forever" | null) => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      onMuted(clubId, (await muteClub(clubId, until)) !== null);
+      setChoosing(false);
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : "Couldn't change that.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <span className={styles.mute} role="group" aria-label={`Notifications from ${clubName}`}>
+      {muted ? (
+        <>
+          <span className={styles.mutedNote}>
+            <BellOff aria-hidden /> Club muted
+          </span>
+          <button type="button" disabled={busy} onClick={() => change(null)}>
+            Unmute
+          </button>
+        </>
+      ) : choosing ? (
+        <>
+          <button type="button" disabled={busy} autoFocus onClick={() => change("week")}>
+            For a week
+          </button>
+          <button type="button" disabled={busy} onClick={() => change("forever")}>
+            Until I unmute
+          </button>
+          <button type="button" disabled={busy} data-quiet onClick={() => setChoosing(false)}>
+            Never mind
+          </button>
+        </>
+      ) : (
+        <button type="button" data-quiet onClick={() => setChoosing(true)}>
+          Mute this club
+        </button>
+      )}
+      {problem && (
+        <span className={styles.answerProblem} role="status">
+          {problem}
+        </span>
+      )}
+    </span>
   );
 }
 

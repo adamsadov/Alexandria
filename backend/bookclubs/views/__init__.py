@@ -9,7 +9,8 @@ from .clubs import (
     BookClubEndBookView, BookClubSearchView, BookClubUpdateBookView, BookClubUpdateView,
 )
 from .members import (
-    ClubMemberView, JoinClubView, LeaveClubView, ManageMemberView, MemberProgressView, UpdateMemberProgressView,
+    ClubMemberView, JoinClubView, LeaveClubView, ManageMemberView, MemberProgressView, MuteClubView,
+    UpdateMemberProgressView,
 )
 from .posts import (
     ClubPostCreateView, ClubPostView, CommentLikeView, CommentReactView, CommentRepliesView, PostCommentCreateView,

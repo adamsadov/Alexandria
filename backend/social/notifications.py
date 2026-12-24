@@ -10,10 +10,13 @@ A request notification carries its request (and, for a club invite, the
 club), so the bell can offer Accept and Decline while it's waiting and say
 how it ended once it isn't. An announcement notification carries its club
 and title, and goes quiet once you've left the club or it has come down (#76).
+Members who muted the club (bookclubs/mute.py) don't get new ones; those
+already here stay, and say the club is muted.
 """
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
+from bookclubs.mute import is_muted
 from library.models import ClubMember, Notification, live_announcement
 
 #: How many the list sends; older ones are still kept
@@ -25,6 +28,7 @@ def notifications_for(user):
     return (Notification.objects.filter(recipient=user)
             .exclude(actor__is_active=False)
             .filter(Q(announcement__isnull=True) | (Exists(still_member) & live_announcement("announcement__")))
+            .annotate(club_muted=Exists(still_member.filter(is_muted())))
             .select_related("actor", "request", "request__club", "announcement", "announcement__club"))
 
 

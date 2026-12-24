@@ -378,6 +378,55 @@
   outline-offset: 2px;
 }
 
+/* Mute the club, under its announcement */
+.mute {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  margin-top: 4px;
+  font-size: 0.8rem;
+}
+
+.mute button {
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ax-accent);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mute button[data-quiet] {
+  color: var(--ax-muted);
+  font-weight: 400;
+}
+
+.mute button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mute button:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.mutedNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ax-muted);
+}
+
+.mutedNote svg {
+  width: 13px;
+  height: 13px;
+  color: inherit;
+}
+
 .outcome {
   color: var(--ax-muted);
   font-size: 0.8rem;

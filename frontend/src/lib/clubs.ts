@@ -55,6 +55,26 @@ export async function setMembership(id: number | string, join: boolean): Promise
   return { closed: typeof data?.message === "string" && data.message.includes("deleted") };
 }
 
+/** Your mute on a club: when it ends by itself, or null for "until I unmute" */
+export type ClubMute = components["schemas"]["Mute"];
+
+/** Sent on window when you mute or unmute a club, so the club page and the bell agree */
+export const CLUB_MUTE_CHANGED = "ax:club-mute-changed";
+
+/** Stop a club's notifications for you ("week" or "forever"), or bring them back (null) */
+export async function muteClub(id: number, until: "week" | "forever" | null): Promise<ClubMute | null> {
+  const response = await apiFetch(
+    `/api/bookclubs/clubs/${id}/mute/`,
+    until
+      ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ until }) }
+      : { method: "DELETE" }
+  );
+  if (!response.ok) throw new Error(until ? "Couldn't mute the club." : "Couldn't unmute the club.");
+  const { mute } = (await response.json()) as components["schemas"]["MuteState"];
+  window.dispatchEvent(new Event(CLUB_MUTE_CHANGED));
+  return mute;
+}
+
 export type ClubDraft = { name: string; club_desc: string; is_private: boolean; book: number | null };
 
 /** Make a club (you become its first admin), then upload its picture if there is one */

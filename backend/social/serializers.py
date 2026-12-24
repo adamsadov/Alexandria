@@ -37,6 +37,7 @@ class NotificationClubSerializer(serializers.Serializer):
 class NotificationAnnouncementSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     title = serializers.CharField()
+    club_muted = serializers.BooleanField(help_text="You've muted its club since")
 
 
 class NotificationSerializer(serializers.Serializer):
@@ -91,5 +92,6 @@ def notification_data(note):
         "actor": brief(note.actor),
         "request": {"id": request.id, "status": status} if request else None,
         "club": {"id": club.id, "name": club.name, "club_image": club.club_image or None} if club else None,
-        "announcement": {"id": announcement.id, "title": announcement.title} if announcement else None,
+        "announcement": {"id": announcement.id, "title": announcement.title,
+                         "club_muted": note.club_muted} if announcement else None,
     }

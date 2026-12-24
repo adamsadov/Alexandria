@@ -20,7 +20,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Lock, Plus, Users } from "lucide-react";
+import { BellOff, Lock, Plus, Users } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
 import { BookCover } from "@/components/books/BookCover";
@@ -317,6 +317,7 @@ function ClubCard({ club, wide = false }: { club: ClubSummary; wide?: boolean })
             </span>
           )}
           <span className={styles.meta}>
+            {club.is_muted && <BellOff role="img" aria-label="Muted" className={styles.muted} />}
             <Users aria-hidden />
             {plural(club.member_count, "member")}
           </span>

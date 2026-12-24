@@ -27,17 +27,18 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
+  Bell,
+  BellOff,
   BookMarked,
   CalendarDays,
-  Check,
   DoorOpen,
   Info,
-  Link2,
   Lock,
   MessagesSquare,
   Plus,
   ScrollText,
   Settings2,
+  UserPlus,
   Users,
 } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -47,10 +48,12 @@ import { PageProgress } from "@/components/books/PageProgress";
 import { joinAuthors } from "@/lib/books";
 import { useSession } from "@/lib/session";
 import {
+  CLUB_MUTE_CHANGED,
   clubImage,
   ClubNotFoundError,
   fetchClub,
   monogram,
+  muteClub,
   plural,
   setMembership,
   SignedOutError,
@@ -58,6 +61,7 @@ import {
 } from "@/lib/clubs";
 import { dayLabel } from "@/lib/clubRoom";
 import { ReportButton } from "../room/Social";
+import { InviteDialog } from "../InviteDialog";
 import { ClubSettingsDialog } from "../ClubSettingsDialog";
 import { AnnouncementsTab } from "../tabs/Announcements";
 import { DiscussionsTab } from "../tabs/Discussions";
@@ -169,20 +173,27 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
     return isTab(asked) ? asked : "announcements";
   });
   const [direction, setDirection] = useState<"left" | "right">("right");
-  const [busy, setBusy] = useState<"join" | "leave" | null>(null);
+  const [busy, setBusy] = useState<"join" | "leave" | "mute" | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [choosingMute, setChoosingMute] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const [settings, setSettings] = useState(false);
-  const copiedTimer = useRef<number | undefined>(undefined);
 
   const picture = clubImage(club);
-  const isOwner = !!club.viewer_is_admin;
+  const isOwner = !!club.viewer_is_admin; // a club can have several owners
+  const mute = club.viewer_mute;
+  const asking = confirmLeave || choosingMute; // a question has taken the buttons' place
   const finished = club.reading_history?.length ?? 0;
   const since = monthYear(club.created_on);
   const imageFailed = params.get("image") === "failed";
 
-  useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
+  // Muted or unmuted, here or from the bell
+  useEffect(() => {
+    const onMute = () => void onRefresh();
+    window.addEventListener(CLUB_MUTE_CHANGED, onMute);
+    return () => window.removeEventListener(CLUB_MUTE_CHANGED, onMute);
+  }, [onRefresh]);
 
   // Back and Forward move between tabs too
   useEffect(() => {
@@ -261,19 +272,16 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
     }
   }
 
-  async function share() {
-    const url = `${window.location.origin}/club/${club.id}`;
+  async function changeMute(until: "week" | "forever" | null) {
+    setBusy("mute");
+    setError(null);
     try {
-      if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
-        await navigator.share({ title: club.name, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      window.clearTimeout(copiedTimer.current);
-      copiedTimer.current = window.setTimeout(() => setCopied(false), 2200);
-    } catch {
-      /* the share sheet was dismissed */
+      await muteClub(club.id, until);
+      setChoosingMute(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't change that.");
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -323,10 +331,55 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
                 )}
                 {finished > 0 && <span>{plural(finished, "book")} finished</span>}
                 {isOwner && <span className={styles.youOwn}>You own this club</span>}
+                {mute && (
+                  <span>
+                    <BellOff aria-hidden />
+                    {mute.until ? `Muted until ${dayLabel(mute.until)}` : "Muted"}
+                  </span>
+                )}
               </p>
 
               <div className={styles.actions}>
-                {club.is_user_member ? (
+                {!asking && isOwner && (
+                  <>
+                    <button type="button" className={styles.run} onClick={() => setSettings(true)} aria-haspopup="dialog">
+                      <Settings2 aria-hidden />
+                      <span>Run the club</span>
+                    </button>
+                    <button type="button" className={styles.ghost} onClick={() => setInviting(true)} aria-haspopup="dialog">
+                      <UserPlus aria-hidden />
+                      <span>Invite readers</span>
+                    </button>
+                  </>
+                )}
+                {!asking && club.is_user_member && (
+                  <button
+                    type="button"
+                    className={styles.ghost}
+                    onClick={() => (mute ? void changeMute(null) : setChoosingMute(true))}
+                    disabled={!!busy}
+                  >
+                    {mute ? <Bell aria-hidden /> : <BellOff aria-hidden />}
+                    <span>{mute ? "Unmute" : "Mute"}</span>
+                  </button>
+                )}
+                {choosingMute && (
+                  <div className={styles.muteChoice} role="group" aria-label="Mute this club">
+                    <span className={styles.confirmText}>
+                      Stop announcements from this club reaching your noticeboard? You stay a member.
+                    </span>
+                    <button type="button" className={styles.ghost} onClick={() => changeMute("week")} disabled={!!busy} autoFocus>
+                      For a week
+                    </button>
+                    <button type="button" className={styles.ghost} onClick={() => changeMute("forever")} disabled={!!busy}>
+                      Until I unmute
+                    </button>
+                    <button type="button" className={styles.never} onClick={() => setChoosingMute(false)} disabled={!!busy}>
+                      Never mind
+                    </button>
+                  </div>
+                )}
+                {choosingMute ? null : club.is_user_member ? (
                   confirmLeave ? (
                     <div className={styles.confirm} role="group" aria-label="Leave this club?">
                       <span className={styles.confirmText}>{leaveCopy}</span>
@@ -360,27 +413,7 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
                     </span>
                   </button>
                 )}
-                {!confirmLeave && isOwner && (
-                  <button type="button" className={styles.ghost} onClick={() => setSettings(true)}>
-                    <Settings2 aria-hidden />
-                    <span>Run the club</span>
-                  </button>
-                )}
-                {!confirmLeave && (
-                  <button
-                    type="button"
-                    className={styles.iconButton}
-                    onClick={share}
-                    aria-label={copied ? "Link copied" : "Copy a link to this club"}
-                    data-done={copied || undefined}
-                  >
-                    {copied ? <Check aria-hidden /> : <Link2 aria-hidden />}
-                    <span className={styles.tip} aria-hidden>
-                      {copied ? "Link copied" : "Copy link"}
-                    </span>
-                  </button>
-                )}
-                {!confirmLeave && !isOwner && <ReportButton kind="club" target={club.id} className={styles.reportClub} />}
+                {!asking && !isOwner && <ReportButton kind="club" target={club.id} className={styles.reportClub} />}
               </div>
               {(error || imageFailed) && (
                 <p className={styles.alert} role="alert">
@@ -411,6 +444,15 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
           </div>
         </div>
       </div>
+      {isOwner && (
+        <InviteDialog
+          open={inviting}
+          onClose={() => setInviting(false)}
+          clubId={club.id}
+          clubName={club.name}
+          viewerId={user?.id ?? null}
+        />
+      )}
       {isOwner && (
         <ClubSettingsDialog
           open={settings}
