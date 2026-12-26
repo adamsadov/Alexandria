@@ -49,6 +49,12 @@ urlpatterns = [
     path('clubs/<int:club_id>/schedules/<int:schedule_id>/milestones/', views.ScheduleMilestoneView.as_view(), name='schedule-milestones'),
     path('clubs/<int:club_id>/schedules/<int:schedule_id>/milestones/<int:pk>/', views.ScheduleMilestoneDetailView.as_view(), name='schedule-milestone-detail'),
 
+    # Events (bookclubs/events.py)
+    path('clubs/<int:club_id>/events/', views.ClubEventListView.as_view(), name='club-events'),
+    path('clubs/<int:club_id>/events/<int:pk>/', views.ClubEventDetailView.as_view(), name='club-event-detail'),
+    path('clubs/<int:club_id>/events/<int:pk>/calendar/', views.ClubEventCalendarView.as_view(),
+         name='club-event-calendar'),
+
     # Milestone creation
     path('clubs/<int:club_id>/schedules/<int:schedule_id>/milestones/create/', views.ScheduleMilestoneCreateView.as_view(), name='schedule-milestone-create'),
     

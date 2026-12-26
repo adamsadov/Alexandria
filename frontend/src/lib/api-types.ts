@@ -373,6 +373,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookclubs/clubs/{club_id}/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every event of the club, soonest first; past ones are in here too. */
+        get: operations["bookclubs_clubs_events_list"];
+        put?: never;
+        /** @description Every event of the club, soonest first; past ones are in here too. */
+        post: operations["bookclubs_clubs_events_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookclubs/clubs/{club_id}/events/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bookclubs_clubs_events_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["bookclubs_clubs_events_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["bookclubs_clubs_events_partial_update"];
+        trace?: never;
+    };
+    "/api/bookclubs/clubs/{club_id}/events/{id}/calendar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bookclubs_clubs_events_calendar_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bookclubs/clubs/{club_id}/history/": {
         parameters: {
             query?: never;
@@ -2023,6 +2073,39 @@ export interface components {
             numeric_id: number;
             book_details: components["schemas"]["ClubBook"];
         };
+        /** @description ``milestone`` is the stop it's about; ``links``, when sent, replace the ones it has. */
+        ClubEvent: {
+            readonly id: number;
+            title: string;
+            description?: string;
+            /** Format: date-time */
+            starts_at: string;
+            milestone?: number | null;
+            readonly stop: components["schemas"]["EventStop"] | null;
+            links?: components["schemas"]["ClubEventLink"][];
+            readonly created_by_username: string | null;
+            /** Format: date-time */
+            readonly created_on: string;
+        };
+        ClubEventLink: {
+            label?: string;
+            /** Format: uri */
+            url: string;
+        };
+        ClubEventLinkRequest: {
+            label?: string;
+            /** Format: uri */
+            url: string;
+        };
+        /** @description ``milestone`` is the stop it's about; ``links``, when sent, replace the ones it has. */
+        ClubEventRequest: {
+            title: string;
+            description?: string;
+            /** Format: date-time */
+            starts_at: string;
+            milestone?: number | null;
+            links?: components["schemas"]["ClubEventLinkRequest"][];
+        };
         ClubImageUpdated: {
             message: string;
             club_image_url: string;
@@ -2199,6 +2282,17 @@ export interface components {
          * @enum {string}
          */
         EmojiEnum: "👍" | "❤️" | "😂" | "😮" | "😢" | "🔥" | "📚" | "🤯";
+        EventStop: {
+            readonly id: number;
+            title: string;
+            /** Format: date */
+            target_date: string;
+        };
+        EventStopRequest: {
+            title: string;
+            /** Format: date */
+            target_date: string;
+        };
         FeaturedAuthor: {
             id: number;
             name: string;
@@ -2441,6 +2535,7 @@ export interface components {
             request: components["schemas"]["NotificationRequest"] | null;
             club: components["schemas"]["NotificationClub"] | null;
             announcement: components["schemas"]["NotificationAnnouncement"] | null;
+            event: components["schemas"]["NotificationEvent"] | null;
         };
         NotificationAnnouncement: {
             id: number;
@@ -2448,11 +2543,19 @@ export interface components {
             /** @description You've muted its club since */
             club_muted: boolean;
         };
-        /** @description The club a club invite or announcement is for */
+        /** @description The club a club invite, announcement or event is for */
         NotificationClub: {
             id: number;
             name: string;
             club_image: string | null;
+        };
+        NotificationEvent: {
+            id: number;
+            title: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** @description You've muted its club since */
+            club_muted: boolean;
         };
         /**
          * @description * `friend_request` - Friend request
@@ -2460,9 +2563,10 @@ export interface components {
          *     * `club_invite` - Club invite
          *     * `club_invite_accepted` - Club invite accepted
          *     * `announcement` - Club announcement
+         *     * `club_event` - Club event
          * @enum {string}
          */
-        NotificationKindEnum: "friend_request" | "friend_accepted" | "club_invite" | "club_invite_accepted" | "announcement";
+        NotificationKindEnum: "friend_request" | "friend_accepted" | "club_invite" | "club_invite_accepted" | "announcement" | "club_event";
         NotificationList: {
             unread: number;
             results: components["schemas"]["Notification"][];
@@ -2526,6 +2630,15 @@ export interface components {
             /** @description Detailed description for the club's About page, perhaps to be in markdown. */
             about_content?: string | null;
             club_image?: (string) | null;
+        };
+        /** @description ``milestone`` is the stop it's about; ``links``, when sent, replace the ones it has. */
+        PatchedClubEventRequest: {
+            title?: string;
+            description?: string;
+            /** Format: date-time */
+            starts_at?: string;
+            milestone?: number | null;
+            links?: components["schemas"]["ClubEventLinkRequest"][];
         };
         /**
          * @description Serializer for journal entries.
@@ -3543,6 +3656,148 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    bookclubs_clubs_events_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubEvent"][];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_events_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClubEventRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClubEventRequest"];
+                "multipart/form-data": components["schemas"]["ClubEventRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubEvent"];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_events_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubEvent"];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_events_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    bookclubs_clubs_events_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedClubEventRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedClubEventRequest"];
+                "multipart/form-data": components["schemas"]["PatchedClubEventRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubEvent"];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_events_calendar_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The event, as an .ics file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
+                };
             };
         };
     };

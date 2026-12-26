@@ -28,7 +28,7 @@ class NotificationRequestSerializer(serializers.Serializer):
 
 
 class NotificationClubSerializer(serializers.Serializer):
-    """The club a club invite or announcement is for"""
+    """The club a club invite, announcement or event is for"""
     id = serializers.IntegerField()
     name = serializers.CharField()
     club_image = serializers.CharField(allow_null=True)
@@ -37,6 +37,13 @@ class NotificationClubSerializer(serializers.Serializer):
 class NotificationAnnouncementSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     title = serializers.CharField()
+    club_muted = serializers.BooleanField(help_text="You've muted its club since")
+
+
+class NotificationEventSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    title = serializers.CharField()
+    starts_at = serializers.DateTimeField()
     club_muted = serializers.BooleanField(help_text="You've muted its club since")
 
 
@@ -49,6 +56,7 @@ class NotificationSerializer(serializers.Serializer):
     request = NotificationRequestSerializer(allow_null=True)
     club = NotificationClubSerializer(allow_null=True)
     announcement = NotificationAnnouncementSerializer(allow_null=True)
+    event = NotificationEventSerializer(allow_null=True)
 
 
 class NotificationListSerializer(serializers.Serializer):
@@ -79,8 +87,10 @@ def brief(user):
 def notification_data(note):
     request = note.request
     announcement = note.announcement
+    event = note.event
     club = (request.club if request and request.club_id
-            else announcement.club if announcement else None)
+            else announcement.club if announcement
+            else event.club if event else None)
     status = request.status if request else None
     if status == RequestStatus.PENDING and request.expires_on and request.expires_on <= timezone.now():
         status = RequestStatus.EXPIRED  # not swept yet
@@ -94,4 +104,6 @@ def notification_data(note):
         "club": {"id": club.id, "name": club.name, "club_image": club.club_image or None} if club else None,
         "announcement": {"id": announcement.id, "title": announcement.title,
                          "club_muted": note.club_muted} if announcement else None,
+        "event": {"id": event.id, "title": event.title, "starts_at": event.starts_at,
+                  "club_muted": note.club_muted} if event else None,
     }

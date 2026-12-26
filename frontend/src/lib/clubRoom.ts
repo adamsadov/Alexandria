@@ -25,6 +25,7 @@ export type Member = S["ClubMember"];
 export type HistoryEntry = S["BookClubHistory"];
 export type Schedule = S["ReadingSchedule"];
 export type Milestone = S["ScheduleMilestone"];
+export type ClubEvent = S["ClubEvent"];
 export type CommentPage = S["CommentPage"];
 
 /** The emoji a comment can wear (the server accepts only these) */
@@ -241,6 +242,39 @@ export function deleteMilestone(clubId: number, scheduleId: number, id: number) 
   );
 }
 
+/* ------------------------------------------------------------------ events */
+
+/** `milestone`: the stop it's about. `links`, when sent, replace the ones it has. */
+export type EventDraft = {
+  title: string;
+  description: string;
+  starts_at: string;
+  milestone: number | null;
+  links: { label: string; url: string }[];
+};
+
+/** All of the club's events, past ones too, soonest first */
+export async function fetchEvents(clubId: number, signal?: AbortSignal) {
+  return list(await getJson<ClubEvent[]>(`${B}/clubs/${clubId}/events/`, "Couldn't load the events.", signal));
+}
+
+export function createEvent(clubId: number, draft: EventDraft) {
+  return send<ClubEvent>(`${B}/clubs/${clubId}/events/`, "POST", draft, "Couldn't add the event.");
+}
+
+export function updateEvent(clubId: number, id: number, draft: Partial<EventDraft>) {
+  return send<ClubEvent>(`${B}/clubs/${clubId}/events/${id}/`, "PATCH", draft, "Couldn't change the event.");
+}
+
+export function deleteEvent(clubId: number, id: number) {
+  return send<unknown>(`${B}/clubs/${clubId}/events/${id}/`, "DELETE", undefined, "Couldn't remove the event.");
+}
+
+/** The event as an .ics file, for any calendar app */
+export function eventCalendarUrl(clubId: number, id: number) {
+  return `${B}/clubs/${clubId}/events/${id}/calendar/`;
+}
+
 /* ------------------------------------------------------------------ the club itself */
 
 export function updateClub(
@@ -287,6 +321,11 @@ export function ago(date: string) {
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   if (s < 86400 * 7) return `${Math.floor(s / 86400)}d ago`;
   return dayLabel(date);
+}
+
+/** "19:30", in your own time zone */
+export function timeLabel(moment: string) {
+  return new Date(moment).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
 /** yyyy-mm-dd in local time */

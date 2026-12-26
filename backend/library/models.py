@@ -1371,20 +1371,57 @@ class UserRequest(models.Model):
         return f"{self.get_kind_display()} {self.sender} → {self.recipient} ({self.status})"
 
 
+class ClubEvent(models.Model):
+    """
+    Something a club does together at a set time (#61): a discussion night, an
+    author call. It's the club's rather than the schedule's, so it stays when
+    the book changes; ``milestone`` is the stop it's about, if any.
+    """
+    club = models.ForeignKey("BookClub", on_delete=models.CASCADE, related_name="events")
+    title = models.CharField(max_length=120)
+    description = models.TextField(blank=True, default="")
+    starts_at = models.DateTimeField()
+    milestone = models.ForeignKey(ScheduleMilestone, null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="events")
+    created_by = models.ForeignKey("User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_on = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["starts_at", "id"]
+        indexes = [models.Index(fields=["club", "starts_at"])]
+
+    def __str__(self):
+        return f"{self.title} ({self.club})"
+
+
+class ClubEventLink(models.Model):
+    """A document or page to have at hand for an event: a PDF, a Google Doc, a video call"""
+    event = models.ForeignKey(ClubEvent, on_delete=models.CASCADE, related_name="links")
+    label = models.CharField(max_length=80, blank=True, default="")
+    url = models.URLField(max_length=1000)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.label or self.url
+
+
 class NotificationKind(models.TextChoices):
     FRIEND_REQUEST = "friend_request", "Friend request"
     FRIEND_ACCEPTED = "friend_accepted", "Friend request accepted"
     CLUB_INVITE = "club_invite", "Club invite"
     CLUB_INVITE_ACCEPTED = "club_invite_accepted", "Club invite accepted"
     ANNOUNCEMENT = "announcement", "Club announcement"
+    CLUB_EVENT = "club_event", "Club event"
 
 
 class Notification(models.Model):
     """
     Something a reader should hear about (#75): a friend request or club
-    invite for them, one of theirs accepted, or a new announcement in one of
-    their clubs. ``actor`` is who did it; ``request`` or ``announcement`` is
-    what it's about (deleting the announcement takes its notifications too).
+    invite for them, one of theirs accepted, or a new announcement or event in
+    one of their clubs. ``actor`` is who did it; ``request``, ``announcement``
+    or ``event`` is what it's about (deleting that takes its notifications too).
     """
     recipient = models.ForeignKey("User", on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=24, choices=NotificationKind.choices)
@@ -1393,6 +1430,8 @@ class Notification(models.Model):
                                 related_name="notifications")
     announcement = models.ForeignKey(Announcement, null=True, blank=True, on_delete=models.CASCADE,
                                      related_name="notifications")
+    event = models.ForeignKey(ClubEvent, null=True, blank=True, on_delete=models.CASCADE,
+                              related_name="notifications")
     created_on = models.DateTimeField(auto_now_add=True)
     read_on = models.DateTimeField(null=True, blank=True)
 

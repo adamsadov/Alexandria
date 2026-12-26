@@ -2,10 +2,22 @@
 
 .schedule {
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* the calendar's tabs: solid, with their own ink, so they stand out in either theme */
+  --stop: #dbb765;
+  --stop-ink: #1c2a22;
+  --event: #2c5a43;
+  --event-ink: #f7f0e0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
   gap: clamp(18px, 2.4vw, 28px);
   align-items: start;
+}
+
+:global([data-theme="dark"]) .schedule {
+  --stop: #ecc873;
+  --stop-ink: #16251b;
+  --event: #8fcfaa;
+  --event-ink: #10231a;
 }
 
 .error {
@@ -234,62 +246,64 @@
   transform: scale(1);
 }
 
-.stop {
+/* A stop or an event on its day: a solid tab, so it's the first thing you see */
+.tab {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0 6px;
-  align-items: center;
+  gap: 1px;
   width: 100%;
-  padding: 5px 7px;
+  min-width: 0;
+  padding: 6px 8px;
   border: 0;
-  border-left: 3px solid var(--ax-brass);
-  border-radius: 4px 8px 8px 4px;
-  background: color-mix(in srgb, var(--ax-gold) 34%, var(--ax-paper-raised));
-  color: var(--ax-ink);
+  border-radius: 7px;
+  background: var(--stop);
+  color: var(--stop-ink);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   text-align: left;
   cursor: pointer;
   animation: drop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 160ms both;
   transition: transform 200ms var(--ease), box-shadow 200ms ease;
 }
 
-.stop:hover {
+.tab[data-kind="event"] {
+  background: var(--event);
+  color: var(--event-ink);
+}
+
+.tab:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 14px -8px rgba(16, 28, 21, 0.5);
+  box-shadow: 0 8px 16px -8px rgba(16, 28, 21, 0.6);
 }
 
-.stop:focus-visible {
+.tab:focus-visible {
   outline: 2px solid var(--ax-accent);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
-.stop[data-done] {
-  opacity: 0.7;
+/* Over: its colour drains, its words stay readable */
+.tab[data-done] {
+  background: color-mix(in srgb, var(--stop) 30%, var(--ax-paper-raised));
+  color: var(--ax-ink);
 }
 
-.calendar .stop svg {
-  width: 12px;
-  height: 12px;
-  color: var(--ax-star);
+.tab[data-done][data-kind="event"] {
+  background: color-mix(in srgb, var(--event) 24%, var(--ax-paper-raised));
 }
 
-.stopTitle {
+.tabTitle {
   display: -webkit-box;
   overflow: hidden;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.2;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
-.stopPages {
-  grid-column: 2;
-  color: var(--ax-muted);
-  font-size: 0.72rem;
+.tabSmall {
+  font-size: 0.74rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -310,14 +324,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: 6px 18px;
   margin: 14px 0 0;
   color: var(--ax-muted);
   font-size: 0.84rem;
 }
 
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .legendBand,
-.legendStop {
+.legendTab {
   display: inline-block;
   width: 22px;
   height: 10px;
@@ -325,12 +345,15 @@
   background: color-mix(in srgb, var(--ax-accent) 18%, transparent);
 }
 
-.legendStop {
-  width: 12px;
-  margin-left: 8px;
-  border-radius: 2px 4px 4px 2px;
-  border-left: 3px solid var(--ax-brass);
-  background: color-mix(in srgb, var(--ax-gold) 40%, var(--ax-paper-raised));
+.legendTab {
+  width: 16px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--stop);
+}
+
+.legendTab[data-kind="event"] {
+  background: var(--event);
 }
 
 .legendHint {
@@ -440,16 +463,21 @@
   color: var(--ax-muted);
 }
 
-.stopsHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 12px;
+.timeline {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
   border-top: 1px solid var(--ax-line);
 }
 
-.stopsHead h4 {
+.addTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin: -4px -10px 0;
+}
+
+.plan .timelineTitle {
   margin: 0;
   color: var(--ax-ink);
   font-size: 0.8rem;
@@ -500,12 +528,30 @@
   border-radius: 50%;
 }
 
+/* An event: a green square with a clock, against the stops' circles */
+.stops [data-kind="event"] .stopMark {
+  border: 0;
+  border-radius: 6px;
+  background: var(--event);
+  box-shadow: none;
+}
+
+.plan [data-kind="event"] .stopMark svg {
+  width: 13px;
+  height: 13px;
+  color: var(--event-ink);
+}
+
+.stops [data-kind="event"][data-state="done"] .stopMark {
+  opacity: 0.6;
+}
+
 [data-state="done"] .stopMark {
   border-color: var(--ax-accent);
   background: var(--ax-accent);
 }
 
-.plan [data-state="done"] .stopMark svg {
+.plan [data-kind="stop"][data-state="done"] .stopMark svg {
   width: 12px;
   height: 12px;
   color: var(--ax-accent-ink);
@@ -545,6 +591,75 @@
   color: var(--ax-accent);
   font-size: 0.72rem;
   font-weight: 500;
+}
+
+/* Events that are over, folded away */
+.past {
+  display: grid;
+}
+
+.pastToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ax-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pastToggle:hover {
+  color: var(--ax-ink);
+}
+
+.pastToggle:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.pastCount {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ax-accent-tint);
+  color: var(--ax-accent);
+  font-size: 0.76rem;
+  text-align: center;
+}
+
+.plan .pastToggle svg {
+  width: 15px;
+  height: 15px;
+  color: currentColor;
+  transition: transform 320ms var(--ease);
+}
+
+.pastToggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.pastDrawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin: 0 -8px;
+  transition: grid-template-rows 420ms var(--ease);
+}
+
+.pastDrawer[data-open] {
+  grid-template-rows: 1fr;
+}
+
+.pastDrawer .stops {
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
 }
 
 .planTools {
@@ -770,6 +885,56 @@
   opacity: 0.6;
 }
 
+/* A new one: is it a stop or an event? The lit half slides between them */
+.kinds {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 24px 18px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--ax-surface);
+}
+
+.kinds::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 9px;
+  background: var(--ax-accent);
+  transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kinds[data-kind="event"]::before {
+  transform: translateX(100%);
+}
+
+.kinds button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ax-ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 240ms ease;
+}
+
+.kinds button[aria-pressed="true"] {
+  color: var(--ax-accent-ink);
+}
+
+.kinds button:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
 .dialogRow {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -852,13 +1017,18 @@
     padding: 4px 3px;
   }
 
-  .stop {
-    padding: 3px;
-    grid-template-columns: auto;
+  .tab {
+    padding: 4px 3px;
+    border-radius: 4px;
   }
 
-  .stopTitle,
-  .stopPages,
+  .tabTitle {
+    display: block;
+    font-size: 0.62rem;
+    white-space: nowrap;
+  }
+
+  .tabSmall,
   .edgeTag {
     display: none;
   }
@@ -874,7 +1044,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .grid,
-  .stop,
+  .tab,
   .plan,
   .timeTrack span {
     animation: none;

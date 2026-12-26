@@ -233,6 +233,12 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
     return () => window.removeEventListener(CLUB_MUTE_CHANGED, onMute);
   }, [onRefresh]);
 
+  // A link to another tab of this same club (from the bell) moves there too
+  const linkedTab = params.get("tab");
+  useEffect(() => {
+    if (isTab(linkedTab)) setTab(linkedTab);
+  }, [linkedTab]);
+
   // Back and Forward move between tabs too
   useEffect(() => {
     const onPop = () => {
@@ -404,7 +410,7 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
                 {choosingMute && (
                   <div className={styles.muteChoice} role="group" aria-label="Mute this club">
                     <span className={styles.confirmText}>
-                      Stop announcements from this club reaching your noticeboard? You stay a member.
+                      Stop this club&apos;s announcements and events reaching your noticeboard? You stay a member.
                     </span>
                     <button type="button" className={styles.ghost} onClick={() => changeMute("week")} disabled={!!busy} ref={focusStill}>
                       For a week

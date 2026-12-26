@@ -1,0 +1,380 @@
+/* Club events in the schedule's dialog: reading one, and the form for one. */
+
+.even {
+  justify-content: center;
+  min-width: 96px;
+  padding: 0 22px;
+}
+
+/* ---------------------------------------------------------------- reading one */
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  color: var(--ax-muted);
+}
+
+.when strong {
+  color: var(--ax-ink);
+  font-size: 1.1rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.about,
+.note {
+  margin: 0;
+  color: var(--ax-ink);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.about {
+  color: var(--ax-muted);
+}
+
+.about em {
+  color: var(--ax-ink);
+}
+
+.note {
+  white-space: pre-line;
+}
+
+.links,
+.linkRows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid var(--ax-line);
+  border-radius: 12px;
+  background: var(--ax-paper);
+  color: var(--ax-ink);
+  text-decoration: none;
+  transition: border-color 200ms ease, transform 240ms var(--ease);
+}
+
+.link:hover {
+  border-color: var(--ax-accent);
+  transform: translateY(-1px);
+}
+
+.link:focus-visible,
+.calendarButton:focus-visible,
+.tool:focus-visible,
+.addLink:focus-visible,
+.dropLink:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.linkIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--ax-accent-tint);
+  color: var(--ax-accent);
+}
+
+.linkIcon b {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.linkIcon svg {
+  width: 18px;
+  height: 18px;
+  color: currentColor;
+}
+
+.linkText {
+  display: grid;
+  min-width: 0;
+}
+
+.linkLabel,
+.linkWhere {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.linkLabel {
+  font-weight: 500;
+}
+
+.linkWhere {
+  color: var(--ax-muted);
+  font-size: 0.84rem;
+}
+
+.link .away {
+  width: 17px;
+  height: 17px;
+  color: var(--ax-muted);
+  transition: transform 260ms var(--ease), color 200ms ease;
+}
+
+.link:hover .away {
+  color: var(--ax-accent);
+  transform: translate(2px, -2px);
+}
+
+.viewActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.calendarButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 18px 0 15px;
+  border-radius: 11px;
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 200ms ease, transform 160ms var(--ease);
+}
+
+.calendarButton:hover {
+  background: var(--ax-accent-hover);
+}
+
+.calendarButton:active {
+  transform: scale(0.98);
+}
+
+.calendarButton svg {
+  width: 18px;
+  height: 18px;
+  color: currentColor;
+  transition: transform 300ms var(--ease);
+}
+
+.calendarButton:hover svg {
+  transform: translateY(2px);
+}
+
+.ownerTools {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.tool,
+.addLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ax-accent);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 200ms ease;
+}
+
+.tool:hover,
+.addLink:hover {
+  background: var(--ax-accent-tint);
+}
+
+.tool svg,
+.addLink svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+.tool[data-danger] {
+  color: var(--ax-heart);
+}
+
+.tool[data-danger]:hover {
+  background: color-mix(in srgb, var(--ax-heart) 12%, transparent);
+}
+
+:global([data-theme="dark"]) .tool[data-danger] {
+  color: #e59a88;
+}
+
+/* ---------------------------------------------------------------- the form */
+
+.whenRow {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
+}
+
+.whenRow > * {
+  min-width: 0;
+}
+
+.whenRow input {
+  min-width: 0;
+  color-scheme: light;
+}
+
+:global([data-theme="dark"]) .whenRow input {
+  color-scheme: dark;
+}
+
+.stopPick,
+.stopPick > button {
+  width: 100%;
+}
+
+/* .field-shaped, like the inputs around it */
+div.stopPick > button {
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--ax-line);
+  border-radius: 9px 9px 3px 3px;
+  background: color-mix(in srgb, var(--ax-surface) 55%, transparent);
+  font-size: 1rem;
+}
+
+.addLink {
+  justify-self: start;
+  margin-left: -8px;
+}
+
+.linkRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 6px 8px 10px;
+  border: 1px solid var(--ax-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ax-surface) 40%, transparent);
+  animation: row-in 360ms var(--ease) both;
+  transition: border-color 200ms ease;
+}
+
+.linkRow:focus-within {
+  border-color: var(--ax-accent);
+}
+
+.linkRow[data-bad] {
+  border-color: var(--ax-heart);
+}
+
+.linkFields {
+  display: grid;
+  min-width: 0;
+}
+
+/* .linkFields in front: globals.css styles every input */
+.linkRow .linkFields input {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 0.96rem;
+  outline: none;
+  text-overflow: ellipsis;
+}
+
+.linkRow .linkFields .labelInput {
+  border-top: 1px solid var(--ax-line);
+  border-radius: 0;
+  font-size: 0.9rem;
+}
+
+.linkFields input::placeholder {
+  color: var(--ax-muted);
+}
+
+.dropLink {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ax-muted);
+  cursor: pointer;
+}
+
+.dropLink:hover {
+  background: var(--ax-surface);
+}
+
+.dropLink svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (max-width: 480px) {
+  .whenRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .viewActions,
+  .calendarButton {
+    justify-content: center;
+  }
+
+  .calendarButton,
+  .ownerTools {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .linkRow {
+    animation: none;
+  }
+
+  .link,
+  .link .away,
+  .calendarButton svg {
+    transition: none;
+  }
+}

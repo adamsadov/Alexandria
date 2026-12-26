@@ -12,6 +12,7 @@ from .members import (
     ClubMemberView, JoinClubView, LeaveClubView, ManageMemberView, MemberProgressView, MuteClubView,
     UpdateMemberProgressView,
 )
+from .events import ClubEventCalendarView, ClubEventDetailView, ClubEventListView
 from .posts import (
     ClubPostCreateView, ClubPostView, CommentLikeView, CommentReactView, CommentRepliesView, PostCommentCreateView,
     PostCommentsListView, PostDetailView, PostLikeView,
