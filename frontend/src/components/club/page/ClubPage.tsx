@@ -233,6 +233,12 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
     return () => window.removeEventListener(CLUB_MUTE_CHANGED, onMute);
   }, [onRefresh]);
 
+  // A link to another tab of this same club (from the bell) moves there too
+  const linkedTab = params.get("tab");
+  useEffect(() => {
+    if (isTab(linkedTab)) setTab(linkedTab);
+  }, [linkedTab]);
+
   // Back and Forward move between tabs too
   useEffect(() => {
     const onPop = () => {
@@ -404,7 +410,7 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
                 {choosingMute && (
                   <div className={styles.muteChoice} role="group" aria-label="Mute this club">
                     <span className={styles.confirmText}>
-                      Stop announcements from this club reaching your noticeboard? You stay a member.
+                      Stop this club&apos;s announcements and events reaching your noticeboard? You stay a member.
                     </span>
                     <button type="button" className={styles.ghost} onClick={() => changeMute("week")} disabled={!!busy} ref={focusStill}>
                       For a week
@@ -573,8 +579,8 @@ function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
 }
 
 /**
- * The club's book on a lectern card: the schedule's dates, the next stop, and
- * your page, which you can change right here.
+ * The club's book on a lectern card: the schedule's dates, and your
+ * page, which you can change right here.
  */
 function NowReading({
   club,
@@ -587,10 +593,7 @@ function NowReading({
 }) {
   const book = club.book_details;
   const schedule = club.reading_schedules;
-  const milestones = schedule?.milestones ?? [];
-  const today = new Date().toISOString().slice(0, 10);
-  const next = milestones.find((m) => m.target_date && m.target_date >= today);
-  const total = book?.page_count || milestones.at(-1)?.page_end || null;
+  const total = book?.page_count || null;
   if (!book) {
     return (
       <section className={styles.lectern} data-empty aria-label="Now reading">
@@ -627,13 +630,7 @@ function NowReading({
               Reading {range}
             </button>
           )}
-          {next && (
-            <span>
-              Next stop: {next.title}
-              {next.target_date && ` by ${dayLabel(next.target_date)}`}
-            </span>
-          )}
-          {!range && !next && <span>No schedule yet: read at your own pace.</span>}
+          {!range && <span>No schedule yet: read at your own pace.</span>}
         </p>
       </div>
 

@@ -3,11 +3,11 @@
  * data-action on the button (not the svg):
  *
  *   data-action="add"     a plus turns a quarter on hover   (Start a club, Post an announcement ...);
- *                         a calendar-plus hops instead      (Add a stop)
- *   data-action="edit"    the pen scribbles                 (Edit, Change dates, Start a discussion ...)
- *   data-action="delete"  the bin shakes                    (Take down, Remove schedule, Delete ...)
+ *                         a calendar-plus hops instead      (Add an event)
+ *   data-action="edit"    the pen scribbles                 (Edit, Update reading window, Start a discussion ...)
+ *   data-action="delete"  the bin shakes                    (Take down, Delete ...)
  *
- * Colour stays with the component (a delete button may go red on hover).
+ * Colour stays with the component; anything destructive is red (danger.css).
  */
 [data-action] svg {
   transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -18,7 +18,7 @@
   transform: rotate(90deg);
 }
 
-/* An add icon that isn't a bare plus (the calendar of "Add a stop") hops instead of turning */
+/* An add icon that isn't a bare plus (the calendar of "Add an event") hops instead of turning */
 [data-action="add"]:hover:not(:disabled) svg.lucide-calendar-plus,
 [data-action="add"]:focus-visible svg.lucide-calendar-plus {
   transform: none;

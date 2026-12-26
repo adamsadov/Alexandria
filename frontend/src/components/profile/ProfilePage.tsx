@@ -348,7 +348,7 @@ export function ProfilePage({ initial }: { initial: Profile }) {
             </h2>
             <p className={styles.accountText}>Closing your account deletes your shelves, journals and reviews for good.</p>
           </div>
-          <button data-action="delete" type="button" className={styles.leave} onClick={() => setClosing(true)}>
+          <button data-action="delete" data-danger="solid" type="button" className={styles.leave} onClick={() => setClosing(true)}>
             <Trash2 aria-hidden />
             <span>Close account</span>
           </button>

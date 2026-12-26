@@ -457,18 +457,11 @@
   background: var(--ax-surface);
 }
 
-/* Quiet until you mean it */
+/* On the left, away from Save. Its red is data-danger's (styles/danger.css) */
 .remove {
   margin-right: auto;
-  padding: 0 12px 0 10px;
+  padding: 0 16px 0 14px;
   border: 1px solid transparent;
-  background: transparent;
-  color: var(--ax-heart);
-}
-
-.remove:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--ax-heart) 30%, transparent);
-  background: color-mix(in srgb, var(--ax-heart) 7%, transparent);
 }
 
 .danger {
@@ -487,10 +480,6 @@
   width: 16px;
   height: 16px;
   color: currentColor;
-}
-
-:global([data-theme="dark"]) .remove {
-  color: #e59a88;
 }
 
 .primary:disabled,

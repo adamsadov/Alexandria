@@ -12,14 +12,12 @@ from .members import (
     ClubMemberView, JoinClubView, LeaveClubView, ManageMemberView, MemberProgressView, MuteClubView,
     UpdateMemberProgressView,
 )
+from .events import ClubEventCalendarView, ClubEventDetailView, ClubEventListView
 from .posts import (
     ClubPostCreateView, ClubPostView, CommentLikeView, CommentReactView, CommentRepliesView, PostCommentCreateView,
     PostCommentsListView, PostDetailView, PostLikeView,
 )
-from .schedule import (
-    ReadingScheduleCreateView, ReadingScheduleDetailView, ReadingScheduleListView, ScheduleMilestoneCreateView,
-    ScheduleMilestoneDetailView, ScheduleMilestoneView,
-)
+from .schedule import ReadingScheduleCreateView, ReadingScheduleDetailView, ReadingScheduleListView
 from .reports import ReportCreateView
 from .invites import (
     AnswerInviteView, ClubInviteDetailView, ClubInvitesView, InviteCandidatesView, MyInvitesView,

@@ -482,7 +482,7 @@ function ReadPage({
           (confirming ? (
             <div className={styles.confirm} role="alert">
               <span>Tear out this page? It can&apos;t be undone.</span>
-              <button type="button" className={styles.tearButton} onClick={tear} disabled={busy}>
+              <button type="button" data-danger="solid" className={styles.tearButton} onClick={tear} disabled={busy}>
                 {busy ? "Tearing it out" : "Tear it out"}
               </button>
               <button type="button" className={styles.ghost} onClick={() => setConfirming(false)} disabled={busy}>
@@ -496,7 +496,7 @@ function ReadPage({
                 <Pencil aria-hidden />
                 Edit
               </button>
-              <button type="button" data-action="delete" className={`${styles.ghost} ${styles.danger}`} onClick={() => setConfirming(true)}>
+              <button type="button" data-action="delete" data-danger="soft" className={styles.ghost} onClick={() => setConfirming(true)}>
                 <Trash2 aria-hidden />
                 Tear out
               </button>
@@ -761,7 +761,7 @@ function JournalTools({
       {confirming ? (
         <div className={styles.confirm} role="alert">
           <span>Throw away the whole journal and every entry in it? This can&apos;t be undone.</span>
-          <button type="button" className={styles.tearButton} onClick={throwAway} disabled={busy}>
+          <button type="button" data-danger="solid" className={styles.tearButton} onClick={throwAway} disabled={busy}>
             {busy ? "Throwing it away" : "Throw it away"}
           </button>
           <button type="button" className={styles.ghost} onClick={() => setConfirming(false)} disabled={busy}>
@@ -769,7 +769,7 @@ function JournalTools({
           </button>
         </div>
       ) : (
-        <button type="button" data-action="delete" className={`${styles.ghost} ${styles.danger}`} onClick={() => setConfirming(true)}>
+        <button type="button" data-action="delete" data-danger="solid" className={styles.ghost} onClick={() => setConfirming(true)}>
           <Trash2 aria-hidden />
           Throw away this journal
         </button>

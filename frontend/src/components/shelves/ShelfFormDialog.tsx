@@ -201,7 +201,7 @@ export function ShelfFormDialog({
                 <button type="button" className={styles.secondary} onClick={() => setConfirming(false)} disabled={busy} autoFocus>
                   Keep it
                 </button>
-                <button data-action="delete" type="button" className={styles.danger} onClick={onDelete} disabled={busy}>
+                <button data-action="delete" data-danger="solid" type="button" className={styles.danger} onClick={onDelete} disabled={busy}>
                   <Trash2 aria-hidden />
                   <span>{phase === "deleting" ? "Taking it down" : "Take it down"}</span>
                 </button>
@@ -210,7 +210,7 @@ export function ShelfFormDialog({
           ) : (
             <div className={styles.actions}>
               {editing && (
-                <button data-action="delete" type="button" className={styles.remove} onClick={() => setConfirming(true)} disabled={busy}>
+                <button data-action="delete" data-danger="solid" type="button" className={styles.remove} onClick={() => setConfirming(true)} disabled={busy}>
                   <Trash2 aria-hidden />
                   <span>Take down</span>
                 </button>

@@ -7,7 +7,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from bookclubs.views.announcements import notify_members
+from bookclubs.notify import notify_club
 
 from library.models import Announcement, BookClub, ClubMember, Notification, User
 
@@ -129,7 +129,7 @@ class AnnouncementExpiryTests(TestCase):
         expires_on = timezone.now() + expires_in if expires_in is not None else None
         a = Announcement.objects.create(club=self.club, created_by=self.owner, title=title, content="…",
                                         expires_on=expires_on, is_pinned=pinned)
-        notify_members(a)
+        notify_club(a.club_id, a.created_by_id, "announcement", announcement=a)
         return a
 
     def board(self, user=None, past=False):

@@ -1832,20 +1832,9 @@
 }
 
 /* Quiet until you reach for it */
+/* red from data-danger (styles/danger.css) */
 .leave {
-  border: 1px solid color-mix(in srgb, var(--ax-heart) 35%, transparent);
-  background: transparent;
-  color: var(--ax-heart);
-}
-
-.leave:hover {
-  border-color: var(--ax-heart);
-  background: var(--ax-heart);
-  color: #fbf3ec;
-}
-
-:global([data-theme="dark"]) .leave:not(:hover) {
-  color: #e59a88;
+  border: 1px solid transparent;
 }
 
 /* ------------------------------------------------------------ skeleton */

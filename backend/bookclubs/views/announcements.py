@@ -14,10 +14,10 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 
-from library.models import Announcement, BookClub, ClubMember, Notification, NotificationKind
+from library.models import Announcement, BookClub, NotificationKind
 from library.schema import MessageSerializer
 
-from ..mute import hears_club
+from ..notify import notify_club
 from ..permissions import IsClubAdmin, get_visible_club, require_admin
 from ..queries import announcements_queryset
 from ..serializers import AnnouncementSerializer
@@ -47,19 +47,7 @@ class AnnouncementCreateView(generics.CreateAPIView):
         club = get_object_or_404(BookClub, id=self.kwargs["club_id"])
         with transaction.atomic():
             announcement = serializer.save(club=club, created_by=self.request.user)
-            notify_members(announcement)
-
-
-def notify_members(announcement):
-    """Tell every active member but the one who posted it and those who muted the club; one insert."""
-    readers = (ClubMember.objects.filter(hears_club(), club_id=announcement.club_id, user__is_active=True)
-               .exclude(user_id=announcement.created_by_id)
-               .values_list("user_id", flat=True))
-    Notification.objects.bulk_create(
-        Notification(recipient_id=reader, actor_id=announcement.created_by_id,
-                     announcement=announcement, kind=NotificationKind.ANNOUNCEMENT)
-        for reader in readers
-    )
+            notify_club(club.id, self.request.user.id, NotificationKind.ANNOUNCEMENT, announcement=announcement)
 
 
 class AdminAnnouncementMixin:

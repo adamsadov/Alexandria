@@ -305,7 +305,7 @@ function MemberRow({
           {confirming ? (
             <span className={styles.confirm}>
               Remove {member.username}?
-              <button type="button" className={styles.danger} onClick={() => run(async () => (await removeMember(clubId, member.id), null))} disabled={busy}>
+              <button data-danger="solid" type="button" className={styles.danger} onClick={() => run(async () => (await removeMember(clubId, member.id), null))} disabled={busy}>
                 Remove
               </button>
               <button type="button" className={styles.plain} onClick={() => setConfirming(false)}>

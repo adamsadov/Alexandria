@@ -338,15 +338,6 @@
   color: currentColor;
 }
 
-.ghost.danger:hover:not(:disabled) {
-  background: color-mix(in srgb, #a8402f 12%, transparent);
-  color: #a8402f;
-}
-
-[data-theme="dark"] .ghost.danger:hover:not(:disabled) {
-  color: #e48a78;
-}
-
 /* On the paper, the buttons use the paper's own inks */
 .sheet .ghost {
   color: var(--cloth);
@@ -356,8 +347,13 @@
   background: rgba(44, 90, 67, 0.1);
 }
 
-.sheet .ghost.danger:hover:not(:disabled) {
-  color: #a8402f;
+/* The page stays light in the dark theme, so its reds do too (styles/danger.css) */
+.sheet {
+  --ax-danger: #a8352a;
+  --ax-danger-hover: #8d2a21;
+  --ax-danger-ink: #fff4ec;
+  --ax-danger-text: #a1301f;
+  --ax-danger-edge: transparent;
 }
 
 .ghost:focus-visible,

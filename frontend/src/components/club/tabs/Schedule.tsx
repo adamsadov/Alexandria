@@ -1,64 +1,61 @@
 "use client";
 
 /**
- * The reading schedule as a big calendar.
+ * The club's calendar: its events (#61) and the window it's reading in.
  *
- *   December 2026                         [‹] [Today] [›]
+ *   ┌ 14 JAN  Next up in 3 days · Discussion night … ───────────┐  NextUp
+ *   └───────────────────────────────────────────────────────────┘
+ *   January 2027                          [‹] [Today] [›]
  *   Mon  Tue  Wed  Thu  Fri  Sat  Sun     ┌ The plan ───────────────┐
  *   ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     │ [cover] Dune            │
- *    1    2    3    4    5    6    7      │ 1 Dec – 31 Jan · 62 days│
- *   ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     │ ~7 pages a day          │
- *    8    9   (10)  11   12   13   14     │ Stops                   │
- *             ◆ Part one, pp. 1–80        │ ✓ Part one   10 Dec     │
- *                                         │ → Part two   24 Dec     │
+ *    11   12   13   14   15   16   17     │ 1 Jan – 28 Feb · 59 days│
+ *             [Discussion night 7:30 PM]  │ (Update reading window) │
+ *                                         │ After that              │
+ *                                         │ 28 Author call          │
+ *                                         │ Past events ▾           │
  *                                         └─────────────────────────┘
  *
- * The shaded band is the reading window; ◆ marks a milestone (a "stop").
- * Owners click any day to add a stop there, click a stop to change it, and
- * set or move the window from the plan card.
+ * The shaded band is the reading window. Events are the club's own, need no
+ * schedule, and each wears a colour its owners picked. Owners press any day
+ * from today on to add one. ?event=<id> opens that event (the bell uses it).
  */
-import { FormEvent, useEffect, useId, useMemo, useState } from "react";
-import { CalendarPlus, Check, ChevronLeft, ChevronRight, Flag, Pencil, Plus, Trash2, X } from "lucide-react";
+import { FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { BookCover } from "@/components/books/BookCover";
-import { useModalDialog } from "@/components/ui/useModalDialog";
+import { DatePicker } from "@/components/ui/DatePicker";
+import { useSmoothHeight } from "@/hooks/useSmoothHeight";
 import { joinAuthors } from "@/lib/books";
 import type { ClubDetail } from "@/lib/clubs";
 import {
-  createMilestone,
   createSchedule,
-  dayLabel,
-  deleteMilestone,
   deleteSchedule,
+  fetchEvents,
   fetchSchedules,
-  isoDay,
-  updateMilestone,
   updateSchedule,
-  type Milestone,
-  type MilestoneDraft,
+  type ClubEvent,
   type Schedule,
 } from "@/lib/clubRoom";
-import form from "@/components/shelves/ShelfFormDialog.module.css";
+import { dayLabel, daysBetween, isoDay, monthGrid, parseDay, timeLabel } from "@/lib/dates";
+import { EventDialog, type Editing } from "./EventDialog";
+import { isOver } from "./howSoon";
+import { NextUp } from "./NextUp";
 import { ScheduleSkeleton } from "./TabSkeletons";
 import styles from "./Schedule.module.css";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-function parseDay(d: string) {
-  return new Date(`${d}T00:00:00`);
-}
+const eventDay = (e: ClubEvent) => isoDay(new Date(e.starts_at));
 
-function daysBetween(a: string, b: string) {
-  return Math.round((parseDay(b).getTime() - parseDay(a).getTime()) / 86400000);
+/** The time now, kept fresh so "in 5 minutes" and "Happening now" stay true */
+function useNow(every = 30_000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), every);
+    return () => window.clearInterval(timer);
+  }, [every]);
+  return now;
 }
-
-/** The 42 days (6 weeks, Monday first) the month grid shows */
-function monthGrid(year: number, month: number) {
-  const first = new Date(year, month, 1);
-  const offset = (first.getDay() + 6) % 7;
-  return Array.from({ length: 42 }, (_, i) => new Date(year, month, 1 - offset + i));
-}
-
-type Editing = { milestone: Milestone | null; date: string } | null;
 
 export function ScheduleTab({
   club,
@@ -70,19 +67,24 @@ export function ScheduleTab({
   onChanged: () => void;
 }) {
   const [schedules, setSchedules] = useState<Schedule[] | null>(null);
+  const [events, setEvents] = useState<ClubEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const today = isoDay(new Date());
+  const now = useNow();
+  const today = isoDay(new Date(now));
   const [cursor, setCursor] = useState(() => {
     const d = new Date();
     return { y: d.getFullYear(), m: d.getMonth() };
   });
-  const [editing, setEditing] = useState<Editing>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
   const [direction, setDirection] = useState<"next" | "prev" | null>(null);
 
+  const loadedOn = useRef(today);
   useEffect(() => {
+    const today = loadedOn.current;
     const controller = new AbortController();
-    fetchSchedules(club.id, controller.signal)
-      .then((list) => {
+    Promise.all([fetchSchedules(club.id, controller.signal), fetchEvents(club.id, controller.signal)])
+      .then(([list, clubEvents]) => {
+        setEvents(clubEvents);
         setSchedules(list);
         const active = list.find((s) => s.is_active);
         // Open on the window's first month unless today is inside it
@@ -93,19 +95,40 @@ export function ScheduleTab({
       })
       .catch((err) => !controller.signal.aborted && setError(err.message));
     return () => controller.abort();
-  }, [club.id, today]);
+  }, [club.id]);
 
   // Only the live schedule: ones for books the club set down stay as records
   const schedule = schedules?.find((s) => s.is_active) ?? null;
-  const milestones = useMemo(
-    () => [...(schedule?.milestones ?? [])].sort((a, b) => a.target_date.localeCompare(b.target_date)),
-    [schedule]
-  );
+  const sorted = useMemo(() => [...events].sort((a, b) => a.starts_at.localeCompare(b.starts_at)), [events]);
   const byDay = useMemo(() => {
-    const map = new Map<string, Milestone[]>();
-    for (const m of milestones) map.set(m.target_date, [...(map.get(m.target_date) ?? []), m]);
+    const map = new Map<string, ClubEvent[]>();
+    for (const event of sorted) map.set(eventDay(event), [...(map.get(eventDay(event)) ?? []), event]);
     return map;
-  }, [milestones]);
+  }, [sorted]);
+  const past = sorted.filter((e) => isOver(e.starts_at, now)).reverse(); // latest first
+  const [next, ...later] = sorted.filter((e) => !isOver(e.starts_at, now));
+
+  const opened = useRef(0);
+  const open = useCallback((what: Omit<Editing, "n">) => setEditing({ ...what, n: ++opened.current }), []);
+  const openEvent = useCallback(
+    (event: ClubEvent) => {
+      const d = new Date(event.starts_at);
+      setCursor({ y: d.getFullYear(), m: d.getMonth() });
+      open({ event });
+    },
+    [open]
+  );
+
+  // ?event=<id>: open it, then drop it from the address so it can be followed again
+  const askedEvent = useSearchParams().get("event");
+  useEffect(() => {
+    if (!askedEvent || !schedules) return;
+    const event = events.find((e) => String(e.id) === askedEvent);
+    if (event) openEvent(event);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("event");
+    window.history.replaceState(null, "", url);
+  }, [askedEvent, schedules, events, openEvent]);
 
   function replace(next: Schedule | null, removedId?: number) {
     setSchedules((list) => {
@@ -113,11 +136,6 @@ export function ScheduleTab({
       return next ? [next, ...rest.map((s) => ({ ...s, is_active: false }))] : rest;
     });
     onChanged();
-  }
-
-  function patchMilestones(change: (list: Milestone[]) => Milestone[]) {
-    if (!schedule) return;
-    replace({ ...schedule, milestones: change(schedule.milestones) });
   }
 
   function step(delta: number) {
@@ -137,7 +155,11 @@ export function ScheduleTab({
 
   return (
     <div className={styles.schedule}>
-      <section className={styles.calendar} aria-label="Reading calendar">
+      {next && (
+        <NextUp key={next.id} event={next} now={now} clubId={club.id} clubName={club.name} onOpen={() => openEvent(next)} />
+      )}
+
+      <section className={styles.calendar} aria-label="The club's calendar">
         <header className={styles.calHead}>
           <h2 className={styles.month} aria-live="polite">
             {monthName}
@@ -172,14 +194,14 @@ export function ScheduleTab({
         <div className={styles.grid} key={`${cursor.y}-${cursor.m}`} data-dir={direction ?? undefined} role="grid">
           {days.map((date) => {
             const iso = isoDay(date);
-            const stops = byDay.get(iso) ?? [];
+            const here = byDay.get(iso) ?? [];
             const inside = inWindow(iso);
             const label = `${date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}${
               inside ? ", reading" : ""
-            }${stops.length ? `, ${stops.map((s) => s.title).join(", ")}` : ""}`;
+            }${here.length ? `, ${here.map((e) => e.title).join(", ")}` : ""}`;
             const prevIn = inWindow(isoDay(new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1)));
             const nextIn = inWindow(isoDay(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)));
-            const canAdd = isOwner && !!schedule;
+            const canAdd = isOwner && iso >= today; // events are ahead
             return (
               <div
                 key={iso}
@@ -196,8 +218,8 @@ export function ScheduleTab({
                   <button
                     type="button"
                     className={styles.dayButton}
-                    aria-label={`${label}. Add a stop`}
-                    onClick={() => setEditing({ milestone: null, date: iso })}
+                    aria-label={`${label}. Add an event`}
+                    onClick={() => open({ date: iso })}
                   >
                     <span className={styles.dayNum}>{date.getDate()}</span>
                     <span className={styles.addHint} aria-hidden>
@@ -209,21 +231,18 @@ export function ScheduleTab({
                     {date.getDate()}
                   </span>
                 )}
-                {stops.map((stop) => (
+                {here.map((event) => (
                   <button
-                    key={stop.id}
+                    key={event.id}
                     type="button"
-                    className={styles.stop}
-                    data-done={stop.target_date < today || undefined}
-                    onClick={() => setEditing({ milestone: stop, date: stop.target_date })}
+                    className={styles.tab}
+                    data-event-color={event.color}
+                    data-done={isOver(event.starts_at, now) || undefined}
+                    title={`${event.title}, ${timeLabel(event.starts_at)}`}
+                    onClick={() => open({ event })}
                   >
-                    <Flag aria-hidden />
-                    <span className={styles.stopTitle}>{stop.title}</span>
-                    {stop.page_end ? (
-                      <span className={styles.stopPages}>
-                        pp. {stop.page_start ?? 1}–{stop.page_end}
-                      </span>
-                    ) : null}
+                    <span className={styles.tabTitle}>{event.title}</span>
+                    <span className={styles.tabSmall}>{timeLabel(event.starts_at)}</span>
                   </button>
                 ))}
                 {iso === schedule?.start_date && <span className={styles.edgeTag}>Start</span>}
@@ -232,40 +251,41 @@ export function ScheduleTab({
             );
           })}
         </div>
-        <p className={styles.legend}>
-          <span className={styles.legendBand} aria-hidden /> Reading window
-          <span className={styles.legendStop} aria-hidden /> A stop on the way
-          {isOwner && schedule && <span className={styles.legendHint}>Pick a day to add a stop.</span>}
-        </p>
+        {(schedule || isOwner) && (
+          <p className={styles.legend}>
+            {schedule && (
+              <span>
+                <i className={styles.legendBand} aria-hidden /> Reading window
+              </span>
+            )}
+            {isOwner && <span className={styles.legendHint}>Pick a day to add an event.</span>}
+          </p>
+        )}
       </section>
 
       <Plan
         club={club}
         schedule={schedule}
-        milestones={milestones}
+        later={later}
+        past={past}
+        hasNext={!!next}
         isOwner={isOwner}
         today={today}
         onSaved={(s) => replace(s)}
         onRemoved={(id) => replace(null, id)}
-        onAddStop={() => setEditing({ milestone: null, date: today })}
-        onOpenStop={(m) => {
-          const d = parseDay(m.target_date);
-          setCursor({ y: d.getFullYear(), m: d.getMonth() });
-          setEditing({ milestone: m, date: m.target_date });
-        }}
+        onAdd={() => open({ date: today })}
+        onOpen={openEvent}
       />
 
-      {schedule && (
-        <StopDialog
-          editing={editing}
-          isOwner={isOwner}
-          schedule={schedule}
-          clubId={club.id}
-          onClose={() => setEditing(null)}
-          onSaved={(m, isNew) => patchMilestones((list) => (isNew ? [...list, m] : list.map((x) => (x.id === m.id ? m : x))))}
-          onDeleted={(id) => patchMilestones((list) => list.filter((x) => x.id !== id))}
-        />
-      )}
+      <EventDialog
+        editing={editing}
+        isOwner={isOwner}
+        clubId={club.id}
+        clubName={club.name}
+        onClose={() => setEditing(null)}
+        onSaved={(e, isNew) => setEvents((list) => (isNew ? [...list, e] : list.map((x) => (x.id === e.id ? e : x))))}
+        onDeleted={(id) => setEvents((list) => list.filter((x) => x.id !== id))}
+      />
     </div>
   );
 }
@@ -275,23 +295,28 @@ export function ScheduleTab({
 function Plan({
   club,
   schedule,
-  milestones,
+  later,
+  past,
+  hasNext,
   isOwner,
   today,
   onSaved,
   onRemoved,
-  onAddStop,
-  onOpenStop,
+  onAdd,
+  onOpen,
 }: {
   club: ClubDetail;
   schedule: Schedule | null;
-  milestones: Milestone[];
+  /** The events after the one on NextUp, soonest first */
+  later: ClubEvent[];
+  past: ClubEvent[];
+  hasNext: boolean;
   isOwner: boolean;
   today: string;
   onSaved: (s: Schedule) => void;
   onRemoved: (id: number) => void;
-  onAddStop: () => void;
-  onOpenStop: (m: Milestone) => void;
+  onAdd: () => void;
+  onOpen: (event: ClubEvent) => void;
 }) {
   const id = useId();
   const [editingDates, setEditingDates] = useState(false);
@@ -300,6 +325,12 @@ function Plan({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  // The form and the question before deleting open in place of the dates, and
+  // the card grows to fit
+  const windowBox = useSmoothHeight<HTMLDivElement>(editingDates ? "dates" : confirmRemove ? "delete" : "");
+  const updateButton = useRef<HTMLButtonElement>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  const keepButton = useRef<HTMLButtonElement>(null);
 
   const book = schedule?.book_details ?? club.book_details;
   const authors = book?.authors?.length ? joinAuthors(book.authors) : null;
@@ -308,6 +339,14 @@ function Plan({
     setStart(schedule?.start_date ?? today);
     setEnd(schedule?.end_date ?? "");
   }, [schedule, today]);
+
+  function stopEditing() {
+    setEditingDates(false);
+    setError(null);
+    setStart(schedule?.start_date ?? today);
+    setEnd(schedule?.end_date ?? "");
+    requestAnimationFrame(() => updateButton.current?.focus({ preventScroll: true }));
+  }
 
   async function saveDates(e: FormEvent) {
     e.preventDefault();
@@ -321,7 +360,7 @@ function Plan({
       const saved = schedule
         ? await updateSchedule(club.id, schedule.id, { start_date: start, end_date: end })
         : await createSchedule(club.id, { book: club.book!, start_date: start, end_date: end });
-      onSaved({ ...saved, milestones: saved.milestones ?? schedule?.milestones ?? [] });
+      onSaved(saved);
       setEditingDates(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save the dates.");
@@ -338,7 +377,7 @@ function Plan({
       onRemoved(schedule.id);
       setConfirmRemove(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't take it down.");
+      setError(err instanceof Error ? err.message : "Couldn't delete it.");
     } finally {
       setBusy(false);
     }
@@ -346,14 +385,32 @@ function Plan({
 
   const dateForm = (
     <form className={styles.dateForm} onSubmit={saveDates} noValidate>
-      <label htmlFor={`${id}-s`}>
-        <span>Start</span>
-        <input id={`${id}-s`} type="date" value={start} onChange={(e) => setStart(e.target.value)} />
-      </label>
-      <label htmlFor={`${id}-e`}>
-        <span>Finish</span>
-        <input id={`${id}-e`} type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
-      </label>
+      <div className={styles.dateRow}>
+        <label htmlFor={`${id}-s`}>Start</label>
+        <DatePicker
+          id={`${id}-s`}
+          label="Start"
+          value={start}
+          onChange={(day) => {
+            setStart(day);
+            setError(null);
+            if (end && end < day) setEnd("");
+          }}
+        />
+      </div>
+      <div className={styles.dateRow}>
+        <label htmlFor={`${id}-e`}>Finish</label>
+        <DatePicker
+          id={`${id}-e`}
+          label="Finish"
+          value={end}
+          min={start || undefined}
+          onChange={(day) => {
+            setEnd(day);
+            setError(null);
+          }}
+        />
+      </div>
       {error && (
         <p className={styles.formError} role="alert">
           {error}
@@ -361,12 +418,12 @@ function Plan({
       )}
       <div className={styles.dateActions}>
         {schedule && (
-          <button type="button" className={styles.secondary} onClick={() => setEditingDates(false)} disabled={busy}>
+          <button type="button" className={styles.secondary} onClick={stopEditing} disabled={busy}>
             Cancel
           </button>
         )}
         <button type="submit" className={styles.primary} disabled={busy}>
-          {busy ? "Saving" : schedule ? "Save dates" : "Set the schedule"}
+          {busy ? "Saving" : schedule ? "Save the window" : "Set the schedule"}
         </button>
       </div>
     </form>
@@ -383,13 +440,14 @@ function Plan({
         ) : isOwner ? (
           <>
             <p className={styles.planNote}>
-              Give everyone a window to read <em>{club.book_details?.title}</em> in. You can add stops on the way after.
+              Give everyone a window to read <em>{club.book_details?.title}</em> in.
             </p>
             {dateForm}
           </>
         ) : (
           <p className={styles.planNote}>The owners haven&apos;t set dates yet. Read at your own pace for now.</p>
         )}
+        <EventList later={later} past={past} hasNext={hasNext} isOwner={isOwner} onAdd={onAdd} onOpen={onOpen} />
       </aside>
     );
   }
@@ -398,7 +456,6 @@ function Plan({
   const elapsed = Math.min(Math.max(daysBetween(schedule.start_date, today) + 1, 0), total);
   const pages = book?.page_count ?? null;
   const pace = pages ? Math.max(1, Math.round(pages / total)) : null;
-  const next = milestones.find((m) => m.target_date >= today);
   const percent = Math.round((elapsed / total) * 100);
 
   return (
@@ -415,28 +472,92 @@ function Plan({
         </div>
       )}
 
-      {editingDates ? (
-        dateForm
-      ) : (
-        <dl className={styles.facts}>
-          <div>
-            <dt>Window</dt>
-            <dd>
-              {dayLabel(schedule.start_date)} – {dayLabel(schedule.end_date)}
-            </dd>
+      <div ref={windowBox} className={styles.window}>
+        {editingDates ? (
+          dateForm
+        ) : confirmRemove ? (
+          <div className={styles.confirm} role="group" aria-label="Delete the reading window?">
+            <p>Delete the reading window? The club&apos;s events stay. This can&apos;t be undone.</p>
+            {error && (
+              <p className={styles.formError} role="alert">
+                {error}
+              </p>
+            )}
+            <button
+              ref={keepButton}
+              type="button"
+              className={styles.secondary}
+              onClick={() => {
+                setConfirmRemove(false);
+                setError(null);
+                requestAnimationFrame(() => deleteButton.current?.focus({ preventScroll: true }));
+              }}
+              disabled={busy}
+            >
+              Keep it
+            </button>
+            <button data-danger="solid" type="button" className={styles.primary} onClick={remove} disabled={busy}>
+              {busy ? "Deleting" : "Delete it"}
+            </button>
           </div>
-          <div>
-            <dt>Length</dt>
-            <dd>{total} days</dd>
-          </div>
-          {pace && (
-            <div>
-              <dt>Pace</dt>
-              <dd>about {pace} pages a day</dd>
+        ) : (
+          <div className={styles.windowFacts}>
+            <div className={styles.windowHead}>
+              <h4>Reading window</h4>
+              {isOwner && (
+                <button
+                  ref={deleteButton}
+                  data-action="delete"
+                  data-danger="text"
+                  type="button"
+                  className={styles.deleteWindow}
+                  aria-label="Delete reading window"
+                  onClick={() => {
+                    setConfirmRemove(true);
+                    requestAnimationFrame(() => keepButton.current?.focus({ preventScroll: true }));
+                  }}
+                >
+                  <Trash2 aria-hidden />
+                  <span>Delete</span>
+                </button>
+              )}
             </div>
-          )}
-        </dl>
-      )}
+            <dl className={styles.facts}>
+              <div>
+                <dt>Dates</dt>
+                <dd>
+                  {dayLabel(schedule.start_date)} – {dayLabel(schedule.end_date)}
+                </dd>
+              </div>
+              <div>
+                <dt>Length</dt>
+                <dd>{total} days</dd>
+              </div>
+              {pace && (
+                <div>
+                  <dt>Pace</dt>
+                  <dd>about {pace} pages a day</dd>
+                </div>
+              )}
+            </dl>
+            {isOwner && (
+              <button
+                ref={updateButton}
+                data-action="edit"
+                type="button"
+                className={styles.updateWindow}
+                onClick={() => {
+                  setEditingDates(true);
+                  requestAnimationFrame(() => document.getElementById(`${id}-s`)?.focus({ preventScroll: true }));
+                }}
+              >
+                <Pencil aria-hidden />
+                Update reading window
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       <div className={styles.time} aria-label={`Day ${elapsed} of ${total}`}>
         <div className={styles.timeTrack}>
@@ -444,291 +565,89 @@ function Plan({
         </div>
         <p>
           {today < schedule.start_date
-            ? `Starts in ${daysBetween(today, schedule.start_date)} days`
+            ? `Starts in ${daysBetween(today, schedule.start_date) === 1 ? "a day" : `${daysBetween(today, schedule.start_date)} days`}`
             : today > schedule.end_date
               ? "The window has closed"
               : `Day ${elapsed} of ${total}`}
-          {next && <span> · next stop {dayLabel(next.target_date)}</span>}
         </p>
       </div>
 
-      <div className={styles.stopsHead}>
-        <h4>Stops on the way</h4>
-        {isOwner && (
-          <button data-action="add" type="button" className={styles.textButton} data-motion="add" onClick={onAddStop}>
-            <CalendarPlus aria-hidden />
-            Add a stop
-          </button>
-        )}
-      </div>
-      {milestones.length ? (
-        <ol className={styles.stops}>
-          {milestones.map((m) => {
-            const state = m.target_date < today ? "done" : m.id === next?.id ? "next" : "later";
-            return (
-              <li key={m.id} data-state={state}>
-                <button type="button" className={styles.stopRow} onClick={() => onOpenStop(m)}>
-                  <span className={styles.stopMark} aria-hidden>
-                    {state === "done" ? <Check /> : null}
-                  </span>
-                  <span className={styles.stopText}>
-                    <span className={styles.stopName}>{m.title}</span>
-                    <span className={styles.stopMeta}>
-                      {dayLabel(m.target_date, { weekday: true })}
-                      {m.page_end ? ` · pp. ${m.page_start ?? 1}–${m.page_end}` : ""}
-                      {m.chapter_end ? ` · to ch. ${m.chapter_end}` : ""}
-                    </span>
-                  </span>
-                  {state === "next" && <span className={styles.nextTag}>Next</span>}
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      ) : (
-        <p className={styles.planNote}>
-          {isOwner ? "Break the book into stops so everyone knows where to be by when." : "No stops set: just the finish line."}
-        </p>
-      )}
-
-      {isOwner && !editingDates && (
-        <div className={styles.planTools}>
-          <button data-action="edit" type="button" className={styles.textButton} data-motion="edit" onClick={() => setEditingDates(true)}>
-            <Pencil aria-hidden />
-            Change dates
-          </button>
-          {confirmRemove ? (
-            <span className={styles.confirm} role="alert">
-              <span>Remove the schedule and all its stops? This can&apos;t be undone.</span>
-              <button type="button" className={styles.dangerSmall} onClick={remove} disabled={busy}>
-                {busy ? "Removing" : "Remove it"}
-              </button>
-              <button type="button" className={styles.textButton} onClick={() => setConfirmRemove(false)}>
-                Keep
-              </button>
-            </span>
-          ) : (
-            <button data-action="delete" type="button" className={styles.textButton} data-motion="remove" onClick={() => setConfirmRemove(true)}>
-              <Trash2 aria-hidden />
-              Remove schedule
-            </button>
-          )}
-        </div>
-      )}
+      <EventList later={later} past={past} hasNext={hasNext} isOwner={isOwner} onAdd={onAdd} onOpen={onOpen} />
     </aside>
   );
 }
 
-/* ------------------------------------------------------------------ add / change a stop */
+/* ------------------------------------------------------------------ the events after the next */
 
-function StopDialog({
-  editing,
+function EventList({
+  later,
+  past,
+  hasNext,
   isOwner,
-  schedule,
-  clubId,
-  onClose,
-  onSaved,
-  onDeleted,
+  onAdd,
+  onOpen,
 }: {
-  editing: Editing;
+  later: ClubEvent[];
+  past: ClubEvent[];
+  hasNext: boolean;
   isOwner: boolean;
-  schedule: Schedule;
-  clubId: number;
-  onClose: () => void;
-  onSaved: (m: Milestone, isNew: boolean) => void;
-  onDeleted: (id: number) => void;
+  onAdd: () => void;
+  onOpen: (event: ClubEvent) => void;
 }) {
-  const id = useId();
-  const [shown, setShown] = useState<Editing>(editing);
-  const [draft, setDraft] = useState<MilestoneDraft>({ title: "", target_date: "", page_start: null, page_end: null, description: "" });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showPast, setShowPast] = useState(false);
 
-  const { close, finish, dialogProps } = useModalDialog({
-    open: !!editing,
-    canClose: !busy,
-    focus: isOwner ? "input" : undefined,
-    onOpen: () => {
-      setShown(editing);
-      const m = editing?.milestone;
-      setDraft({
-        title: m?.title ?? "",
-        target_date: m?.target_date ?? editing?.date ?? "",
-        page_start: m?.page_start ?? null,
-        page_end: m?.page_end ?? null,
-        description: m?.description ?? "",
-      });
-      setError(null);
-      setConfirmDelete(false);
-      setBusy(false);
-    },
-  });
-
-  const milestone = shown?.milestone ?? null;
-  const num = (v: string) => (v === "" ? null : Math.max(0, Math.min(20000, Number(v.replace(/\D/g, "")) || 0)));
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!draft.title.trim() || !draft.target_date) {
-      setError("A stop needs a name and a date.");
-      return;
-    }
-    if (draft.page_start != null && draft.page_end != null && draft.page_end < draft.page_start) {
-      setError("The last page comes after the first.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const body = { ...draft, title: draft.title.trim(), description: draft.description.trim() };
-      const saved = milestone
-        ? await updateMilestone(clubId, schedule.id, milestone.id, body)
-        : await createMilestone(clubId, schedule.id, body);
-      onSaved(saved, !milestone);
-      finish();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save that stop.");
-      setBusy(false);
-    }
-  }
-
-  async function remove() {
-    if (!milestone) return;
-    setBusy(true);
-    try {
-      await deleteMilestone(clubId, schedule.id, milestone.id);
-      onDeleted(milestone.id);
-      finish();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't remove it.");
-      setBusy(false);
-    }
-  }
+  const row = (event: ClubEvent) => {
+    const links = event.links?.length ?? 0;
+    return (
+      <li key={event.id}>
+        <button type="button" className={styles.eventRow} data-event-color={event.color} onClick={() => onOpen(event)}>
+          <span className={styles.eventDay} aria-hidden>
+            {new Date(event.starts_at).getDate()}
+          </span>
+          <span className={styles.eventText}>
+            <span className={styles.eventName}>{event.title}</span>
+            <span className={styles.eventMeta}>
+              {dayLabel(event.starts_at, { weekday: true })}, {timeLabel(event.starts_at)}
+              {links > 0 && ` · ${links} ${links === 1 ? "link" : "links"}`}
+            </span>
+          </span>
+        </button>
+      </li>
+    );
+  };
 
   return (
-    <dialog {...dialogProps} className={form.dialog} aria-labelledby={`${id}-t`} onClose={onClose}>
-      <div className={form.panel}>
-        <header className={form.head}>
-          <h2 id={`${id}-t`} className={form.title}>
-            {!isOwner ? milestone?.title : milestone ? "Change this stop" : "A new stop"}
-          </h2>
-          <button type="button" className={form.close} onClick={close} aria-label="Close" disabled={busy}>
-            <X aria-hidden />
+    <div className={styles.events}>
+      <h4 className={styles.eventsTitle}>{hasNext && later.length ? "After that" : "Events"}</h4>
+      {later.length ? (
+        <ol className={styles.eventRows}>{later.map(row)}</ol>
+      ) : (
+        <p className={styles.planNote}>
+          {hasNext
+            ? "Nothing planned after the next one."
+            : isOwner
+              ? "Set a night to meet, and link what everyone needs."
+              : "Nothing coming up yet."}
+        </p>
+      )}
+      {isOwner && (
+        <button data-action="add" type="button" className={styles.addEvent} onClick={onAdd}>
+          <CalendarPlus aria-hidden />
+          Add an event
+        </button>
+      )}
+      {past.length > 0 && (
+        <div className={styles.past}>
+          <button type="button" className={styles.pastToggle} aria-expanded={showPast} onClick={() => setShowPast((v) => !v)}>
+            Past events
+            <span className={styles.pastCount}>{past.length}</span>
+            <ChevronDown aria-hidden />
           </button>
-        </header>
-        {!isOwner && milestone ? (
-          <div className={form.form}>
-            <p className={styles.readOnly}>
-              By <strong>{dayLabel(milestone.target_date, { weekday: true })}</strong>
-              {milestone.page_end ? `, read pages ${milestone.page_start ?? 1} to ${milestone.page_end}` : ""}
-              {milestone.chapter_end ? `, up to chapter ${milestone.chapter_end}` : ""}.
-            </p>
-            {milestone.description && <p className={styles.readOnly}>{milestone.description}</p>}
+          <div className={styles.pastDrawer} data-open={showPast || undefined} inert={!showPast}>
+            <ol className={styles.eventRows}>{past.map(row)}</ol>
           </div>
-        ) : (
-          <form className={form.form} onSubmit={submit} noValidate>
-            <div className={form.field}>
-              <label htmlFor={`${id}-n`} className={form.label}>
-                Name
-              </label>
-              <div className={form.inputWrap}>
-                <input
-                  id={`${id}-n`}
-                  className={form.input}
-                  value={draft.title}
-                  maxLength={100}
-                  placeholder="Part one: Dune"
-                  onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                />
-              </div>
-            </div>
-            <div className={styles.dialogRow}>
-              <div className={form.field}>
-                <label htmlFor={`${id}-d`} className={form.label}>
-                  Read by
-                </label>
-                <div className={form.inputWrap}>
-                  <input
-                    id={`${id}-d`}
-                    type="date"
-                    className={form.input}
-                    value={draft.target_date}
-                    onChange={(e) => setDraft({ ...draft, target_date: e.target.value })}
-                  />
-                </div>
-              </div>
-              <div className={form.field}>
-                <label htmlFor={`${id}-ps`} className={form.label}>
-                  Pages <span className={form.optional}>optional</span>
-                </label>
-                <div className={styles.pageRange}>
-                  <div className={form.inputWrap}>
-                    <input
-                      id={`${id}-ps`}
-                      className={form.input}
-                      inputMode="numeric"
-                      placeholder="1"
-                      aria-label="From page"
-                      value={draft.page_start ?? ""}
-                      onChange={(e) => setDraft({ ...draft, page_start: num(e.target.value) })}
-                    />
-                  </div>
-                  <span aria-hidden>–</span>
-                  <div className={form.inputWrap}>
-                    <input
-                      className={form.input}
-                      inputMode="numeric"
-                      placeholder="80"
-                      aria-label="To page"
-                      value={draft.page_end ?? ""}
-                      onChange={(e) => setDraft({ ...draft, page_end: num(e.target.value) })}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className={form.field}>
-              <label htmlFor={`${id}-x`} className={form.label}>
-                A note <span className={form.optional}>optional</span>
-              </label>
-              <div className={form.inputWrap}>
-                <textarea
-                  id={`${id}-x`}
-                  className={form.input}
-                  rows={2}
-                  value={draft.description}
-                  onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-                  placeholder="We'll meet on the Friday to talk it over"
-                />
-              </div>
-            </div>
-            {error && (
-              <p className={form.alert} role="alert">
-                {error}
-              </p>
-            )}
-            <div className={form.actions}>
-              {milestone &&
-                (confirmDelete ? (
-                  <button type="button" className={form.danger} onClick={remove} disabled={busy}>
-                    Remove it
-                  </button>
-                ) : (
-                  <button type="button" className={form.secondary} onClick={() => setConfirmDelete(true)} disabled={busy}>
-                    Remove
-                  </button>
-                ))}
-              <button type="button" className={form.secondary} onClick={close} disabled={busy}>
-                Cancel
-              </button>
-              <button type="submit" className={`${form.primary} ${styles.even}`} disabled={busy}>
-                {busy ? "Saving" : milestone ? "Save" : "Add"}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </dialog>
+        </div>
+      )}
+    </div>
   );
 }

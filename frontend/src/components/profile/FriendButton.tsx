@@ -125,7 +125,7 @@ export function FriendButton({ userId, username, relationship, size = "profile",
     body = (
       <span className={styles.pair} role="group" aria-label={`Remove ${username} from your circle?`}>
         <span className={styles.ask}>Remove from your circle?</span>
-        <button type="button" className={`${styles.button} ${styles.remove}`} disabled={busy}
+        <button data-danger="solid" type="button" className={`${styles.button} ${styles.remove}`} disabled={busy}
           onClick={() => run(() => unfriend(userId))}>
           Remove
         </button>
@@ -136,7 +136,7 @@ export function FriendButton({ userId, username, relationship, size = "profile",
     );
   } else {
     body = (
-      <button type="button" className={`${styles.button} ${styles.friends}`} onClick={() => setConfirming(true)}
+      <button data-danger="soft" type="button" className={`${styles.button} ${styles.friends}`} onClick={() => setConfirming(true)}
         aria-label={`Remove ${username} from your circle`}>
         <UserMinus aria-hidden />
         <span>Remove</span>

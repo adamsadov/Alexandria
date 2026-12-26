@@ -46,12 +46,13 @@ urlpatterns = [
     path('clubs/<int:club_id>/schedules/', views.ReadingScheduleListView.as_view(), name='club-schedules'),
     path('clubs/<int:club_id>/schedules/create/', views.ReadingScheduleCreateView.as_view(), name='club-schedule-create'),
     path('clubs/<int:club_id>/schedules/<int:pk>/', views.ReadingScheduleDetailView.as_view(), name='club-schedule-detail'),
-    path('clubs/<int:club_id>/schedules/<int:schedule_id>/milestones/', views.ScheduleMilestoneView.as_view(), name='schedule-milestones'),
-    path('clubs/<int:club_id>/schedules/<int:schedule_id>/milestones/<int:pk>/', views.ScheduleMilestoneDetailView.as_view(), name='schedule-milestone-detail'),
 
-    # Milestone creation
-    path('clubs/<int:club_id>/schedules/<int:schedule_id>/milestones/create/', views.ScheduleMilestoneCreateView.as_view(), name='schedule-milestone-create'),
-    
+    # Events (bookclubs/events.py)
+    path('clubs/<int:club_id>/events/', views.ClubEventListView.as_view(), name='club-events'),
+    path('clubs/<int:club_id>/events/<int:pk>/', views.ClubEventDetailView.as_view(), name='club-event-detail'),
+    path('clubs/<int:club_id>/events/<int:pk>/calendar/', views.ClubEventCalendarView.as_view(),
+         name='club-event-calendar'),
+
     # Member progress
     path('clubs/<int:club_id>/progress/', views.MemberProgressView.as_view(), name='member-progress'),
     path('clubs/<int:club_id>/progress/update/', views.UpdateMemberProgressView.as_view(), name='update-member-progress'),

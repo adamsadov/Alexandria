@@ -1,0 +1,31 @@
+/*
+ * The colours an event can wear (EventColor in backend/library/models.py):
+ * deep ones on parchment, light ones on the dark theme. Each has its own ink.
+ * All are at least 4.5:1 with their ink and against the card behind them.
+ * Red isn't one of them: it means "this deletes something" (danger.css).
+ */
+[data-event-color] {
+  --event-ink: #fff8ec;
+}
+
+[data-event-color="green"] { --event: #2c5a43; }
+[data-event-color="teal"] { --event: #0f6b74; }
+[data-event-color="blue"] { --event: #2f5f9e; }
+[data-event-color="plum"] { --event: #74427f; }
+[data-event-color="rose"] { --event: #a33a63; }
+[data-event-color="copper"] { --event: #9a4f1c; }
+[data-event-color="gold"] { --event: #7d5f12; }
+[data-event-color="slate"] { --event: #4a5763; }
+
+[data-theme="dark"] [data-event-color] {
+  --event-ink: #10231a;
+}
+
+[data-theme="dark"] [data-event-color="green"] { --event: #8fcfaa; }
+[data-theme="dark"] [data-event-color="teal"] { --event: #7fd0d6; }
+[data-theme="dark"] [data-event-color="blue"] { --event: #9dc2f2; }
+[data-theme="dark"] [data-event-color="plum"] { --event: #d3a9e0; }
+[data-theme="dark"] [data-event-color="rose"] { --event: #f2a6c0; }
+[data-theme="dark"] [data-event-color="copper"] { --event: #eeb07f; }
+[data-theme="dark"] [data-event-color="gold"] { --event: #ecc873; }
+[data-theme="dark"] [data-event-color="slate"] { --event: #bcc8d2; }

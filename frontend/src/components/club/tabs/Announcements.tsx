@@ -289,7 +289,7 @@ function Note({
               <button type="button" className={styles.tool} onClick={() => setConfirming(false)} disabled={busy}>
                 Keep it
               </button>
-              <button type="button" className={styles.toolDanger} onClick={() => run(onTakeDown)} disabled={busy}>
+              <button data-danger="solid" type="button" className={styles.toolDanger} onClick={() => run(onTakeDown)} disabled={busy}>
                 {busy ? "Taking it down" : "Take it down"}
               </button>
             </>
@@ -303,7 +303,7 @@ function Note({
                 <Pencil aria-hidden />
                 Edit
               </button>
-              <button data-action="delete" type="button" className={`${styles.tool} ${styles.trash}`} onClick={() => setConfirming(true)} aria-label="Take down">
+              <button data-action="delete" data-danger="soft" type="button" className={styles.tool} onClick={() => setConfirming(true)} aria-label="Take down">
                 <Trash2 aria-hidden />
               </button>
             </>

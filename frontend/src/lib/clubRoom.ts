@@ -13,6 +13,7 @@
  */
 import { apiFetch } from "./api";
 import type { components } from "./api-types";
+import { dayLabel } from "./dates";
 import { appendCrop, type CropBox } from "./pictures";
 import { SignedOutError } from "./shelves";
 
@@ -24,7 +25,8 @@ export type Announcement = S["Announcement"];
 export type Member = S["ClubMember"];
 export type HistoryEntry = S["BookClubHistory"];
 export type Schedule = S["ReadingSchedule"];
-export type Milestone = S["ScheduleMilestone"];
+export type ClubEvent = S["ClubEvent"];
+export type EventColor = NonNullable<ClubEvent["color"]>;
 export type CommentPage = S["CommentPage"];
 
 /** The emoji a comment can wear (the server accepts only these) */
@@ -206,39 +208,37 @@ export function deleteSchedule(clubId: number, id: number) {
   return send<unknown>(`${B}/clubs/${clubId}/schedules/${id}/`, "DELETE", undefined, "Couldn't take the schedule down.");
 }
 
-export type MilestoneDraft = {
+/* ------------------------------------------------------------------ events */
+
+/** `links`, when sent, replace the ones it has. */
+export type EventDraft = {
   title: string;
-  target_date: string;
-  page_start: number | null;
-  page_end: number | null;
   description: string;
+  starts_at: string;
+  color: EventColor;
+  links: { label: string; url: string }[];
 };
 
-export function createMilestone(clubId: number, scheduleId: number, draft: MilestoneDraft) {
-  return send<Milestone>(
-    `${B}/clubs/${clubId}/schedules/${scheduleId}/milestones/create/`,
-    "POST",
-    draft,
-    "Couldn't add that stop."
-  );
+/** All of the club's events, past ones too, soonest first */
+export async function fetchEvents(clubId: number, signal?: AbortSignal) {
+  return list(await getJson<ClubEvent[]>(`${B}/clubs/${clubId}/events/`, "Couldn't load the events.", signal));
 }
 
-export function updateMilestone(clubId: number, scheduleId: number, id: number, draft: Partial<MilestoneDraft>) {
-  return send<Milestone>(
-    `${B}/clubs/${clubId}/schedules/${scheduleId}/milestones/${id}/`,
-    "PATCH",
-    draft,
-    "Couldn't change that stop."
-  );
+export function createEvent(clubId: number, draft: EventDraft) {
+  return send<ClubEvent>(`${B}/clubs/${clubId}/events/`, "POST", draft, "Couldn't add the event.");
 }
 
-export function deleteMilestone(clubId: number, scheduleId: number, id: number) {
-  return send<unknown>(
-    `${B}/clubs/${clubId}/schedules/${scheduleId}/milestones/${id}/`,
-    "DELETE",
-    undefined,
-    "Couldn't remove that stop."
-  );
+export function updateEvent(clubId: number, id: number, draft: Partial<EventDraft>) {
+  return send<ClubEvent>(`${B}/clubs/${clubId}/events/${id}/`, "PATCH", draft, "Couldn't change the event.");
+}
+
+export function deleteEvent(clubId: number, id: number) {
+  return send<unknown>(`${B}/clubs/${clubId}/events/${id}/`, "DELETE", undefined, "Couldn't remove the event.");
+}
+
+/** The event as an .ics file, for any calendar app */
+export function eventCalendarUrl(clubId: number, id: number) {
+  return `${B}/clubs/${clubId}/events/${id}/calendar/`;
 }
 
 /* ------------------------------------------------------------------ the club itself */
@@ -265,18 +265,7 @@ export function deleteClub(clubId: number) {
 
 /* ------------------------------------------------------------------ helpers */
 
-/** "3 Dec", "3 Dec 2025" when it isn't this year */
-export function dayLabel(date: string | null | undefined, opts: { weekday?: boolean } = {}) {
-  if (!date) return "";
-  const d = new Date(date.length === 10 ? `${date}T00:00:00` : date);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
-    weekday: opts.weekday ? "short" : undefined,
-  });
-}
+export { dayLabel, isoDay, timeLabel } from "./dates";
 
 /** "just now", "5m", "3h", "2d", then a date */
 export function ago(date: string) {
@@ -287,9 +276,4 @@ export function ago(date: string) {
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   if (s < 86400 * 7) return `${Math.floor(s / 86400)}d ago`;
   return dayLabel(date);
-}
-
-/** yyyy-mm-dd in local time */
-export function isoDay(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }

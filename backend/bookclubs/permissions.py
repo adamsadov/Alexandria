@@ -50,7 +50,7 @@ class IsClubAdmin(permissions.BasePermission):
     def has_object_permission(self, request, view, obj):
         if isinstance(obj, BookClub):
             return is_admin(obj, request.user)
-        # Something inside a club (a schedule, a milestone): has_permission already
+        # Something inside a club (a schedule, an event): has_permission already
         # checked the club in the URL, and the view's queryset is limited to it.
         return bool(view.kwargs.get("club_id"))
 

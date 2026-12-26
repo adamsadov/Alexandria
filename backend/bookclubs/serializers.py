@@ -8,13 +8,14 @@ books_with_details() costs no extra queries per book.
 """
 from datetime import timedelta
 
+from django.db import transaction
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from library.models import (
     Announcement, Book, BookClub, BookClubHistory, ClubMember, CommentReaction, Post, PostComment,
-    ReadingSchedule, Report, ScheduleMilestone,
+    ClubEvent, ClubEventLink, ReadingSchedule, Report,
 )
 from library.selectors import author_names, book_cover, book_page_count
 
@@ -274,22 +275,70 @@ class AnnouncementSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class ScheduleMilestoneSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ScheduleMilestone
-        fields = ["id", "title", "target_date", "page_start", "page_end", "chapter_start", "chapter_end",
-                  "description"]
-        read_only_fields = ["schedule"]
-
-
 class ReadingScheduleSerializer(serializers.ModelSerializer):
-    milestones = ScheduleMilestoneSerializer(many=True, read_only=True)
     book_details = ClubBookSerializer(source="book", read_only=True, allow_null=True)
 
     class Meta:
         model = ReadingSchedule
-        fields = ["id", "book", "book_details", "start_date", "end_date", "is_active", "milestones"]
+        fields = ["id", "book", "book_details", "start_date", "end_date", "is_active"]
         extra_kwargs = {"book": {"required": False, "allow_null": True}}
+
+
+class ClubEventLinkSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ClubEventLink
+        fields = ["label", "url"]
+        extra_kwargs = {"label": {"required": False}}
+
+    def validate_url(self, value):
+        # URLField lets ftp:// through too
+        if not value.lower().startswith(("http://", "https://")):
+            raise serializers.ValidationError("Links have to start with http:// or https://.")
+        return value
+
+
+class ClubEventSerializer(serializers.ModelSerializer):
+    """``links``, when sent, replace the ones it has."""
+    links = ClubEventLinkSerializer(many=True, required=False)
+    created_by_username = serializers.CharField(source="created_by.username", read_only=True, allow_null=True)
+
+    MOST_LINKS = 8
+
+    class Meta:
+        model = ClubEvent
+        fields = ["id", "title", "description", "starts_at", "color", "links", "created_by_username", "created_on"]
+        read_only_fields = ["created_on"]
+
+    def validate_starts_at(self, value):
+        moved = self.instance is None or self.instance.starts_at != value
+        if moved and value <= timezone.now():
+            raise serializers.ValidationError("Pick a time that's still ahead.")
+        return value
+
+    def validate_links(self, links):
+        if len(links) > self.MOST_LINKS:
+            raise serializers.ValidationError(f"An event can have {self.MOST_LINKS} links at most.")
+        return links
+
+    @transaction.atomic
+    def create(self, validated_data):
+        links = validated_data.pop("links", [])
+        event = super().create(validated_data)
+        self._set_links(event, links)
+        return event
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        links = validated_data.pop("links", None)
+        event = super().update(instance, validated_data)
+        if links is not None:
+            event.links.all().delete()
+            self._set_links(event, links)
+        return event
+
+    def _set_links(self, event, links):
+        ClubEventLink.objects.bulk_create(ClubEventLink(event=event, **link) for link in links)
+        event._prefetched_objects_cache = {}
 
 
 class BookClubDetailSerializer(serializers.ModelSerializer):

@@ -373,6 +373,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookclubs/clubs/{club_id}/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every event of the club, soonest first; past ones are in here too. */
+        get: operations["bookclubs_clubs_events_list"];
+        put?: never;
+        /** @description Every event of the club, soonest first; past ones are in here too. */
+        post: operations["bookclubs_clubs_events_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookclubs/clubs/{club_id}/events/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bookclubs_clubs_events_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["bookclubs_clubs_events_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["bookclubs_clubs_events_partial_update"];
+        trace?: never;
+    };
+    "/api/bookclubs/clubs/{club_id}/events/{id}/calendar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bookclubs_clubs_events_calendar_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bookclubs/clubs/{club_id}/history/": {
         parameters: {
             query?: never;
@@ -616,74 +666,23 @@ export interface paths {
         };
         /**
          * @description PATCH /clubs/<club_id>/schedules/<pk>/: change the dates (or make it the
-         *     active one); DELETE: take it down with its milestones. Owners only.
+         *     active one); DELETE: take it down. Owners only.
          */
         get: operations["bookclubs_clubs_schedules_retrieve"];
         put?: never;
         post?: never;
         /**
          * @description PATCH /clubs/<club_id>/schedules/<pk>/: change the dates (or make it the
-         *     active one); DELETE: take it down with its milestones. Owners only.
+         *     active one); DELETE: take it down. Owners only.
          */
         delete: operations["bookclubs_clubs_schedules_destroy"];
         options?: never;
         head?: never;
         /**
          * @description PATCH /clubs/<club_id>/schedules/<pk>/: change the dates (or make it the
-         *     active one); DELETE: take it down with its milestones. Owners only.
+         *     active one); DELETE: take it down. Owners only.
          */
         patch: operations["bookclubs_clubs_schedules_partial_update"];
-        trace?: never;
-    };
-    "/api/bookclubs/clubs/{club_id}/schedules/{schedule_id}/milestones/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["bookclubs_clubs_schedules_milestones_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/bookclubs/clubs/{club_id}/schedules/{schedule_id}/milestones/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description PATCH or DELETE /clubs/<club_id>/schedules/<schedule_id>/milestones/<pk>/ (owners only). */
-        get: operations["bookclubs_clubs_schedules_milestones_retrieve"];
-        put?: never;
-        post?: never;
-        /** @description PATCH or DELETE /clubs/<club_id>/schedules/<schedule_id>/milestones/<pk>/ (owners only). */
-        delete: operations["bookclubs_clubs_schedules_milestones_destroy"];
-        options?: never;
-        head?: never;
-        /** @description PATCH or DELETE /clubs/<club_id>/schedules/<schedule_id>/milestones/<pk>/ (owners only). */
-        patch: operations["bookclubs_clubs_schedules_milestones_partial_update"];
-        trace?: never;
-    };
-    "/api/bookclubs/clubs/{club_id}/schedules/{schedule_id}/milestones/create/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["bookclubs_clubs_schedules_milestones_create_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/bookclubs/clubs/{club_id}/schedules/create/": {
@@ -2023,6 +2022,50 @@ export interface components {
             numeric_id: number;
             book_details: components["schemas"]["ClubBook"];
         };
+        /** @description ``links``, when sent, replace the ones it has. */
+        ClubEvent: {
+            readonly id: number;
+            title: string;
+            description?: string;
+            /** Format: date-time */
+            starts_at: string;
+            color?: components["schemas"]["ClubEventColorEnum"];
+            links?: components["schemas"]["ClubEventLink"][];
+            readonly created_by_username: string | null;
+            /** Format: date-time */
+            readonly created_on: string;
+        };
+        /**
+         * @description * `green` - Green
+         *     * `teal` - Teal
+         *     * `blue` - Blue
+         *     * `plum` - Plum
+         *     * `rose` - Rose
+         *     * `copper` - Copper
+         *     * `gold` - Gold
+         *     * `slate` - Slate
+         * @enum {string}
+         */
+        ClubEventColorEnum: "green" | "teal" | "blue" | "plum" | "rose" | "copper" | "gold" | "slate";
+        ClubEventLink: {
+            label?: string;
+            /** Format: uri */
+            url: string;
+        };
+        ClubEventLinkRequest: {
+            label?: string;
+            /** Format: uri */
+            url: string;
+        };
+        /** @description ``links``, when sent, replace the ones it has. */
+        ClubEventRequest: {
+            title: string;
+            description?: string;
+            /** Format: date-time */
+            starts_at: string;
+            color?: components["schemas"]["ClubEventColorEnum"];
+            links?: components["schemas"]["ClubEventLinkRequest"][];
+        };
         ClubImageUpdated: {
             message: string;
             club_image_url: string;
@@ -2441,6 +2484,7 @@ export interface components {
             request: components["schemas"]["NotificationRequest"] | null;
             club: components["schemas"]["NotificationClub"] | null;
             announcement: components["schemas"]["NotificationAnnouncement"] | null;
+            event: components["schemas"]["NotificationEvent"] | null;
         };
         NotificationAnnouncement: {
             id: number;
@@ -2448,11 +2492,19 @@ export interface components {
             /** @description You've muted its club since */
             club_muted: boolean;
         };
-        /** @description The club a club invite or announcement is for */
+        /** @description The club a club invite, announcement or event is for */
         NotificationClub: {
             id: number;
             name: string;
             club_image: string | null;
+        };
+        NotificationEvent: {
+            id: number;
+            title: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** @description You've muted its club since */
+            club_muted: boolean;
         };
         /**
          * @description * `friend_request` - Friend request
@@ -2460,9 +2512,10 @@ export interface components {
          *     * `club_invite` - Club invite
          *     * `club_invite_accepted` - Club invite accepted
          *     * `announcement` - Club announcement
+         *     * `club_event` - Club event
          * @enum {string}
          */
-        NotificationKindEnum: "friend_request" | "friend_accepted" | "club_invite" | "club_invite_accepted" | "announcement";
+        NotificationKindEnum: "friend_request" | "friend_accepted" | "club_invite" | "club_invite_accepted" | "announcement" | "club_event";
         NotificationList: {
             unread: number;
             results: components["schemas"]["Notification"][];
@@ -2527,6 +2580,15 @@ export interface components {
             about_content?: string | null;
             club_image?: (string) | null;
         };
+        /** @description ``links``, when sent, replace the ones it has. */
+        PatchedClubEventRequest: {
+            title?: string;
+            description?: string;
+            /** Format: date-time */
+            starts_at?: string;
+            color?: components["schemas"]["ClubEventColorEnum"];
+            links?: components["schemas"]["ClubEventLinkRequest"][];
+        };
         /**
          * @description Serializer for journal entries.
          *     Handles validation, creation, and updating of entries.
@@ -2575,16 +2637,6 @@ export interface components {
             content?: string | null;
             /** Format: decimal */
             rating?: string;
-        };
-        PatchedScheduleMilestoneRequest: {
-            title?: string;
-            /** Format: date */
-            target_date?: string;
-            page_start?: number | null;
-            page_end?: number | null;
-            chapter_start?: string | null;
-            chapter_end?: string | null;
-            description?: string | null;
         };
         /** @description Serializer for shelf model */
         PatchedShelfRequest: {
@@ -2798,7 +2850,6 @@ export interface components {
             /** Format: date */
             end_date: string;
             is_active?: boolean;
-            readonly milestones: components["schemas"]["ScheduleMilestone"][];
         };
         ReadingScheduleRequest: {
             book?: number | null;
@@ -2900,27 +2951,6 @@ export interface components {
          * @enum {string}
          */
         ScheduleEnum: "keep" | "delete";
-        ScheduleMilestone: {
-            readonly id: number;
-            title: string;
-            /** Format: date */
-            target_date: string;
-            page_start?: number | null;
-            page_end?: number | null;
-            chapter_start?: string | null;
-            chapter_end?: string | null;
-            description?: string | null;
-        };
-        ScheduleMilestoneRequest: {
-            title: string;
-            /** Format: date */
-            target_date: string;
-            page_start?: number | null;
-            page_end?: number | null;
-            chapter_start?: string | null;
-            chapter_end?: string | null;
-            description?: string | null;
-        };
         SearchResults: {
             books: components["schemas"]["BookSearch"][];
             authors: components["schemas"]["AuthorSearch"][];
@@ -3546,6 +3576,148 @@ export interface operations {
             };
         };
     };
+    bookclubs_clubs_events_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubEvent"][];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_events_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClubEventRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClubEventRequest"];
+                "multipart/form-data": components["schemas"]["ClubEventRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubEvent"];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_events_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubEvent"];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_events_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    bookclubs_clubs_events_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedClubEventRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedClubEventRequest"];
+                "multipart/form-data": components["schemas"]["PatchedClubEventRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubEvent"];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_events_calendar_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The event, as an .ics file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
+                };
+            };
+        };
+    };
     bookclubs_clubs_history_list: {
         parameters: {
             query?: never;
@@ -3992,130 +4164,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadingSchedule"];
-                };
-            };
-        };
-    };
-    bookclubs_clubs_schedules_milestones_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                club_id: number;
-                schedule_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScheduleMilestone"][];
-                };
-            };
-        };
-    };
-    bookclubs_clubs_schedules_milestones_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                club_id: number;
-                id: number;
-                schedule_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScheduleMilestone"];
-                };
-            };
-        };
-    };
-    bookclubs_clubs_schedules_milestones_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                club_id: number;
-                id: number;
-                schedule_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    bookclubs_clubs_schedules_milestones_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                club_id: number;
-                id: number;
-                schedule_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedScheduleMilestoneRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedScheduleMilestoneRequest"];
-                "multipart/form-data": components["schemas"]["PatchedScheduleMilestoneRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScheduleMilestone"];
-                };
-            };
-        };
-    };
-    bookclubs_clubs_schedules_milestones_create_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                club_id: number;
-                schedule_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ScheduleMilestoneRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ScheduleMilestoneRequest"];
-                "multipart/form-data": components["schemas"]["ScheduleMilestoneRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScheduleMilestone"];
                 };
             };
         };

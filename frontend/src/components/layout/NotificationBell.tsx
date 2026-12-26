@@ -13,6 +13,8 @@
  *           │ (ol) olga posted in Night Readers          │
  *           │      ┃ Meeting moved to Thursday           │   ← opens the club's announcements
  *           │      Mute this club                        │   ← then: For a week · Until I unmute
+ *           │ (ol) olga planned something in Night Read… │
+ *           │      ┃ Book night · Thu 14 Jan, 19:30      │   ← opens the event
  *           └─────────────── See your circle → ──────────┘
  *
  * The count is checked when the page loads, every minute while the tab is
@@ -23,10 +25,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Bell, BellOff, Check, Megaphone, UserCheck, UserPlus, Users } from "lucide-react";
+import { Bell, BellOff, CalendarClock, Check, Megaphone, UserCheck, UserPlus, Users } from "lucide-react";
 import { ReaderAvatar } from "@/components/club/room/Social";
 import { FriendButton } from "@/components/profile/FriendButton";
-import { ago } from "@/lib/clubRoom";
+import { ago, dayLabel, timeLabel } from "@/lib/clubRoom";
 import { muteClub } from "@/lib/clubs";
 import { FRIENDS_CHANGED } from "@/lib/friends";
 import { answerInvite, InviteError } from "@/lib/invites";
@@ -68,7 +70,13 @@ export function NotificationBell({ userId }: { userId: number }) {
     setNotes((list) =>
       Array.isArray(list)
         ? list.map((n) =>
-            n.announcement && n.club?.id === clubId ? { ...n, announcement: { ...n.announcement, club_muted: muted } } : n
+            n.club?.id !== clubId
+              ? n
+              : {
+                  ...n,
+                  announcement: n.announcement && { ...n.announcement, club_muted: muted },
+                  event: n.event && { ...n.event, club_muted: muted },
+                }
           )
         : list
     );
@@ -210,7 +218,7 @@ function Board({
       <div className={styles.quiet}>
         <EmptyMailbox />
         <p className={styles.quietTitle}>Nothing pinned up yet</p>
-        <p className={styles.quietLine}>Friend requests, club invites and announcements from your clubs will turn up here.</p>
+        <p className={styles.quietLine}>Friend requests, club invites, and announcements and events from your clubs will turn up here.</p>
       </div>
     );
   }
@@ -242,7 +250,8 @@ function Note({
   const club = note.club;
   // until you've joined, a private club's page is closed to you: just its name
   const joined =
-    note.kind === "club_invite_accepted" || note.kind === "announcement" || request?.status === "accepted";
+    note.kind === "club_invite_accepted" || note.kind === "announcement" || note.kind === "club_event" ||
+    request?.status === "accepted";
   const clubLink = club && !joined ? (
     <strong className={styles.clubName}>{club.name}</strong>
   ) : club ? (
@@ -265,6 +274,16 @@ function Note({
         </Link>
       );
       mute = <MuteFromNote clubId={club.id} clubName={club.name} muted={note.announcement.club_muted} onMuted={onMuted} />;
+    }
+  } else if (note.kind === "club_event") {
+    line = <>planned something in {clubLink}</>;
+    if (club && note.event) {
+      after = (
+        <Link href={`/club/${club.id}?tab=schedule&event=${note.event.id}`} className={styles.notice} onClick={onPick}>
+          {note.event.title} · {dayLabel(note.event.starts_at, { weekday: true })}, {timeLabel(note.event.starts_at)}
+        </Link>
+      );
+      mute = <MuteFromNote clubId={club.id} clubName={club.name} muted={note.event.club_muted} onMuted={onMuted} />;
     }
   } else if (note.kind === "club_invite") {
     line = <>invited you to {clubLink}</>;
@@ -298,6 +317,8 @@ function Note({
         <span className={styles.kind} aria-hidden>
           {note.kind === "announcement" ? (
             <Megaphone />
+          ) : note.kind === "club_event" ? (
+            <CalendarClock />
           ) : note.kind === "club_invite" || note.kind === "club_invite_accepted" ? (
             <Users />
           ) : asking ? (
@@ -329,7 +350,7 @@ function Note({
   );
 }
 
-/** Mute the club an announcement came from, right where the noise is */
+/** Mute the club an announcement or event came from, right where the noise is */
 function MuteFromNote({
   clubId,
   clubName,

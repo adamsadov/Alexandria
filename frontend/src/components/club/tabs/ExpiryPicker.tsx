@@ -11,7 +11,8 @@
  */
 import { CalendarDays } from "lucide-react";
 import { useId } from "react";
-import { isoDay } from "@/lib/clubRoom";
+import { DatePicker } from "@/components/ui/DatePicker";
+import { isoDay } from "@/lib/dates";
 import { comesDownAt, downWhen, KEEP_CHOICES, longDate, type KeepFor } from "./expiry";
 import styles from "./Announcements.module.css";
 
@@ -74,18 +75,17 @@ export function ExpiryPicker({
           )}
       </div>
       {value === "date" && !compact && (
-        <label className={styles.dateRow}>
+        <div className={styles.dateRow}>
           <span>Comes down at the end of</span>
-          <input
-            type="date"
+          <DatePicker
+            label="Comes down at the end of"
             className={styles.dateInput}
             value={date}
             min={isoDay(tomorrow)}
             max={isoDay(inAYear)}
-            onChange={(e) => onChange("date", e.target.value)}
-            required
+            onChange={(day) => onChange("date", day)}
           />
-        </label>
+        </div>
       )}
       <p key={line.key} className={styles.verdict} aria-live="polite">
         {line.text}
