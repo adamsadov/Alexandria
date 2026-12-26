@@ -13,7 +13,6 @@
  *                                         │ After that              │
  *                                         │ 28 Author call          │
  *                                         │ Past events ▾           │
- *                                         │  Remove schedule        │
  *                                         └─────────────────────────┘
  *
  * The shaded band is the reading window. Events are the club's own, need no
@@ -22,7 +21,7 @@
  */
 import { FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
+import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { BookCover } from "@/components/books/BookCover";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { useSmoothHeight } from "@/hooks/useSmoothHeight";
@@ -326,11 +325,12 @@ function Plan({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
-  // The dates and the question before removing open where their buttons are,
-  // and the card grows to fit
-  const windowBox = useSmoothHeight<HTMLDivElement>(editingDates);
-  const removeBox = useSmoothHeight<HTMLDivElement>(confirmRemove);
+  // The form and the question before deleting open in place of the dates, and
+  // the card grows to fit
+  const windowBox = useSmoothHeight<HTMLDivElement>(editingDates ? "dates" : confirmRemove ? "delete" : "");
   const updateButton = useRef<HTMLButtonElement>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  const keepButton = useRef<HTMLButtonElement>(null);
 
   const book = schedule?.book_details ?? club.book_details;
   const authors = book?.authors?.length ? joinAuthors(book.authors) : null;
@@ -377,7 +377,7 @@ function Plan({
       onRemoved(schedule.id);
       setConfirmRemove(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't take it down.");
+      setError(err instanceof Error ? err.message : "Couldn't delete it.");
     } finally {
       setBusy(false);
     }
@@ -475,11 +475,56 @@ function Plan({
       <div ref={windowBox} className={styles.window}>
         {editingDates ? (
           dateForm
+        ) : confirmRemove ? (
+          <div className={styles.confirm} role="group" aria-label="Delete the reading window?">
+            <p>Delete the reading window? The club&apos;s events stay. This can&apos;t be undone.</p>
+            {error && (
+              <p className={styles.formError} role="alert">
+                {error}
+              </p>
+            )}
+            <button
+              ref={keepButton}
+              type="button"
+              className={styles.secondary}
+              onClick={() => {
+                setConfirmRemove(false);
+                setError(null);
+                requestAnimationFrame(() => deleteButton.current?.focus({ preventScroll: true }));
+              }}
+              disabled={busy}
+            >
+              Keep it
+            </button>
+            <button data-danger="solid" type="button" className={styles.primary} onClick={remove} disabled={busy}>
+              {busy ? "Deleting" : "Delete it"}
+            </button>
+          </div>
         ) : (
           <div className={styles.windowFacts}>
+            <div className={styles.windowHead}>
+              <h4>Reading window</h4>
+              {isOwner && (
+                <button
+                  ref={deleteButton}
+                  data-action="delete"
+                  data-danger="text"
+                  type="button"
+                  className={styles.deleteWindow}
+                  aria-label="Delete reading window"
+                  onClick={() => {
+                    setConfirmRemove(true);
+                    requestAnimationFrame(() => keepButton.current?.focus({ preventScroll: true }));
+                  }}
+                >
+                  <Trash2 aria-hidden />
+                  <span>Delete</span>
+                </button>
+              )}
+            </div>
             <dl className={styles.facts}>
               <div>
-                <dt>Window</dt>
+                <dt>Dates</dt>
                 <dd>
                   {dayLabel(schedule.start_date)} – {dayLabel(schedule.end_date)}
                 </dd>
@@ -528,45 +573,6 @@ function Plan({
       </div>
 
       <EventList later={later} past={past} hasNext={hasNext} isOwner={isOwner} onAdd={onAdd} onOpen={onOpen} />
-
-      {isOwner && (
-        <div ref={removeBox} className={styles.planTools}>
-          {confirmRemove ? (
-            <div className={styles.confirm} role="group" aria-label="Remove the schedule?">
-              <p>Remove the reading window? The club&apos;s events stay. This can&apos;t be undone.</p>
-              {error && (
-                <p className={styles.formError} role="alert">
-                  {error}
-                </p>
-              )}
-              <button
-                type="button"
-                className={styles.secondary}
-                onClick={() => {
-                  setConfirmRemove(false);
-                  setError(null);
-                }}
-                disabled={busy}
-                autoFocus
-              >
-                Keep it
-              </button>
-              <button data-danger="solid" type="button" className={styles.primary} onClick={remove} disabled={busy}>
-                {busy ? "Removing" : "Remove it"}
-              </button>
-            </div>
-          ) : (
-            <button
-              data-danger="text"
-              type="button"
-              className={styles.removeButton}
-              onClick={() => setConfirmRemove(true)}
-            >
-              <span>Remove schedule</span>
-            </button>
-          )}
-        </div>
-      )}
     </aside>
   );
 }

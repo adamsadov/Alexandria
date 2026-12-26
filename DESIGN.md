@@ -54,7 +54,7 @@ Use this for a band that should stand apart, like the landing page's privacy sec
 | `--ax-danger-ink` | `#fff4ec` | `#fff8f4` | Text on it |
 | `--ax-danger-text` | `#a1301f` | `#f3a294` | Red text on paper |
 
-Put `data-danger` on the button (`styles/danger.css`): `"solid"` for a button in its own right and for the one that does it, `"soft"` for one in a row of small tools, `"text"` for plain red words that only open a question ("Remove schedule"). It's red before you touch it, not only on hover.
+Put `data-danger` on the button (`styles/danger.css`): `"solid"` for a button in its own right and for the one that does it, `"soft"` for one in a row of small tools, `"text"` for plain red words that only open a question ("Delete" by the reading window). It's red before you touch it, not only on hover.
 
 ### Event colours
 Eight presets an owner can give a club event, in `styles/event-colors.css` (`data-event-color`). They are for events only, and none is red.

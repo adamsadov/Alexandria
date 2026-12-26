@@ -3,10 +3,10 @@
  * everywhere in the app. Put data-danger on the button:
  *
  *   data-danger="solid"  a button in its own right, and the one that does it
- *                        ("Remove schedule", then "Remove it")
+ *                        ("Close account", "Delete it")
  *   data-danger="soft"   one of a row of small tools ("Edit", "Delete")
  *   data-danger="text"   just red words, for a quiet way in to a question whose
- *                        answer is a solid button ("Remove schedule"). Put the
+ *                        answer is a solid button ("Delete" by the reading window). Put the
  *                        words in a span: a line draws under them on hover
  *
  * Shape and size stay with the component; !important keeps its colours from
