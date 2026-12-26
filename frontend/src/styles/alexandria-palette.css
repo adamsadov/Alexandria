@@ -33,6 +33,13 @@
   --ax-star: #b3893a;         /* rating stars */
   --ax-heart: #9b4a3c;        /* likes */
 
+  /* Danger: every button that deletes or removes (styles/danger.css) */
+  --ax-danger: #a8352a;
+  --ax-danger-hover: #8d2a21;
+  --ax-danger-ink: #fff4ec;   /* text on --ax-danger */
+  --ax-danger-text: #a1301f;  /* red text on paper */
+  --ax-danger-edge: transparent;
+
   /* Progress bars: the empty track, and a ring so it shows on any background */
   --ax-track: var(--ax-surface);
   --ax-track-ring: 0 0 0 0 transparent;
@@ -59,6 +66,11 @@
   --ax-accent-ink: #1d3a2c;
   --ax-accent-tint: #263f30;
   --ax-brass: #8c7a4d;
+  --ax-danger: #c2493a;
+  --ax-danger-hover: #ab3c2f;
+  --ax-danger-ink: #fff8f4;
+  --ax-danger-text: #f3a294;
+  --ax-danger-edge: #e0806f;  /* so the red stands off the deep green */
   /* a lighter track with a thin bright edge, so a bar is easy to find on deep green */
   --ax-track: #34503f;
   --ax-track-ring: 0 0 0 1px rgba(237, 228, 207, 0.5);

@@ -6,6 +6,8 @@
 @import '@uiw/react-markdown-preview/markdown.css';
 @import '../styles/alexandria-palette.css';
 @import '../styles/icon-motion.css';
+@import '../styles/danger.css';
+@import '../styles/event-colors.css';
 
 
 :root {

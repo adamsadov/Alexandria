@@ -17,8 +17,7 @@ from ..serializers import ClubEventSerializer
 
 
 def club_events(club_id):
-    return (ClubEvent.objects.filter(club_id=club_id)
-            .select_related("created_by", "milestone").prefetch_related("links"))
+    return ClubEvent.objects.filter(club_id=club_id).select_related("created_by").prefetch_related("links")
 
 
 class ClubEventsMixin:
@@ -32,9 +31,6 @@ class ClubEventsMixin:
     def get_queryset(self):
         club = get_visible_club(self.request.user, self.kwargs["club_id"])
         return club_events(club.id)
-
-    def get_serializer_context(self):
-        return {**super().get_serializer_context(), "club_id": self.kwargs.get("club_id")}
 
 
 class ClubEventListView(ClubEventsMixin, generics.ListCreateAPIView):
@@ -59,5 +55,6 @@ class ClubEventCalendarView(APIView):
         club = get_visible_club(request.user, club_id)
         event = get_object_or_404(club_events(club.id).select_related("club"), pk=pk)
         response = HttpResponse(calendar_file(event), content_type="text/calendar; charset=utf-8")
-        response["Content-Disposition"] = f'attachment; filename="{slugify(event.title) or "event"}.ics"'
+        # inline, so an iPhone offers to add it; browsers that can't show one save it
+        response["Content-Disposition"] = f'inline; filename="{slugify(event.title) or "event"}.ics"'
         return response

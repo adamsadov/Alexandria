@@ -1,5 +1,5 @@
 """Club events (#61): who sees and runs them, their links, notifications and .ics files (bookclubs/events.py)."""
-from datetime import date, datetime, timedelta, timezone as tz
+from datetime import datetime, timedelta, timezone as tz
 
 from django.db import connection
 from django.test import TestCase
@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from bookclubs.events import _fold
 from library.models import (
-    Book, BookClub, ClubEvent, ClubEventLink, ClubMember, Notification, ReadingSchedule, ScheduleMilestone,
+    BookClub, ClubEvent, ClubEventLink, ClubMember, Notification,
 )
 
 from .tests_announcements import API, client, reader
@@ -28,25 +28,17 @@ class EventCase(TestCase):
         body = {"title": "Discussion night", "starts_at": self.soon.isoformat(), **draft}
         return client(by or self.owner).post(self.url, body, format="json")
 
-    def stop(self, club=None):
-        book, _ = Book.objects.get_or_create(book_id="OL1W", defaults={"title": "Dune"})
-        schedule = ReadingSchedule.objects.create(club=club or self.club, book=book, start_date=date(2027, 1, 1),
-                                                  end_date=date(2027, 2, 1))
-        return ScheduleMilestone.objects.create(schedule=schedule, title="Part one", target_date=date(2027, 1, 10))
-
 
 class EventTests(EventCase):
     def test_owners_and_co_owners_add_events(self):
-        stop = self.stop()
-        r = self.add(by=self.cleo, description="Bring a snack.", milestone=stop.id,
+        r = self.add(by=self.cleo, description="Bring a snack.", color="plum",
                      links=[{"label": "Agenda", "url": "https://docs.google.com/document/d/1"},
                             {"url": "https://example.com/notes.pdf"}])
         self.assertEqual(r.status_code, 201, r.content)
         body = r.json()
         self.assertEqual([(x["label"], x["url"]) for x in body["links"]],
                          [("Agenda", "https://docs.google.com/document/d/1"), ("", "https://example.com/notes.pdf")])
-        self.assertEqual(body["stop"], {"id": stop.id, "title": "Part one", "target_date": "2027-01-10"})
-        self.assertEqual(body["created_by_username"], "cleo")
+        self.assertEqual((body["color"], body["created_by_username"]), ("plum", "cleo"))
 
     def test_members_read_and_cannot_write(self):
         event = self.add().json()["id"]
@@ -79,9 +71,13 @@ class EventTests(EventCase):
         self.assertEqual(self.add(links=[{"url": f"https://example.com/{i}"} for i in range(9)]).status_code, 400)
         self.assertFalse(ClubEvent.objects.exists())
 
-    def test_a_stop_has_to_be_this_clubs(self):
-        stop = self.stop(BookClub.objects.create(name="Elsewhere"))
-        self.assertEqual(self.add(milestone=stop.id).status_code, 400)
+    def test_colours_come_from_the_set(self):
+        event = self.add().json()
+        self.assertEqual(event["color"], "green")
+        url = f"{self.url}{event['id']}/"
+        self.assertEqual(client(self.owner).patch(url, {"color": "gold"}, format="json").json()["color"], "gold")
+        self.assertEqual(client(self.owner).patch(url, {"color": "#ff0000"}, format="json").status_code, 400)
+        self.assertEqual(client(self.milo).patch(url, {"color": "blue"}, format="json").status_code, 403)
 
     def test_changing_one_replaces_its_links_only_when_sent(self):
         event = self.add(links=[{"label": "Old", "url": "https://example.com/old"}]).json()["id"]
@@ -102,12 +98,6 @@ class EventTests(EventCase):
         self.assertEqual(r.status_code, 200, r.content)
         r = owner.patch(url, {"starts_at": (past - timedelta(days=1)).isoformat()}, format="json")
         self.assertEqual(r.status_code, 400)
-
-    def test_events_outlast_the_schedule(self):
-        stop = self.stop()
-        event = self.add(milestone=stop.id).json()["id"]
-        stop.schedule.delete()
-        self.assertIsNone(client(self.owner).get(f"{self.url}{event}/").json()["stop"])
 
     def test_listing_does_not_query_per_event(self):
         def queries():
@@ -156,7 +146,7 @@ class EventCalendarTests(EventCase):
         ClubEventLink.objects.create(event=event, label="Agenda", url="https://example.com/a")
         r = client(self.milo).get(f"{self.url}{event.id}/calendar/")
         self.assertEqual(r["Content-Type"], "text/calendar; charset=utf-8")
-        self.assertEqual(r["Content-Disposition"], 'attachment; filename="tea-cake-dune.ics"')
+        self.assertEqual(r["Content-Disposition"], 'inline; filename="tea-cake-dune.ics"')
         raw = r.content.decode()
         self.assertTrue(all(len(line.encode()) <= 75 for line in raw.split("\r\n")))
         text = raw.replace("\r\n ", "")

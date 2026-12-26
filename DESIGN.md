@@ -47,6 +47,18 @@ Use this for a band that should stand apart, like the landing page's privacy sec
 | `--ax-star` | `#b3893a` | Rating stars |
 | `--ax-heart` | `#9b4a3c` | Likes |
 
+### Danger: anything that deletes, removes or takes down
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--ax-danger` | `#a8352a` | `#c2493a` | The button's background |
+| `--ax-danger-ink` | `#fff4ec` | `#fff8f4` | Text on it |
+| `--ax-danger-text` | `#a1301f` | `#f3a294` | Red text on paper |
+
+Put `data-danger` on the button (`styles/danger.css`): `"solid"` for a button in its own right and for the one that does it, `"soft"` for one in a row of small tools. It's red before you touch it, not only on hover.
+
+### Event colours
+Eight presets an owner can give a club event, in `styles/event-colors.css` (`data-event-color`). They are for events only, and none is red.
+
 ## Contrast
 WCAG AA asks for 4.5:1 for text and 3:1 for icons and control edges.
 
@@ -63,6 +75,8 @@ WCAG AA asks for 4.5:1 for text and 3:1 for icons and control edges.
 | deep-muted on deep | 6.5 |
 | gold on deep | 8.1 |
 | heart on raised | 5.7 |
+| danger-ink on danger | 6.1 (dark 4.6) |
+| event colours with their ink | 5.6 or more (dark 8.2 or more) |
 | star on raised (an icon, not text) | 3.0 |
 
 **Borders:** `--ax-line` is only 1.3:1 against paper, so use it for dividers and card edges, never as the only edge of a control. Give inputs a `--ax-muted` border instead; a focused input gets a `--ax-accent` ring.
@@ -80,5 +94,7 @@ Book titles are the one place the serif appears inside UI, such as on cards, in 
 ## Principles
 - **Parchment, not white.** Pages sit on `--ax-paper`; content that needs to lift sits on `--ax-paper-raised`.
 - **Green means act.** `--ax-accent` is for things you can press or that are selected. Don't use it for decoration, so it keeps that meaning.
+- **Red means it removes something.** Every destructive button uses `data-danger`; nothing else is a red button.
+- **Our own pickers.** Use `ui/DatePicker` and `ui/TimePicker`, never `<input type="date">` or `"time"`. Times read as 7:30 PM.
 - **One main button per view,** filled green; other actions are outlined or plain text in green.
 - **No violet or blue accents.** The old palette's blue links (`--link`) and blue tags (`--tag-*`) go away as pages move over.

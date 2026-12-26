@@ -666,74 +666,23 @@ export interface paths {
         };
         /**
          * @description PATCH /clubs/<club_id>/schedules/<pk>/: change the dates (or make it the
-         *     active one); DELETE: take it down with its milestones. Owners only.
+         *     active one); DELETE: take it down. Owners only.
          */
         get: operations["bookclubs_clubs_schedules_retrieve"];
         put?: never;
         post?: never;
         /**
          * @description PATCH /clubs/<club_id>/schedules/<pk>/: change the dates (or make it the
-         *     active one); DELETE: take it down with its milestones. Owners only.
+         *     active one); DELETE: take it down. Owners only.
          */
         delete: operations["bookclubs_clubs_schedules_destroy"];
         options?: never;
         head?: never;
         /**
          * @description PATCH /clubs/<club_id>/schedules/<pk>/: change the dates (or make it the
-         *     active one); DELETE: take it down with its milestones. Owners only.
+         *     active one); DELETE: take it down. Owners only.
          */
         patch: operations["bookclubs_clubs_schedules_partial_update"];
-        trace?: never;
-    };
-    "/api/bookclubs/clubs/{club_id}/schedules/{schedule_id}/milestones/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["bookclubs_clubs_schedules_milestones_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/bookclubs/clubs/{club_id}/schedules/{schedule_id}/milestones/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description PATCH or DELETE /clubs/<club_id>/schedules/<schedule_id>/milestones/<pk>/ (owners only). */
-        get: operations["bookclubs_clubs_schedules_milestones_retrieve"];
-        put?: never;
-        post?: never;
-        /** @description PATCH or DELETE /clubs/<club_id>/schedules/<schedule_id>/milestones/<pk>/ (owners only). */
-        delete: operations["bookclubs_clubs_schedules_milestones_destroy"];
-        options?: never;
-        head?: never;
-        /** @description PATCH or DELETE /clubs/<club_id>/schedules/<schedule_id>/milestones/<pk>/ (owners only). */
-        patch: operations["bookclubs_clubs_schedules_milestones_partial_update"];
-        trace?: never;
-    };
-    "/api/bookclubs/clubs/{club_id}/schedules/{schedule_id}/milestones/create/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["bookclubs_clubs_schedules_milestones_create_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/bookclubs/clubs/{club_id}/schedules/create/": {
@@ -2073,20 +2022,31 @@ export interface components {
             numeric_id: number;
             book_details: components["schemas"]["ClubBook"];
         };
-        /** @description ``milestone`` is the stop it's about; ``links``, when sent, replace the ones it has. */
+        /** @description ``links``, when sent, replace the ones it has. */
         ClubEvent: {
             readonly id: number;
             title: string;
             description?: string;
             /** Format: date-time */
             starts_at: string;
-            milestone?: number | null;
-            readonly stop: components["schemas"]["EventStop"] | null;
+            color?: components["schemas"]["ClubEventColorEnum"];
             links?: components["schemas"]["ClubEventLink"][];
             readonly created_by_username: string | null;
             /** Format: date-time */
             readonly created_on: string;
         };
+        /**
+         * @description * `green` - Green
+         *     * `teal` - Teal
+         *     * `blue` - Blue
+         *     * `plum` - Plum
+         *     * `rose` - Rose
+         *     * `copper` - Copper
+         *     * `gold` - Gold
+         *     * `slate` - Slate
+         * @enum {string}
+         */
+        ClubEventColorEnum: "green" | "teal" | "blue" | "plum" | "rose" | "copper" | "gold" | "slate";
         ClubEventLink: {
             label?: string;
             /** Format: uri */
@@ -2097,13 +2057,13 @@ export interface components {
             /** Format: uri */
             url: string;
         };
-        /** @description ``milestone`` is the stop it's about; ``links``, when sent, replace the ones it has. */
+        /** @description ``links``, when sent, replace the ones it has. */
         ClubEventRequest: {
             title: string;
             description?: string;
             /** Format: date-time */
             starts_at: string;
-            milestone?: number | null;
+            color?: components["schemas"]["ClubEventColorEnum"];
             links?: components["schemas"]["ClubEventLinkRequest"][];
         };
         ClubImageUpdated: {
@@ -2282,17 +2242,6 @@ export interface components {
          * @enum {string}
          */
         EmojiEnum: "👍" | "❤️" | "😂" | "😮" | "😢" | "🔥" | "📚" | "🤯";
-        EventStop: {
-            readonly id: number;
-            title: string;
-            /** Format: date */
-            target_date: string;
-        };
-        EventStopRequest: {
-            title: string;
-            /** Format: date */
-            target_date: string;
-        };
         FeaturedAuthor: {
             id: number;
             name: string;
@@ -2631,13 +2580,13 @@ export interface components {
             about_content?: string | null;
             club_image?: (string) | null;
         };
-        /** @description ``milestone`` is the stop it's about; ``links``, when sent, replace the ones it has. */
+        /** @description ``links``, when sent, replace the ones it has. */
         PatchedClubEventRequest: {
             title?: string;
             description?: string;
             /** Format: date-time */
             starts_at?: string;
-            milestone?: number | null;
+            color?: components["schemas"]["ClubEventColorEnum"];
             links?: components["schemas"]["ClubEventLinkRequest"][];
         };
         /**
@@ -2688,16 +2637,6 @@ export interface components {
             content?: string | null;
             /** Format: decimal */
             rating?: string;
-        };
-        PatchedScheduleMilestoneRequest: {
-            title?: string;
-            /** Format: date */
-            target_date?: string;
-            page_start?: number | null;
-            page_end?: number | null;
-            chapter_start?: string | null;
-            chapter_end?: string | null;
-            description?: string | null;
         };
         /** @description Serializer for shelf model */
         PatchedShelfRequest: {
@@ -2911,7 +2850,6 @@ export interface components {
             /** Format: date */
             end_date: string;
             is_active?: boolean;
-            readonly milestones: components["schemas"]["ScheduleMilestone"][];
         };
         ReadingScheduleRequest: {
             book?: number | null;
@@ -3013,27 +2951,6 @@ export interface components {
          * @enum {string}
          */
         ScheduleEnum: "keep" | "delete";
-        ScheduleMilestone: {
-            readonly id: number;
-            title: string;
-            /** Format: date */
-            target_date: string;
-            page_start?: number | null;
-            page_end?: number | null;
-            chapter_start?: string | null;
-            chapter_end?: string | null;
-            description?: string | null;
-        };
-        ScheduleMilestoneRequest: {
-            title: string;
-            /** Format: date */
-            target_date: string;
-            page_start?: number | null;
-            page_end?: number | null;
-            chapter_start?: string | null;
-            chapter_end?: string | null;
-            description?: string | null;
-        };
         SearchResults: {
             books: components["schemas"]["BookSearch"][];
             authors: components["schemas"]["AuthorSearch"][];
@@ -4247,130 +4164,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadingSchedule"];
-                };
-            };
-        };
-    };
-    bookclubs_clubs_schedules_milestones_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                club_id: number;
-                schedule_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScheduleMilestone"][];
-                };
-            };
-        };
-    };
-    bookclubs_clubs_schedules_milestones_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                club_id: number;
-                id: number;
-                schedule_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScheduleMilestone"];
-                };
-            };
-        };
-    };
-    bookclubs_clubs_schedules_milestones_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                club_id: number;
-                id: number;
-                schedule_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    bookclubs_clubs_schedules_milestones_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                club_id: number;
-                id: number;
-                schedule_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedScheduleMilestoneRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedScheduleMilestoneRequest"];
-                "multipart/form-data": components["schemas"]["PatchedScheduleMilestoneRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScheduleMilestone"];
-                };
-            };
-        };
-    };
-    bookclubs_clubs_schedules_milestones_create_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                club_id: number;
-                schedule_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ScheduleMilestoneRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ScheduleMilestoneRequest"];
-                "multipart/form-data": components["schemas"]["ScheduleMilestoneRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScheduleMilestone"];
                 };
             };
         };

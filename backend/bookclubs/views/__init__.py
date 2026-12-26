@@ -17,10 +17,7 @@ from .posts import (
     ClubPostCreateView, ClubPostView, CommentLikeView, CommentReactView, CommentRepliesView, PostCommentCreateView,
     PostCommentsListView, PostDetailView, PostLikeView,
 )
-from .schedule import (
-    ReadingScheduleCreateView, ReadingScheduleDetailView, ReadingScheduleListView, ScheduleMilestoneCreateView,
-    ScheduleMilestoneDetailView, ScheduleMilestoneView,
-)
+from .schedule import ReadingScheduleCreateView, ReadingScheduleDetailView, ReadingScheduleListView
 from .reports import ReportCreateView
 from .invites import (
     AnswerInviteView, ClubInviteDetailView, ClubInvitesView, InviteCandidatesView, MyInvitesView,

@@ -13,6 +13,12 @@
   --paper: #fbf6ea;
   --paper-ink: #2a2419;
   --paper-muted: #6f634c;
+  /* the paper stays light in the dark theme, so its reds do too (styles/danger.css) */
+  --ax-danger: #a8352a;
+  --ax-danger-hover: #8d2a21;
+  --ax-danger-ink: #fff4ec;
+  --ax-danger-text: #a1301f;
+  --ax-danger-edge: transparent;
   display: grid;
   gap: 22px;
 }
@@ -395,15 +401,7 @@
   color: currentColor;
 }
 
-.tool.trash:hover:not(:disabled),
-.tool.trash:focus-visible {
-  background: rgba(168, 64, 47, 0.14);
-  color: #a8402f;
-}
-
 .toolDanger {
-  background: #a8402f;
-  color: #fff4ec;
   border-radius: 999px;
   padding: 0 12px;
 }
@@ -655,6 +653,15 @@
 }
 
 .dateRow {
+  /* its calendar is parchment in both themes too, like the note it opens from */
+  --ax-paper-raised: #fbf7ee;
+  --ax-surface: #e8dcc2;
+  --ax-line: #d9caa8;
+  --ax-ink: #1c2a22;
+  --ax-muted: #565e52;
+  --ax-accent: #2c5a43;
+  --ax-accent-ink: #f2e8d5;
+  --ax-accent-tint: #e5ebe2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -665,14 +672,17 @@
 }
 
 .wrap .dateInput {
-  padding: 5px 9px;
+  min-height: 40px;
+  padding: 0 12px;
   border: 1px solid rgba(111, 99, 76, 0.38);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.6);
   color: var(--paper-ink);
-  font: inherit;
-  font-size: 0.88rem;
-  color-scheme: light;
+  font-size: 0.92rem;
+}
+
+.wrap .dateInput svg {
+  color: var(--paper-muted);
 }
 
 .verdict {

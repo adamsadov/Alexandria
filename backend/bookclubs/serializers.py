@@ -15,7 +15,7 @@ from rest_framework import serializers
 
 from library.models import (
     Announcement, Book, BookClub, BookClubHistory, ClubMember, CommentReaction, Post, PostComment,
-    ClubEvent, ClubEventLink, ReadingSchedule, Report, ScheduleMilestone,
+    ClubEvent, ClubEventLink, ReadingSchedule, Report,
 )
 from library.selectors import author_names, book_cover, book_page_count
 
@@ -275,21 +275,12 @@ class AnnouncementSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class ScheduleMilestoneSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ScheduleMilestone
-        fields = ["id", "title", "target_date", "page_start", "page_end", "chapter_start", "chapter_end",
-                  "description"]
-        read_only_fields = ["schedule"]
-
-
 class ReadingScheduleSerializer(serializers.ModelSerializer):
-    milestones = ScheduleMilestoneSerializer(many=True, read_only=True)
     book_details = ClubBookSerializer(source="book", read_only=True, allow_null=True)
 
     class Meta:
         model = ReadingSchedule
-        fields = ["id", "book", "book_details", "start_date", "end_date", "is_active", "milestones"]
+        fields = ["id", "book", "book_details", "start_date", "end_date", "is_active"]
         extra_kwargs = {"book": {"required": False, "allow_null": True}}
 
 
@@ -306,24 +297,16 @@ class ClubEventLinkSerializer(serializers.ModelSerializer):
         return value
 
 
-class EventStopSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ScheduleMilestone
-        fields = ["id", "title", "target_date"]
-
-
 class ClubEventSerializer(serializers.ModelSerializer):
-    """``milestone`` is the stop it's about; ``links``, when sent, replace the ones it has."""
+    """``links``, when sent, replace the ones it has."""
     links = ClubEventLinkSerializer(many=True, required=False)
-    stop = EventStopSerializer(source="milestone", read_only=True, allow_null=True)
     created_by_username = serializers.CharField(source="created_by.username", read_only=True, allow_null=True)
 
     MOST_LINKS = 8
 
     class Meta:
         model = ClubEvent
-        fields = ["id", "title", "description", "starts_at", "milestone", "stop", "links", "created_by_username",
-                  "created_on"]
+        fields = ["id", "title", "description", "starts_at", "color", "links", "created_by_username", "created_on"]
         read_only_fields = ["created_on"]
 
     def validate_starts_at(self, value):
@@ -331,11 +314,6 @@ class ClubEventSerializer(serializers.ModelSerializer):
         if moved and value <= timezone.now():
             raise serializers.ValidationError("Pick a time that's still ahead.")
         return value
-
-    def validate_milestone(self, stop):
-        if stop and stop.schedule.club_id != self.context["club_id"]:
-            raise serializers.ValidationError("That stop isn't on this club's schedule.")
-        return stop
 
     def validate_links(self, links):
         if len(links) > self.MOST_LINKS:

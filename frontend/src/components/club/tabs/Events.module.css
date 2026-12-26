@@ -16,6 +16,15 @@
   color: var(--ax-muted);
 }
 
+.when::before {
+  content: "";
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 5px;
+  background: var(--event);
+}
+
 .when strong {
   color: var(--ax-ink);
   font-size: 1.1rem;
@@ -23,20 +32,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-.about,
 .note {
   margin: 0;
   color: var(--ax-ink);
   line-height: 1.6;
   overflow-wrap: anywhere;
-}
-
-.about {
-  color: var(--ax-muted);
-}
-
-.about em {
-  color: var(--ax-ink);
 }
 
 .note {
@@ -84,23 +84,37 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
-  background: var(--ax-accent-tint);
-  color: var(--ax-accent);
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--tile, #4a5763);
+  color: #fff;
+}
+
+.linkIcon[data-icon="doc"] { --tile: #2f62b5; }
+.linkIcon[data-icon="sheet"] { --tile: #1f7a4d; }
+.linkIcon[data-icon="slides"] { --tile: #a9560f; }
+.linkIcon[data-icon="form"] { --tile: #7446a8; }
+.linkIcon[data-icon="folder"] { --tile: #7d5f12; }
+.linkIcon[data-icon="call"] { --tile: #0f7480; }
+.linkIcon[data-icon="pdf"] { --tile: #b0342a; }
+.linkIcon[data-icon="video"] { --tile: #a33a63; }
+
+:global([data-theme="dark"]) .linkIcon {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
 }
 
 .linkIcon b {
-  font-size: 0.66rem;
+  font-size: 0.74rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 
-.linkIcon svg {
-  width: 18px;
-  height: 18px;
-  color: currentColor;
+/* the attribute outranks globals.css, which colours every svg */
+.linkIcon[data-icon] svg {
+  width: 21px;
+  height: 21px;
+  color: #fff;
 }
 
 .linkText {
@@ -171,11 +185,77 @@
   width: 18px;
   height: 18px;
   color: currentColor;
-  transition: transform 300ms var(--ease);
 }
 
-.calendarButton:hover svg {
-  transform: translateY(2px);
+/* Which calendar: a menu by the button, a sheet on a phone (useFloatingPanel) */
+.calendars {
+  position: fixed;
+  inset: auto;
+  width: 308px;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--ax-line);
+  border-radius: 16px;
+  background: var(--ax-paper-raised);
+  color: var(--ax-ink);
+  box-shadow: 0 2px 4px rgba(16, 28, 21, 0.1), 0 24px 48px -18px rgba(16, 28, 21, 0.55);
+  font-family: var(--ax-font-text);
+  animation: menu-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.calendars p {
+  margin: 0;
+  padding: 8px 12px 6px;
+  color: var(--ax-muted);
+  font-size: 0.9rem;
+}
+
+.calendars ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calendars a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  color: var(--ax-ink);
+  text-decoration: none;
+}
+
+.calendars a:hover {
+  background: var(--ax-accent-tint);
+}
+
+.calendars a:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: -2px;
+}
+
+.calendars a > span {
+  display: grid;
+}
+
+.calendars strong {
+  font-weight: 500;
+}
+
+.calendars small {
+  color: var(--ax-muted);
+  font-size: 0.84rem;
+}
+
+.calendars a svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--ax-accent);
 }
 
 .ownerTools {
@@ -213,18 +293,6 @@
   color: currentColor;
 }
 
-.tool[data-danger] {
-  color: var(--ax-heart);
-}
-
-.tool[data-danger]:hover {
-  background: color-mix(in srgb, var(--ax-heart) 12%, transparent);
-}
-
-:global([data-theme="dark"]) .tool[data-danger] {
-  color: #e59a88;
-}
-
 /* ---------------------------------------------------------------- the form */
 
 .whenRow {
@@ -237,30 +305,72 @@
   min-width: 0;
 }
 
-.whenRow input {
+/* Swatches; the picked one is ringed and ticked, so it isn't colour alone */
+.colors {
   min-width: 0;
-  color-scheme: light;
-}
-
-:global([data-theme="dark"]) .whenRow input {
-  color-scheme: dark;
-}
-
-.stopPick,
-.stopPick > button {
-  width: 100%;
-}
-
-/* .field-shaped, like the inputs around it */
-div.stopPick > button {
-  justify-content: space-between;
-  min-height: 48px;
-  padding: 0 14px;
+  margin: 0;
+  padding: 0;
   border: 0;
-  border-bottom: 1px solid var(--ax-line);
-  border-radius: 9px 9px 3px 3px;
-  background: color-mix(in srgb, var(--ax-surface) 55%, transparent);
-  font-size: 1rem;
+}
+
+.colors legend {
+  margin-bottom: 7px;
+  padding: 0;
+}
+
+.colors > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.colors label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--event);
+  cursor: pointer;
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease;
+}
+
+.colors label:hover {
+  transform: translateY(-2px);
+}
+
+.colors label:has(input:checked) {
+  box-shadow: 0 0 0 2px var(--ax-paper-raised), 0 0 0 4px var(--event);
+}
+
+.colors label:has(input:focus-visible) {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 6px;
+}
+
+.colors label input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.colors label svg {
+  width: 18px;
+  height: 18px;
+  color: var(--event-ink);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 160ms ease, transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.colors input:checked + svg {
+  opacity: 1;
+  transform: none;
 }
 
 .addLink {
@@ -342,6 +452,19 @@ div.stopPick > button {
   color: currentColor;
 }
 
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 @keyframes row-in {
   from {
     opacity: 0;
@@ -350,6 +473,21 @@ div.stopPick > button {
 }
 
 @media (max-width: 480px) {
+  /* !important: its place beside the button is set inline */
+  .calendars {
+    inset: auto 0 0 0 !important;
+    width: 100%;
+    max-width: none;
+    padding: 12px 10px calc(12px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+    animation-name: sheet-in;
+  }
+
+  .calendars::backdrop {
+    background: rgba(16, 28, 21, 0.45);
+  }
+
   .whenRow {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
@@ -368,13 +506,15 @@ div.stopPick > button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .linkRow {
+  .linkRow,
+  .calendars {
     animation: none;
   }
 
   .link,
   .link .away,
-  .calendarButton svg {
+  .colors label,
+  .colors label svg {
     transition: none;
   }
 }

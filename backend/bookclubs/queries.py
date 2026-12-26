@@ -84,7 +84,7 @@ def announcements_queryset():
 
 def schedules_queryset():
     return (ReadingSchedule.objects.order_by("-is_active", "-start_date")
-            .prefetch_related("milestones", Prefetch("book", queryset=books_with_details())))
+            .prefetch_related(Prefetch("book", queryset=books_with_details())))
 
 
 # How much of a thread one request sends. A top-level comment shows its first

@@ -4,7 +4,7 @@ from .models import (
     Author, Publisher, Book, BookAuthor, Genre, BookGenre, Edition, CoverImage,
     User, UserBook, Achievement, UserAchievement, UserProfile, Shelf, ShelfEdition, Journal,
     JournalEntry, Review, Community, CommunityUser, BookClub, ClubMember,
-    Post, PostComment, ReviewComment, ShelfComment, Announcement, ReadingSchedule, ScheduleMilestone, Report,
+    Post, PostComment, ReviewComment, ShelfComment, Announcement, ReadingSchedule, Report,
     ClubEvent, ClubEventLink,
     Friendship, UserRequest, Notification,
 ) 
@@ -290,14 +290,6 @@ class ReadingScheduleAdmin(admin.ModelAdmin):
     autocomplete_fields = ['book', 'club']
     date_hierarchy = 'start_date'
 
-@admin.register(ScheduleMilestone)
-class ScheduleMilestoneAdmin(admin.ModelAdmin):
-    list_display = ('title', 'schedule', 'target_date', 'page_start', 'page_end', 'chapter_start', 'chapter_end')
-    search_fields = ('title', 'description', 'schedule__book__title', 'schedule__club__name')
-    list_filter = ('target_date',)
-    autocomplete_fields = ['schedule']
-    date_hierarchy = 'target_date'
-
 class ClubEventLinkInline(admin.TabularInline):
     model = ClubEventLink
     extra = 0
@@ -307,7 +299,7 @@ class ClubEventLinkInline(admin.TabularInline):
 class ClubEventAdmin(admin.ModelAdmin):
     list_display = ('title', 'club', 'starts_at', 'created_by')
     search_fields = ('title', 'description', 'club__name')
-    raw_id_fields = ('club', 'milestone', 'created_by')
+    raw_id_fields = ('club', 'created_by')
     date_hierarchy = 'starts_at'
     inlines = [ClubEventLinkInline]
 

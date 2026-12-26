@@ -9,7 +9,7 @@ agenda, a PDF, a Google Doc or a video call.
     GET    /api/bookclubs/clubs/<id>/events/<pk>/calendar/ the event as an .ics file
 
 Events belong to the club, not to its reading schedule, so they outlast the
-book; one can point at a stop it's about. A new one lands in every other
+book. A new one lands in every other
 member's noticeboard, unless they've muted the club. ``links`` are only ever
 addresses (nothing is uploaded), and saving them replaces the whole list.
 """

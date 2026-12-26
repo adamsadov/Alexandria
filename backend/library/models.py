@@ -1014,46 +1014,6 @@ class ReadingSchedule(models.Model):
     def __str__(self):
         return f"{self.club.name} - {self.book.title} ({self.start_date} to {self.end_date})"
 
-class ScheduleMilestone(models.Model):
-    """
-    Schedule Milestone Table
-    
-    Defines specific milestones/checkpoints in a reading schedule.
-    
-    Variables:
-        schedule: Foreign Key to ReadingSchedule
-        title: Title of the milestone 
-        target_date: When this milestone should be completed by
-        page_start: Starting page for this milestone
-        page_end: Ending page for this milestone
-        description: Optional description with more details
-    """
-    schedule = models.ForeignKey(
-        "ReadingSchedule", 
-        on_delete=models.CASCADE, 
-        related_name="milestones"
-    )
-    title = models.CharField(max_length=100)
-    target_date = models.DateField()
-    page_start = models.PositiveIntegerField(null=True, blank=True)
-    page_end = models.PositiveIntegerField(null=True, blank=True)
-    chapter_start = models.CharField(max_length=50, null=True, blank=True)
-    chapter_end = models.CharField(max_length=50, null=True, blank=True)
-    description = models.TextField(null=True, blank=True)
-    
-    class Meta:
-        verbose_name = "Schedule Milestone"
-        verbose_name_plural = "Schedule Milestones"
-        ordering = ['schedule', 'target_date']
-        indexes = [
-            models.Index(fields=['schedule']),
-            models.Index(fields=['target_date'])
-        ]
-
-    def __str__(self):
-        return f"{self.schedule.club.name} - {self.title} ({self.target_date})"
-
-
     
 # Post table for book club post and community post.
 class Post(models.Model):
@@ -1371,18 +1331,29 @@ class UserRequest(models.Model):
         return f"{self.get_kind_display()} {self.sender} → {self.recipient} ({self.status})"
 
 
+class EventColor(models.TextChoices):
+    """What an event can wear on the calendar; the shades are in the app's styles/event-colors.css"""
+    GREEN = "green", "Green"
+    TEAL = "teal", "Teal"
+    BLUE = "blue", "Blue"
+    PLUM = "plum", "Plum"
+    ROSE = "rose", "Rose"
+    COPPER = "copper", "Copper"
+    GOLD = "gold", "Gold"
+    SLATE = "slate", "Slate"
+
+
 class ClubEvent(models.Model):
     """
     Something a club does together at a set time (#61): a discussion night, an
     author call. It's the club's rather than the schedule's, so it stays when
-    the book changes; ``milestone`` is the stop it's about, if any.
+    the book changes.
     """
     club = models.ForeignKey("BookClub", on_delete=models.CASCADE, related_name="events")
     title = models.CharField(max_length=120)
     description = models.TextField(blank=True, default="")
     starts_at = models.DateTimeField()
-    milestone = models.ForeignKey(ScheduleMilestone, null=True, blank=True, on_delete=models.SET_NULL,
-                                  related_name="events")
+    color = models.CharField(max_length=12, choices=EventColor.choices, default=EventColor.GREEN)
     created_by = models.ForeignKey("User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     created_on = models.DateTimeField(auto_now_add=True)
 

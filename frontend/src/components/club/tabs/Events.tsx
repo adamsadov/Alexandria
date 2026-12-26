@@ -5,89 +5,49 @@
  * that adds or changes one.
  *
  *   Discussion night                                  (×)
- *   Thu 14 Jan · 19:30              in 3 days
- *   About Part one, read by 10 Jan
+ *   Thu 14 Jan, 7:30 PM             in 3 days
  *   Bring a snack.
- *   ┌ [doc] Agenda        Google Doc · docs.google.com  ↗ ┐
- *   └ [pdf] Chapter notes PDF · example.com             ↗ ┘
- *   [Add to my calendar]              [Remove] [Edit]      ← owners
+ *   ┌ [▤] Agenda        Google Docs · docs.google.com ↗ ┐
+ *   └ [PDF] Notes       PDF · example.com             ↗ ┘
+ *   [Add to my calendar]              [Edit] [Remove]      ← owners
  *
  * Links are addresses only. They open in a new tab, and always say where
  * they go. Each one's icon comes from its address (lib/eventLinks).
  */
 import { FormEvent, useId, useRef, useState } from "react";
-import {
-  ArrowUpRight,
-  CalendarArrowDown,
-  ClipboardList,
-  FileSpreadsheet,
-  FileText,
-  HardDrive,
-  Link2,
-  Pencil,
-  Plus,
-  Presentation,
-  Trash2,
-  Video,
-  X,
-} from "lucide-react";
-import { Dropdown } from "@/components/ui/Dropdown";
-import {
-  createEvent,
-  dayLabel,
-  deleteEvent,
-  eventCalendarUrl,
-  isoDay,
-  timeLabel,
-  updateEvent,
-  type ClubEvent,
-  type Milestone,
-} from "@/lib/clubRoom";
-import { LINK_KIND_LABEL, linkDomain, linkKind, webAddress, type LinkKind } from "@/lib/eventLinks";
+import { ArrowUpRight, Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { DatePicker } from "@/components/ui/DatePicker";
+import { TimePicker } from "@/components/ui/TimePicker";
+import { createEvent, deleteEvent, updateEvent, type ClubEvent, type EventColor } from "@/lib/clubRoom";
+import { dayLabel, isoDay, timeLabel, timeOfDay } from "@/lib/dates";
+import { kindLabel, linkDomain, linkKind, webAddress } from "@/lib/eventLinks";
 import form from "@/components/shelves/ShelfFormDialog.module.css";
+import { CalendarMenu } from "./CalendarMenu";
+import { howSoon } from "./howSoon";
+import { LinkIcon } from "./LinkIcon";
 import styles from "./Events.module.css";
 
 /** The server's limit too (ClubEventSerializer.MOST_LINKS) */
 const MOST_LINKS = 8;
 
-const ICONS: Record<LinkKind, typeof FileText> = {
-  pdf: FileText,
-  doc: FileText,
-  sheet: FileSpreadsheet,
-  slides: Presentation,
-  form: ClipboardList,
-  drive: HardDrive,
-  call: Video,
-  link: Link2,
-};
-
-function LinkIcon({ kind }: { kind: LinkKind }) {
-  const Icon = ICONS[kind];
-  return (
-    <span className={styles.linkIcon} data-kind={kind} aria-hidden>
-      {kind === "pdf" ? <b>PDF</b> : <Icon />}
-    </span>
-  );
-}
-
-/** "today", "tomorrow", "in 3 days"; nothing once it's over */
-function until(startsAt: string) {
-  const now = new Date();
-  const day = new Date(startsAt);
-  const days = Math.round(
-    (new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime() -
-      new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) /
-      86400000
-  );
-  if (days < 0) return null;
-  return days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
-}
+/** In the order they're offered; the shades are in styles/event-colors.css */
+const COLORS: { value: EventColor; name: string }[] = [
+  { value: "green", name: "Green" },
+  { value: "teal", name: "Teal" },
+  { value: "blue", name: "Blue" },
+  { value: "plum", name: "Plum" },
+  { value: "rose", name: "Rose" },
+  { value: "copper", name: "Copper" },
+  { value: "gold", name: "Gold" },
+  { value: "slate", name: "Slate" },
+];
 
 /* ------------------------------------------------------------------ reading one */
 
 export function EventView({
   event,
   clubId,
+  clubName,
   isOwner,
   busy,
   setBusy,
@@ -96,6 +56,7 @@ export function EventView({
 }: {
   event: ClubEvent;
   clubId: number;
+  clubName: string;
   isOwner: boolean;
   busy: boolean;
   setBusy: (busy: boolean) => void;
@@ -104,7 +65,7 @@ export function EventView({
 }) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const away = until(event.starts_at);
+  const soon = howSoon(event.starts_at, Date.now());
 
   async function remove() {
     setBusy(true);
@@ -120,17 +81,12 @@ export function EventView({
 
   return (
     <div className={form.form}>
-      <div className={styles.when}>
+      <div className={styles.when} data-event-color={event.color}>
         <strong>
           {dayLabel(event.starts_at, { weekday: true })}, {timeLabel(event.starts_at)}
         </strong>
-        <span>{away ?? "It's over"}</span>
+        <span>{soon === "now" ? "happening now" : (soon ?? "It's over")}</span>
       </div>
-      {event.stop && (
-        <p className={styles.about}>
-          About <em>{event.stop.title}</em>, read by {dayLabel(event.stop.target_date)}
-        </p>
-      )}
       {event.description && <p className={styles.note}>{event.description}</p>}
       {!!event.links?.length && (
         <ul className={styles.links}>
@@ -142,9 +98,9 @@ export function EventView({
                 <a href={link.url} target="_blank" rel="noopener noreferrer" className={styles.link}>
                   <LinkIcon kind={kind} />
                   <span className={styles.linkText}>
-                    <span className={styles.linkLabel}>{link.label || LINK_KIND_LABEL[kind]}</span>
+                    <span className={styles.linkLabel}>{link.label || kindLabel(kind)}</span>
                     <span className={styles.linkWhere}>
-                      {link.label && kind !== "link" ? `${LINK_KIND_LABEL[kind]} · ` : ""}
+                      {link.label && kind !== "link" ? `${kindLabel(kind)} · ` : ""}
                       {domain}
                     </span>
                   </span>
@@ -167,24 +123,21 @@ export function EventView({
             <button type="button" className={form.secondary} onClick={() => setConfirming(false)} disabled={busy} autoFocus>
               Keep it
             </button>
-            <button type="button" className={form.danger} onClick={remove} disabled={busy}>
+            <button data-danger="solid" type="button" className={form.danger} onClick={remove} disabled={busy}>
               {busy ? "Removing" : "Remove it"}
             </button>
           </div>
         </div>
       ) : (
         <div className={styles.viewActions}>
-          <a className={styles.calendarButton} href={eventCalendarUrl(clubId, event.id)} download>
-            <CalendarArrowDown aria-hidden />
-            Add to my calendar
-          </a>
+          <CalendarMenu event={event} clubId={clubId} clubName={clubName} />
           {isOwner && (
             <span className={styles.ownerTools}>
               <button data-action="edit" type="button" className={styles.tool} onClick={onEdit}>
                 <Pencil aria-hidden />
                 Edit
               </button>
-              <button data-action="delete" type="button" className={styles.tool} data-danger onClick={() => setConfirming(true)}>
+              <button data-action="delete" type="button" className={styles.tool} data-danger="soft" onClick={() => setConfirming(true)}>
                 <Trash2 aria-hidden />
                 Remove
               </button>
@@ -203,11 +156,7 @@ type LinkDraft = { key: number; label: string; url: string };
 export function EventForm({
   event,
   clubId,
-  stops,
-  title,
-  onTitle,
-  date,
-  onDate,
+  startOn,
   busy,
   setBusy,
   onCancel,
@@ -215,21 +164,19 @@ export function EventForm({
 }: {
   event: ClubEvent | null;
   clubId: number;
-  /** The stops it can be about */
-  stops: Milestone[];
-  /** Held by the dialog, so they stay when you switch between a stop and an event */
-  title: string;
-  onTitle: (title: string) => void;
-  date: string;
-  onDate: (date: string) => void;
+  /** The day a new one starts out on */
+  startOn: string;
   busy: boolean;
   setBusy: (busy: boolean) => void;
   onCancel: () => void;
   onSaved: (event: ClubEvent, isNew: boolean) => void;
 }) {
   const id = useId();
-  const [time, setTime] = useState(() => (event ? timeLabel(event.starts_at) : "19:00"));
-  const [stop, setStop] = useState<number>(event?.milestone ?? 0); // 0: none
+  const today = isoDay(new Date());
+  const [title, setTitle] = useState(event?.title ?? "");
+  const [date, setDate] = useState(() => (event ? isoDay(new Date(event.starts_at)) : startOn));
+  const [time, setTime] = useState(() => (event ? timeOfDay(event.starts_at) : "19:00"));
+  const [color, setColor] = useState<EventColor>(event?.color ?? "green");
   const [description, setDescription] = useState(event?.description ?? "");
   const [links, setLinks] = useState<LinkDraft[]>(() =>
     (event?.links ?? []).map((l, i) => ({ key: i, label: l.label ?? "", url: l.url }))
@@ -251,7 +198,7 @@ export function EventForm({
     setBadLink(null);
     if (!title.trim() || !date || !time) return setError("An event needs a name, a day and a time.");
     const startsAt = new Date(`${date}T${time}`);
-    const moved = !event || date !== isoDay(new Date(event.starts_at)) || time !== timeLabel(event.starts_at);
+    const moved = !event || date !== isoDay(new Date(event.starts_at)) || time !== timeOfDay(event.starts_at);
     if (Number.isNaN(startsAt.getTime())) return setError("That day or time doesn't look right.");
     if (moved && startsAt <= new Date()) return setError("Pick a time that's still ahead.");
 
@@ -272,7 +219,7 @@ export function EventForm({
       const draft = {
         title: title.trim(),
         description: description.trim(),
-        milestone: stop || null,
+        color,
         links: kept,
         ...(moved ? { starts_at: startsAt.toISOString() } : {}),
       };
@@ -299,7 +246,7 @@ export function EventForm({
             value={title}
             maxLength={120}
             placeholder="Discussion night"
-            onChange={(e) => onTitle(e.target.value)}
+            onChange={(e) => setTitle(e.target.value)}
           />
         </div>
       </div>
@@ -309,37 +256,37 @@ export function EventForm({
           <label htmlFor={`${id}-d`} className={form.label}>
             Day
           </label>
-          <div className={form.inputWrap}>
-            <input id={`${id}-d`} type="date" className={form.input} value={date} onChange={(e) => onDate(e.target.value)} />
-          </div>
+          {/* one that's over can keep its day while the rest is changed */}
+          <DatePicker id={`${id}-d`} label="Day" value={date} onChange={setDate} min={date < today ? date : today} />
         </div>
         <div className={form.field}>
           <label htmlFor={`${id}-h`} className={form.label}>
             Time
           </label>
-          <div className={form.inputWrap}>
-            <input id={`${id}-h`} type="time" className={form.input} value={time} onChange={(e) => setTime(e.target.value)} />
-          </div>
+          <TimePicker id={`${id}-h`} label="Time" value={time} onChange={setTime} />
         </div>
       </div>
 
-      {stops.length > 0 && (
-        <div className={form.field}>
-          <span className={form.label}>
-            About a stop <span className={form.optional}>optional</span>
-          </span>
-          <Dropdown
-            label="About a stop"
-            className={styles.stopPick}
-            value={stop}
-            onChange={setStop}
-            options={[
-              { value: 0, label: "No stop in particular" },
-              ...stops.map((s) => ({ value: s.id, label: s.title, meta: dayLabel(s.target_date) })),
-            ]}
-          />
+      <fieldset className={styles.colors}>
+        <legend className={form.label}>
+          Colour <span className={form.optional}>on the calendar</span>
+        </legend>
+        <div>
+          {COLORS.map((c) => (
+            <label key={c.value} data-event-color={c.value} title={c.name}>
+              <input
+                type="radio"
+                name={`${id}-c`}
+                value={c.value}
+                aria-label={c.name}
+                checked={color === c.value}
+                onChange={() => setColor(c.value)}
+              />
+              <Check aria-hidden strokeWidth={3} />
+            </label>
+          ))}
         </div>
-      )}
+      </fieldset>
 
       <div className={form.field}>
         <label htmlFor={`${id}-x`} className={form.label}>

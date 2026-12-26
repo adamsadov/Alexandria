@@ -169,22 +169,9 @@
   border-color: var(--ax-ink);
 }
 
-/* friends: a quiet Remove that warms to the warning colour when you reach for it */
-.friends:hover:not(:disabled),
-.friends:focus-visible {
-  border-color: color-mix(in srgb, var(--ax-heart) 45%, transparent);
-  color: var(--ax-heart);
-}
-
 .ask {
   color: var(--ax-muted);
   font-size: 0.9rem;
-}
-
-.remove {
-  border-color: transparent;
-  background: var(--ax-heart);
-  color: #fff;
 }
 
 .keep {

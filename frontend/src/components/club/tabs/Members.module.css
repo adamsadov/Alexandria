@@ -512,11 +512,11 @@
 }
 
 .menu .menuDanger {
-  color: #a8402f;
+  color: var(--ax-danger-text);
 }
 
 .members .menu .menuDanger svg {
-  color: #a8402f;
+  color: currentColor;
 }
 
 .confirm {
@@ -539,11 +539,6 @@
   font: inherit;
   font-size: 0.84rem;
   cursor: pointer;
-}
-
-.danger {
-  background: #a8402f;
-  color: #fff4ec;
 }
 
 .plain {

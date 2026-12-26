@@ -5,7 +5,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from library.models import (
-    Author, Book, BookClub, BookClubHistory, ClubMember, Post, PostComment, ReadingSchedule, Report, ScheduleMilestone, User,
+    Author, Book, BookClub, BookClubHistory, ClubMember, Post, PostComment, ReadingSchedule, Report, User,
 )
 
 
@@ -84,7 +84,6 @@ class ClubSocialTests(TestCase):
         today = date.today()
         schedule = ReadingSchedule.objects.create(club=self.club, book=self.dune, start_date=today - timedelta(days=5),
                                                   end_date=today + timedelta(days=20), is_active=True)
-        ScheduleMilestone.objects.create(schedule=schedule, title="Part one", target_date=today)
         return schedule
 
     def test_changing_book_resets_pages_and_keeps_schedule_for_new_book(self):
@@ -130,19 +129,15 @@ class ClubSocialTests(TestCase):
 
     # --- schedule editing ---------------------------------------------------
 
-    def test_owner_edits_and_deletes_schedule_and_milestones(self):
+    def test_owner_edits_and_deletes_schedule(self):
         schedule = ReadingSchedule.objects.create(club=self.club, book=self.dune, start_date="2026-12-01",
                                                   end_date="2026-12-31")
-        stop = ScheduleMilestone.objects.create(schedule=schedule, title="Part one", target_date="2026-12-10")
         base = f"/api/bookclubs/clubs/{self.club.id}/schedules/{schedule.id}/"
         self.assertEqual(self.as_user(self.member).patch(base, {"end_date": "2027-01-15"}, format="json").status_code,
                          403)
         client = self.as_user(self.owner)
         self.assertEqual(client.patch(base, {"end_date": "2027-01-15"}, format="json").json()["end_date"],
                          "2027-01-15")
-        moved = client.patch(f"{base}milestones/{stop.id}/", {"target_date": "2026-12-12"}, format="json")
-        self.assertEqual(moved.json()["target_date"], "2026-12-12")
-        self.assertEqual(client.delete(f"{base}milestones/{stop.id}/").status_code, 204)
         self.assertEqual(client.delete(base).status_code, 204)
 
     # --- spoilers, page sync ------------------------------------------------

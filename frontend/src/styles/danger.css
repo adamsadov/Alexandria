@@ -1,0 +1,34 @@
+/*
+ * Anything that deletes, removes or takes down is red before you touch it,
+ * everywhere in the app. Put data-danger on the button:
+ *
+ *   data-danger="solid"  a button in its own right, and the one that does it
+ *                        ("Remove schedule", then "Remove it")
+ *   data-danger="soft"   one of a row of small tools ("Edit", "Delete")
+ *
+ * Shape and size stay with the component; !important keeps its colours from
+ * winning. The reds are the --ax-danger tokens in alexandria-palette.css.
+ */
+[data-danger="solid"] {
+  border-color: var(--ax-danger-edge) !important;
+  background: var(--ax-danger) !important;
+  color: var(--ax-danger-ink) !important;
+}
+
+[data-danger="solid"]:hover:not(:disabled) {
+  background: var(--ax-danger-hover) !important;
+}
+
+[data-danger="soft"] {
+  background: color-mix(in srgb, var(--ax-danger) 13%, transparent) !important;
+  color: var(--ax-danger-text) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ax-danger-text) 45%, transparent) !important;
+}
+
+[data-danger="soft"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ax-danger) 24%, transparent) !important;
+}
+
+[data-danger] svg {
+  color: currentColor !important;
+}

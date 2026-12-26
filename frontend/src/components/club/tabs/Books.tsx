@@ -86,13 +86,12 @@ export function BooksTab({ club, isOwner, onChanged }: { club: ClubDetail; isOwn
     needsChoice && schedule ? (
       <fieldset className={styles.choice}>
         <legend>
-          The schedule ({dayLabel(schedule.start_date)} – {dayLabel(schedule.end_date)}
-          {schedule.milestones?.length ? `, ${schedule.milestones.length} stops` : ""})
+          The schedule ({dayLabel(schedule.start_date)} – {dayLabel(schedule.end_date)})
         </legend>
         <label>
           <input type="radio" name="schedule-choice" checked={choice === "keep"} onChange={() => setChoice("keep")} />
           <span>
-            {ending ? "Keep it as a record" : "Keep its dates and stops"}
+            {ending ? "Keep it as a record" : "Keep its dates"}
             <small>{ending ? "It's closed off today." : `They carry over to ${pick ? pick.title : "the new book"}.`}</small>
           </span>
         </label>
@@ -100,7 +99,7 @@ export function BooksTab({ club, isOwner, onChanged }: { club: ClubDetail; isOwn
           <input type="radio" name="schedule-choice" checked={choice === "delete"} onChange={() => setChoice("delete")} />
           <span>
             Delete it
-            <small>The dates and every stop go.</small>
+            <small>The dates go. Events stay.</small>
           </span>
         </label>
       </fieldset>

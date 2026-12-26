@@ -176,8 +176,8 @@ def set_down_book(club, *, next_book, schedule, early):
     Move the club off its current book: record it in the history, put every
     member back to page 0 ("Not Started"), and deal with the active schedule.
 
-    ``schedule`` is "delete" (remove it and its stops) or "keep": with a next
-    book the schedule's dates and stops carry over to it; without one (ended
+    ``schedule`` is "delete" (remove it) or "keep": with a next
+    book the schedule's dates carry over to it; without one (ended
     early) it stays as a record, closed off today.
     """
     previous = club.book

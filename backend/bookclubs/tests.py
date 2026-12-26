@@ -3,7 +3,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 from library.models import (
     Book, BookClub, ClubMember, User, 
-    BookClubHistory, Announcement, ReadingSchedule, ScheduleMilestone
+    BookClubHistory, Announcement, ReadingSchedule
 )
 from datetime import date, timedelta
 
@@ -123,15 +123,6 @@ class BookClubDetailAPITest(APITestCase):
             start_date=date.today(),
             end_date=date.today() + timedelta(days=30),
             is_active=True
-        )
-        
-        # Add schedule milestones
-        self.milestone = ScheduleMilestone.objects.create(
-            schedule=self.schedule,
-            title="Chapters 1-5",
-            target_date=date.today() + timedelta(days=10),
-            page_start=1,
-            page_end=50
         )
     
     def test_club_detail(self):
@@ -386,27 +377,6 @@ class ReadingScheduleAPITest(APITestCase):
             end_date=date.today() + timedelta(days=30),
             is_active=True
         )
-        
-        # Create milestones
-        self.milestone1 = ScheduleMilestone.objects.create(
-            schedule=self.active_schedule,
-            title="Chapters 1-5",
-            target_date=date.today() + timedelta(days=10),
-            page_start=1,
-            page_end=50,
-            chapter_start="1",
-            chapter_end="5"
-        )
-        
-        self.milestone2 = ScheduleMilestone.objects.create(
-            schedule=self.active_schedule,
-            title="Chapters 6-10",
-            target_date=date.today() + timedelta(days=20),
-            page_start=51,
-            page_end=100,
-            chapter_start="6",
-            chapter_end="10"
-        )
     
     def test_list_schedules(self):
         """Test listing reading schedules"""
@@ -471,29 +441,6 @@ class ReadingScheduleAPITest(APITestCase):
         
         # Verify no new schedule was created
         self.assertEqual(ReadingSchedule.objects.count(), 1)
-    
-    def test_list_schedule_milestones(self):
-        """Test listing schedule milestones"""
-        self.client.force_authenticate(user=self.regular_user)
-        url = reverse('bookclubs:schedule-milestones', kwargs={
-            'club_id': self.club.id,
-            'schedule_id': self.active_schedule.id
-        })
-        
-        response = self.client.get(url)
-        
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 2)
-        
-        # Check milestone details
-        self.assertEqual(response.data[0]['title'], 'Chapters 1-5')
-        self.assertEqual(response.data[1]['title'], 'Chapters 6-10')
-        
-        # Check page ranges
-        self.assertEqual(response.data[0]['page_start'], 1)
-        self.assertEqual(response.data[0]['page_end'], 50)
-        self.assertEqual(response.data[1]['page_start'], 51)
-        self.assertEqual(response.data[1]['page_end'], 100)
 
 
 class MemberProgressAPITest(APITestCase):

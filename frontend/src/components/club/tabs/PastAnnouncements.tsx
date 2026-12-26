@@ -164,7 +164,7 @@ function PastCard({
           <button type="button" className={styles.tool} onClick={() => setMode("idle")} disabled={busy}>
             Keep it
           </button>
-          <button type="button" className={styles.toolDanger} onClick={remove} disabled={busy}>
+          <button data-danger="solid" type="button" className={styles.toolDanger} onClick={remove} disabled={busy}>
             {busy ? "Deleting" : "Delete"}
           </button>
         </div>
@@ -182,7 +182,8 @@ function PastCard({
           </button>
           <button
             type="button"
-            className={`${styles.tool} ${styles.trash}`}
+            data-danger="soft"
+            className={styles.tool}
             onClick={() => setMode("deleting")}
             aria-label={`Delete “${item.title}” for good`}
           >
