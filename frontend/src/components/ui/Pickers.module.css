@@ -52,10 +52,42 @@
   cursor: default;
 }
 
-.field span {
+.field > span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* The time in the field: rolling digits, then AM or PM on a reel of its own */
+.time {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.time i {
+  padding: 0 0.06em;
+  font-style: normal;
+}
+
+.halfReel {
+  height: 1em;
+  margin-left: 0.3em;
+  overflow: hidden;
+}
+
+.halfReel > span {
+  display: grid;
+  transition: transform 560ms cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+
+.halfReel[data-pm] > span {
+  transform: translateY(-1em);
+}
+
+.halfReel b {
+  height: 1em;
+  font-weight: inherit;
 }
 
 .root .field svg {
@@ -337,6 +369,31 @@
   outline: none;
 }
 
+/* Rolling digits lie over the box until you type in it */
+.box {
+  position: relative;
+  flex: none;
+}
+
+.panel .clock .box[data-set] input:not(:focus) {
+  color: transparent;
+}
+
+.box .boxRoll {
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--ax-ink);
+  font-family: var(--ax-font-display);
+  font-size: 1.9rem;
+  pointer-events: none;
+}
+
+.box input:focus + .boxRoll {
+  visibility: hidden;
+}
+
 .panel .clock input:focus {
   box-shadow: 0 0 0 2px var(--ax-accent);
 }
@@ -477,6 +534,7 @@
   }
 
   .half::before,
+  .halfReel > span,
   .day {
     transition: none;
   }

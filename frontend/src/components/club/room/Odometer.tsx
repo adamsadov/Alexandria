@@ -8,8 +8,9 @@ import styles from "./Odometer.module.css";
 
 const REEL = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
-export function Odometer({ value, className }: { value: number; className?: string }) {
-  const digits = String(Math.max(0, Math.round(value))).split("");
+/** ``pad`` keeps leading zeros: 5 with pad 2 is 05, as in 7:05. */
+export function Odometer({ value, pad = 1, className }: { value: number; pad?: number; className?: string }) {
+  const digits = String(Math.max(0, Math.round(value))).padStart(pad, "0").split("");
   return (
     <span className={`${styles.odometer} ${className ?? ""}`} aria-hidden>
       {digits.map((d, i) => (

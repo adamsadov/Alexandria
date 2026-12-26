@@ -5,7 +5,7 @@
  *   data-action="add"     a plus turns a quarter on hover   (Start a club, Post an announcement ...);
  *                         a calendar-plus hops instead      (Add an event)
  *   data-action="edit"    the pen scribbles                 (Edit, Update reading window, Start a discussion ...)
- *   data-action="delete"  the bin shakes                    (Take down, Remove schedule, Delete ...)
+ *   data-action="delete"  the bin shakes                    (Take down, Delete ...)
  *
  * Colour stays with the component; anything destructive is red (danger.css).
  */

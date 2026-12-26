@@ -54,7 +54,7 @@ Use this for a band that should stand apart, like the landing page's privacy sec
 | `--ax-danger-ink` | `#fff4ec` | `#fff8f4` | Text on it |
 | `--ax-danger-text` | `#a1301f` | `#f3a294` | Red text on paper |
 
-Put `data-danger` on the button (`styles/danger.css`): `"solid"` for a button in its own right and for the one that does it, `"soft"` for one in a row of small tools. It's red before you touch it, not only on hover.
+Put `data-danger` on the button (`styles/danger.css`): `"solid"` for a button in its own right and for the one that does it, `"soft"` for one in a row of small tools, `"text"` for plain red words that only open a question ("Remove schedule"). It's red before you touch it, not only on hover.
 
 ### Event colours
 Eight presets an owner can give a club event, in `styles/event-colors.css` (`data-event-color`). They are for events only, and none is red.
@@ -94,7 +94,7 @@ Book titles are the one place the serif appears inside UI, such as on cards, in 
 ## Principles
 - **Parchment, not white.** Pages sit on `--ax-paper`; content that needs to lift sits on `--ax-paper-raised`.
 - **Green means act.** `--ax-accent` is for things you can press or that are selected. Don't use it for decoration, so it keeps that meaning.
-- **Red means it removes something.** Every destructive button uses `data-danger`; nothing else is a red button.
+- **Red means it removes something.** Every destructive action uses `data-danger`, and the button that does it is solid red; nothing else is red.
 - **Our own pickers.** Use `ui/DatePicker` and `ui/TimePicker`, never `<input type="date">` or `"time"`. Times read as 7:30 PM.
 - **One main button per view,** filled green; other actions are outlined or plain text in green.
 - **No violet or blue accents.** The old palette's blue links (`--link`) and blue tags (`--tag-*`) go away as pages move over.

@@ -13,7 +13,7 @@
  *                                         │ After that              │
  *                                         │ 28 Author call          │
  *                                         │ Past events ▾           │
- *                                         │ (Remove schedule)       │
+ *                                         │  Remove schedule        │
  *                                         └─────────────────────────┘
  *
  * The shaded band is the reading window. Events are the club's own, need no
@@ -22,7 +22,7 @@
  */
 import { FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
 import { BookCover } from "@/components/books/BookCover";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { useSmoothHeight } from "@/hooks/useSmoothHeight";
@@ -557,14 +557,12 @@ function Plan({
             </div>
           ) : (
             <button
-              data-action="delete"
-              data-danger="solid"
+              data-danger="text"
               type="button"
               className={styles.removeButton}
               onClick={() => setConfirmRemove(true)}
             >
-              <Trash2 aria-hidden />
-              Remove schedule
+              <span>Remove schedule</span>
             </button>
           )}
         </div>

@@ -13,10 +13,12 @@
  *   <TimePicker label="Time" value={time} onChange={setTime} />
  *
  * Times are "HH:MM" in 24 hours ("" for none), and shown as 7:30 PM. Typing
- * 19 for the hour means 7 PM.
+ * 19 for the hour means 7 PM. The digits roll to a new time, in the field and
+ * in the boxes; a box you are typing in shows plain text.
  */
 import { KeyboardEvent, useEffect, useState } from "react";
 import { Clock } from "lucide-react";
+import { Odometer } from "@/components/club/room/Odometer";
 import { clockLabel } from "@/lib/dates";
 import { useFloatingPanel } from "./useFloatingPanel";
 import styles from "./Pickers.module.css";
@@ -98,35 +100,55 @@ export function TimePicker({ label, value, onChange, id, placeholder = "Pick a t
         }}
       >
         <Clock aria-hidden />
-        <span>{value ? clockLabel(value) : placeholder}</span>
+        {value ? (
+          <span className={styles.time} aria-hidden>
+            <Odometer value={hour} />
+            <i>:</i>
+            <Odometer value={m} pad={2} />
+            <span className={styles.halfReel} data-pm={pm || undefined}>
+              <span>
+                <b>AM</b>
+                <b>PM</b>
+              </span>
+            </span>
+          </span>
+        ) : (
+          <span>{placeholder}</span>
+        )}
       </button>
 
       {open && (
         <div {...panel.props} className={styles.panel} role="dialog" aria-label={label}>
           <div className={styles.clock}>
-            <input
-              inputMode="numeric"
-              autoComplete="off"
-              aria-label="Hour, typed"
-              value={typed.hour ?? (value ? String(hour) : "")}
-              placeholder="7"
-              onFocus={(e) => e.target.select()}
-              onChange={(e) => typeHour(e.target.value)}
-              onBlur={() => setTyped((t) => ({ ...t, hour: undefined }))}
-              onKeyDown={boxKeys}
-            />
+            <span className={styles.box} data-set={value ? true : undefined}>
+              <input
+                inputMode="numeric"
+                autoComplete="off"
+                aria-label="Hour, typed"
+                value={typed.hour ?? (value ? String(hour) : "")}
+                placeholder="7"
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => typeHour(e.target.value)}
+                onBlur={() => setTyped((t) => ({ ...t, hour: undefined }))}
+                onKeyDown={boxKeys}
+              />
+              {value && <Odometer value={hour} className={styles.boxRoll} />}
+            </span>
             <b aria-hidden>:</b>
-            <input
-              inputMode="numeric"
-              autoComplete="off"
-              aria-label="Minute, typed"
-              value={typed.minute ?? (value ? two(m) : "")}
-              placeholder="00"
-              onFocus={(e) => e.target.select()}
-              onChange={(e) => typeMinute(e.target.value)}
-              onBlur={() => setTyped((t) => ({ ...t, minute: undefined }))}
-              onKeyDown={boxKeys}
-            />
+            <span className={styles.box} data-set={value ? true : undefined}>
+              <input
+                inputMode="numeric"
+                autoComplete="off"
+                aria-label="Minute, typed"
+                value={typed.minute ?? (value ? two(m) : "")}
+                placeholder="00"
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => typeMinute(e.target.value)}
+                onBlur={() => setTyped((t) => ({ ...t, minute: undefined }))}
+                onKeyDown={boxKeys}
+              />
+              {value && <Odometer value={m} pad={2} className={styles.boxRoll} />}
+            </span>
             <div className={styles.half} role="group" aria-label="Morning or evening" data-pm={pm || undefined}>
               <button type="button" aria-pressed={!pm} onClick={() => set(hour, m, false)}>
                 AM
