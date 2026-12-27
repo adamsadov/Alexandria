@@ -13,6 +13,7 @@ from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from accounts.people import short_bio
 from library.models import (
     Announcement, Book, BookClub, BookClubHistory, ClubMember, CommentReaction, Post, PostComment,
     ClubEvent, ClubEventLink, EventAnswer, ReadingSchedule, Report,
@@ -104,6 +105,17 @@ class ClubOwnerSerializer(serializers.Serializer):
     profile_pic = serializers.CharField(source="user.profile_pic", allow_null=True)
 
 
+class ClubKeeperSerializer(ClubOwnerSerializer):
+    """One of a club's owners, as its About page introduces them."""
+    user = serializers.IntegerField(source="user_id", help_text="Their profile is /profile/<user>")
+    bio = serializers.SerializerMethodField(help_text="Cut to about 140 characters")
+    join_date = serializers.DateTimeField()
+
+    def get_bio(self, obj) -> str:
+        profile = getattr(obj.user, "related_user_profile", None)
+        return short_bio(profile.bio) if profile else ""
+
+
 class BookClubListSerializer(BookClubSerializer):
     """A club in the clubs list: its basics, the book it's reading (cover, authors) and its owner."""
     book_details = ClubBookSerializer(source="book", read_only=True, allow_null=True)
@@ -178,11 +190,25 @@ def viewer_page_from(context):
     return context.get("viewer_page")
 
 
+def spoils(obj, context) -> bool:
+    """Whether a post or comment goes past the viewer's page. Your own words never spoil you."""
+    request = context.get("request")
+    if request and obj.user_id == request.user.id:
+        return False
+    return is_spoiler(obj.page_num, viewer_page_from(context))
+
+
+class PostLimitSerializer(serializers.Serializer):
+    """Change how far a discussion goes; null takes the limit off."""
+    page_num = serializers.IntegerField(allow_null=True, min_value=1, max_value=20000)
+
+
 class ClubPostSerializer(serializers.ModelSerializer):
     """
     A discussion post. ``page_num`` marks how far into the book it goes;
-    ``spoiler`` is true when that's past the viewer's page (the club page
-    veils it until they say they don't mind).
+    comments can't go past it. ``spoiler`` is true when that's past the
+    viewer's page (the club page veils it until they say they don't mind),
+    never for their own post.
     """
     username = serializers.CharField(source="user.username", read_only=True)
     profile_pic = serializers.CharField(source="user.profile_pic", read_only=True, allow_null=True)
@@ -212,7 +238,7 @@ class ClubPostSerializer(serializers.ModelSerializer):
 
     def get_spoiler(self, obj) -> bool:
         """Goes past the page you're on"""
-        return is_spoiler(obj.page_num, viewer_page_from(self.context))
+        return spoils(obj, self.context)
 
 
 class BookClubHistorySerializer(serializers.ModelSerializer):
@@ -394,6 +420,9 @@ class BookClubDetailSerializer(serializers.ModelSerializer):
     viewer_is_admin = serializers.SerializerMethodField()
     viewer_page = serializers.SerializerMethodField()
     viewer_mute = serializers.SerializerMethodField()
+    owners = serializers.SerializerMethodField(help_text="Who runs it: the owner first, then the co-owners")
+    books_read = serializers.SerializerMethodField(help_text="How many books the club has finished")
+    discussion_count = serializers.SerializerMethodField()
 
     class Meta:
         model = BookClub
@@ -402,7 +431,21 @@ class BookClubDetailSerializer(serializers.ModelSerializer):
             "members", "recent_posts", "book_details", "reading_history",
             "announcements", "reading_schedules", "is_user_member", "member_count",
             "created_on", "club_image", "viewer_is_admin", "viewer_page", "viewer_mute",
+            "owners", "books_read", "discussion_count",
         ]
+
+    @extend_schema_field(ClubKeeperSerializer(many=True))
+    def get_owners(self, obj):
+        owners = getattr(obj, "all_owners", None)
+        if owners is None:
+            owners = obj.clubmember_set.filter(is_admin=True).select_related("user__related_user_profile").order_by("id")
+        return ClubKeeperSerializer(owners, many=True).data
+
+    def get_books_read(self, obj) -> int:
+        return obj.books_read_total if hasattr(obj, "books_read_total") else obj.reading_history.count()
+
+    def get_discussion_count(self, obj) -> int:
+        return obj.discussion_total if hasattr(obj, "discussion_total") else obj.club_posts.count()
 
     def _viewer_membership(self, obj):
         request = self.context.get("request")
@@ -530,7 +573,7 @@ class PostCommentSerializer(serializers.ModelSerializer):
         return getattr(obj, "thread_reactions", [])
 
     def get_spoiler(self, obj) -> bool:
-        return is_spoiler(obj.page_num, viewer_page_from(self.context))
+        return spoils(obj, self.context)
 
 
 # Replies are comments too (a recursive schema).

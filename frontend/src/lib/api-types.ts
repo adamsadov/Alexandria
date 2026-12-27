@@ -984,13 +984,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description One discussion. Whoever started it can PATCH its page limit; replies already past it stay. */
         get: operations["bookclubs_posts_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** @description One discussion. Whoever started it can PATCH its page limit; replies already past it stay. */
+        patch: operations["bookclubs_posts_partial_update"];
         trace?: never;
     };
     "/api/bookclubs/posts/{id}/like/": {
@@ -1039,7 +1041,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Comment on a post; send ``parent`` to reply to a comment. */
+        /**
+         * @description Comment on a post; send ``parent`` to reply to a comment.
+         *
+         *     ``page_num`` is required: the page the comment goes up to, so readers
+         *     behind it see it veiled. A discussion with a page of its own is the limit:
+         *     comments can't go past it. (Comments from before this rule may have none.)
+         */
         post: operations["bookclubs_posts_comments_create_create"];
         delete?: never;
         options?: never;
@@ -1881,6 +1889,11 @@ export interface components {
             /** @description The page you're on in the club's book; null if you're not a member */
             readonly viewer_page: number | null;
             readonly viewer_mute: components["schemas"]["Mute"] | null;
+            /** @description Who runs it: the owner first, then the co-owners */
+            readonly owners: components["schemas"]["ClubKeeper"][];
+            /** @description How many books the club has finished */
+            readonly books_read: number;
+            readonly discussion_count: number;
         };
         BookClubHistory: {
             readonly id: number;
@@ -2111,6 +2124,17 @@ export interface components {
             /** Format: double */
             crop_height?: number;
         };
+        /** @description One of a club's owners, as its About page introduces them. */
+        ClubKeeper: {
+            username: string;
+            profile_pic: string | null;
+            /** @description Their profile is /profile/<user> */
+            user: number;
+            /** @description Cut to about 140 characters */
+            readonly bio: string;
+            /** Format: date-time */
+            join_date: string;
+        };
         ClubMember: {
             readonly id: number;
             user: number;
@@ -2130,8 +2154,9 @@ export interface components {
         };
         /**
          * @description A discussion post. ``page_num`` marks how far into the book it goes;
-         *     ``spoiler`` is true when that's past the viewer's page (the club page
-         *     veils it until they say they don't mind).
+         *     comments can't go past it. ``spoiler`` is true when that's past the
+         *     viewer's page (the club page veils it until they say they don't mind),
+         *     never for their own post.
          */
         ClubPost: {
             readonly id: number;
@@ -2152,8 +2177,9 @@ export interface components {
         };
         /**
          * @description A discussion post. ``page_num`` marks how far into the book it goes;
-         *     ``spoiler`` is true when that's past the viewer's page (the club page
-         *     veils it until they say they don't mind).
+         *     comments can't go past it. ``spoiler`` is true when that's past the
+         *     viewer's page (the club page veils it until they say they don't mind),
+         *     never for their own post.
          */
         ClubPostRequest: {
             title: string;
@@ -2678,6 +2704,10 @@ export interface components {
         PatchedMemberProgressRequest: {
             reading_status?: components["schemas"]["ReadingStatusEnum"];
             current_page?: number;
+        };
+        /** @description Change how far a discussion goes; null takes the limit off. */
+        PatchedPostLimitRequest: {
+            page_num?: number | null;
         };
         /** @description Body of PATCH /api/progress/<book_id>/. */
         PatchedReadingPageUpdateRequest: {
@@ -4664,6 +4694,33 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubPost"];
+                };
+            };
+        };
+    };
+    bookclubs_posts_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPostLimitRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPostLimitRequest"];
+                "multipart/form-data": components["schemas"]["PatchedPostLimitRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {

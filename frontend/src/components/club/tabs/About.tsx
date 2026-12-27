@@ -1,29 +1,50 @@
 "use client";
 
 /**
- * About the club: its own page, written by the owners in Markdown, beside a
- * card of plain facts. Owners edit it in place (Write / Preview).
+ * About the club.
+ *
+ *   ┌ the owner's bookplate ──────┐ ┌ readers ┐ ┌ books   ┐
+ *   │ (ClubKeeper)                │ └─────────┘ └─────────┘
+ *   │                             │ ┌ talk    ┐ ┌ founded ┐   (ClubStats)
+ *   └─────────────────────────────┘ └─────────┘ └─────────┘
+ *   ┌ About The Night Owls ───────────────────── [Edit] ┐
+ *   │ the club's own page, in Markdown                  │
+ *   └───────────────────────────────────────────────────┘
+ *
+ * Owners edit the page in place (Write / Preview).
  */
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { CalendarDays, Lock, Pencil, Unlock, Users } from "lucide-react";
-import { plural, type ClubDetail } from "@/lib/clubs";
+import { Pencil } from "lucide-react";
+import type { ClubDetail } from "@/lib/clubs";
 import { updateClub } from "@/lib/clubRoom";
+import { useSession } from "@/lib/session";
 import { ReportButton } from "../room/Social";
+import { ClubKeeper } from "./ClubKeeper";
+import { ClubStats, type StatTab } from "./ClubStats";
 import styles from "./About.module.css";
 
 const Markdown = dynamic(() => import("react-markdown"), { ssr: false });
 
-export function AboutTab({ club, isOwner, onChanged }: { club: ClubDetail; isOwner: boolean; onChanged: () => Promise<void> }) {
+export function AboutTab({
+  club,
+  isOwner,
+  onChanged,
+  onOpen,
+}: {
+  club: ClubDetail;
+  isOwner: boolean;
+  onChanged: () => Promise<void>;
+  /** Go to another of the club's tabs */
+  onOpen: (tab: StatTab) => void;
+}) {
+  const { user } = useSession();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(club.about_content ?? "");
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const about = club.about_content?.trim();
-  const since = club.created_on
-    ? new Date(club.created_on).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
-    : null;
 
   async function save() {
     setBusy(true);
@@ -41,6 +62,11 @@ export function AboutTab({ club, isOwner, onChanged }: { club: ClubDetail; isOwn
 
   return (
     <div className={styles.about}>
+      <div className={styles.top}>
+        <ClubKeeper owners={club.owners} viewerId={user?.id ?? null} />
+        <ClubStats club={club} onOpen={onOpen} />
+      </div>
+
       <article className={styles.page}>
         <div className={styles.pageHead}>
           <h2 className={styles.heading}>About {club.name}</h2>
@@ -121,29 +147,7 @@ export function AboutTab({ club, isOwner, onChanged }: { club: ClubDetail; isOwn
         )}
       </article>
 
-      <aside className={styles.facts} aria-label="The club in brief">
-        <dl>
-          <div>
-            <dt>
-              <Users aria-hidden /> Members
-            </dt>
-            <dd>{plural(club.member_count, "reader")}</dd>
-          </div>
-          <div>
-            <dt>{club.is_private ? <Lock aria-hidden /> : <Unlock aria-hidden />} Access</dt>
-            <dd>{club.is_private ? "Invite-only" : "Open to anyone"}</dd>
-          </div>
-          {since && (
-            <div>
-              <dt>
-                <CalendarDays aria-hidden /> Founded
-              </dt>
-              <dd>{since}</dd>
-            </div>
-          )}
-        </dl>
-        <ReportButton kind="club" target={club.id} label className={styles.report} />
-      </aside>
+      <ReportButton kind="club" target={club.id} label className={styles.report} />
     </div>
   );
 }

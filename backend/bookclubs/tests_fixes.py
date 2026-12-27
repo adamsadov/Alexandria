@@ -85,10 +85,11 @@ class ClubFixTests(TestCase):
         post = Post.objects.create(club=self.club, user=self.admin, title="a", content="a")
         other = Post.objects.create(club=self.club, user=self.admin, title="b", content="b")
         client = self.as_user(self.member)
-        top = client.post(f"/api/bookclubs/posts/{other.id}/comments/create/", {"content": "hi"}, format="json")
+        top = client.post(f"/api/bookclubs/posts/{other.id}/comments/create/", {"content": "hi", "page_num": 1},
+                          format="json")
         self.assertEqual(top.status_code, 201)
         reply = client.post(f"/api/bookclubs/posts/{post.id}/comments/create/",
-                            {"content": "re", "parent": top.json()["id"]}, format="json")
+                            {"content": "re", "page_num": 1, "parent": top.json()["id"]}, format="json")
         self.assertEqual(reply.status_code, 404)
 
     def test_likes_toggle(self):

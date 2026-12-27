@@ -1,14 +1,24 @@
-/* About: the club's own page and a card of facts (About.tsx). */
+/* About: the owner, the club in cards, and the club's own page (About.tsx). */
 
 .about {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
-  gap: clamp(20px, 3vw, 36px);
-  align-items: start;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  gap: 18px;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 18px;
 }
 
 .page {
   min-width: 0;
+  padding: clamp(22px, 3.4vw, 44px);
+  border: 1px solid var(--ax-line);
+  border-radius: 18px;
+  background: var(--ax-paper-raised);
 }
 
 .pageHead {
@@ -121,6 +131,10 @@
   font-style: italic;
 }
 
+.prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
 .prose a {
   color: var(--ax-accent);
   text-underline-offset: 3px;
@@ -180,7 +194,7 @@
   padding: 16px 18px;
   border: 1px solid var(--ax-muted);
   border-radius: 14px;
-  background: var(--ax-paper-raised);
+  background: var(--ax-paper);
   color: var(--ax-ink);
   font: inherit;
   font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
@@ -247,63 +261,12 @@
   outline-offset: 2px;
 }
 
-.facts {
-  position: sticky;
-  top: calc(var(--nav-h, 72px) + 76px);
-  display: grid;
-  gap: 14px;
-  padding: 20px;
-  border: 1px solid var(--ax-line);
-  border-radius: 18px;
-  background: var(--ax-paper-raised);
-}
-
-.facts dl {
-  display: grid;
-  gap: 14px;
-  margin: 0;
-}
-
-.facts dl div {
-  display: grid;
-  gap: 2px;
-}
-
-.facts dt {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--ax-muted);
-  font-size: 0.8rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.facts dt svg {
-  width: 14px;
-  height: 14px;
-}
-
-.facts.facts dt svg {
-  color: var(--ax-brass);
-}
-
-.facts dd {
-  margin: 0;
-  color: var(--ax-ink);
-}
-
 .report {
   justify-self: start;
-  margin-left: -8px;
 }
 
-@media (max-width: 860px) {
-  .about {
+@media (max-width: 900px) {
+  .top {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .facts {
-    position: static;
   }
 }

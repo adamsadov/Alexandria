@@ -1,0 +1,402 @@
+/* A notebook's index tabs (EntryTabs.tsx). The page of paper covers their left ends. */
+
+/* registered, so the fades can ease in and out */
+@property --fade-before {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-after {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.tabs {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: calc(var(--nav-h, 72px) + 36px);
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* never past the foot of the page (.sheet is at least 860px), nor off the screen */
+  max-height: min(772px, calc(100vh - var(--nav-h, 72px) - 60px));
+  margin-top: 44px;
+}
+
+.view {
+  position: relative;
+  display: flex;
+  min-height: 0;
+}
+
+.view ol {
+  --fade-before: 0px;
+  --fade-after: 0px;
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 8px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  list-style: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--fade-before),
+    #000 calc(100% - var(--fade-after)),
+    transparent
+  );
+  transition:
+    --fade-before 320ms ease,
+    --fade-after 320ms ease;
+}
+
+.view ol::-webkit-scrollbar {
+  display: none;
+}
+
+.view[data-before] ol {
+  --fade-before: 72px;
+}
+
+.view[data-after] ol {
+  --fade-after: 72px;
+}
+
+.view li {
+  animation: tab-in 520ms var(--spring) calc(380ms + var(--i) * 45ms) both;
+}
+
+/* Tabs tuck back into the page as they scroll past either end */
+@supports (animation-timeline: view()) {
+  .view li {
+    transform-origin: 0 50%;
+    animation:
+      tab-in 520ms var(--spring) calc(380ms + var(--i) * 45ms) both,
+      tuck-from linear both,
+      tuck-to linear both;
+    animation-timeline: auto, view(), view();
+    animation-range:
+      normal,
+      entry 0% entry 100%,
+      exit 0% exit 100%;
+  }
+}
+
+.arrow {
+  position: absolute;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(227, 207, 156, 0.45);
+  border-radius: 50%;
+  background: var(--ax-deep);
+  box-shadow: 0 8px 16px -8px rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 220ms ease,
+    transform 320ms var(--spring);
+}
+
+.arrow[data-to="before"] {
+  top: 4px;
+  transform: translate(-50%, 8px) scale(0.8);
+}
+
+.arrow[data-to="after"] {
+  bottom: 6px;
+  transform: translate(-50%, -8px) scale(0.8);
+}
+
+.view[data-before] .arrow[data-to="before"],
+.view[data-after] .arrow[data-to="after"] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
+.view .arrow[data-to] svg {
+  width: 17px;
+  height: 17px;
+  color: var(--ax-gold);
+  transition: transform 260ms var(--spring);
+}
+
+.view .arrow[data-to="before"]:hover svg {
+  transform: translateY(-2px);
+}
+
+.view .arrow[data-to="after"]:hover svg {
+  transform: translateY(2px);
+}
+
+/* ---------------------------------------------------------------- one tab */
+
+/* Dark inks with cream lettering: every one is 6:1 or better */
+.tab {
+  --ink: #2c5a43;
+  --ink-text: #fbf5e6;
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  width: 136px;
+  min-height: 48px;
+  /* the left is under the page until the tab is pulled out */
+  padding: 6px 10px 6px 27px;
+  border: 0;
+  border-radius: 0 10px 10px 0;
+  background: var(--ink);
+  color: var(--ink-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    inset 6px 0 8px -6px rgba(0, 0, 0, 0.35),
+    0 6px 12px -8px rgba(0, 0, 0, 0.45);
+  transform: translateX(-14px);
+  transition:
+    transform 300ms var(--spring),
+    filter 200ms ease;
+}
+
+.tab[data-ink="red"] {
+  --ink: #9a3428;
+}
+
+.tab[data-ink="navy"] {
+  --ink: #2b4670;
+}
+
+.tab[data-ink="umber"] {
+  --ink: #74501a;
+}
+
+[data-theme="dark"] .tab {
+  /* an edge, so the dark inks don't sink into the dark page */
+  box-shadow:
+    inset 0 0 0 1px rgba(251, 245, 230, 0.2),
+    0 6px 12px -8px rgba(0, 0, 0, 0.7);
+}
+
+.tab:hover {
+  transform: translateX(-7px);
+  filter: brightness(1.1);
+}
+
+/* The open entry's tab comes all the way out */
+.tab[data-active] {
+  transform: none;
+  box-shadow:
+    inset 4px 0 6px -4px rgba(0, 0, 0, 0.25),
+    0 10px 18px -10px rgba(0, 0, 0, 0.55);
+}
+
+.tab[data-ink][data-active]::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--ax-gold);
+  outline-offset: -4px;
+}
+
+.page {
+  font-family: var(--ax-font-display);
+  font-size: 1.08rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.1;
+}
+
+.title {
+  overflow: hidden;
+  font-size: 0.79rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A blank tab of the same paper, so it reads over the green band and the desk alike */
+.newTab {
+  --ink: var(--leaf);
+  --ink-text: #2c5a43;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 6px;
+  min-height: 42px;
+  border: 1.5px dashed rgba(44, 90, 67, 0.45);
+  border-left: 0;
+}
+
+.newTab .title {
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.tabs .newTab svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+.newTab:hover,
+.newTab[data-active] {
+  --ink: #eef3ec;
+  border-style: solid;
+}
+
+.newTab:focus-visible {
+  outline-color: #2c5a43;
+}
+
+/* ---------------------------------------------------------------- on a phone: along the top */
+
+@media (max-width: 720px) {
+  .tabs {
+    grid-column: 1;
+    position: static;
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 6px;
+    max-height: none;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .view {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .view ol {
+    display: flex;
+    padding: 0 4px;
+    overflow: auto hidden;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fade-before),
+      #000 calc(100% - var(--fade-after)),
+      transparent
+    );
+  }
+
+  .view[data-before] ol {
+    --fade-before: 40px;
+  }
+
+  .view[data-after] ol {
+    --fade-after: 40px;
+  }
+
+  .view li {
+    flex: none;
+    animation: tab-in-top 520ms var(--spring) calc(380ms + var(--i) * 45ms) both;
+    animation-timeline: auto;
+    animation-range: normal;
+  }
+
+  .arrow {
+    display: none;
+  }
+
+  .tab {
+    width: 104px;
+    min-height: 46px;
+    padding: 5px 10px 9px;
+    border-radius: 10px 10px 0 0;
+    transform: translateY(10px);
+  }
+
+  .tab:hover {
+    transform: translateY(5px);
+  }
+
+  .tab[data-active] {
+    transform: none;
+  }
+
+  .tab[data-ink][data-active]::before {
+    display: none;
+  }
+
+  /* just the plus, so the entries keep the room */
+  .newTab {
+    grid-template-columns: auto;
+    justify-content: center;
+    width: 50px;
+    border: 1.5px dashed rgba(44, 90, 67, 0.45);
+    border-bottom: 0;
+  }
+
+  .newTab .title {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- motion */
+
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+}
+
+@keyframes tab-in-top {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+}
+
+@keyframes tuck-from {
+  from {
+    scale: 0.82;
+    translate: -46px 0;
+  }
+}
+
+@keyframes tuck-to {
+  to {
+    scale: 0.82;
+    translate: -46px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view li {
+    animation: none;
+  }
+
+  .view ol,
+  .tab,
+  .arrow,
+  .view .arrow[data-to] svg {
+    transition: none;
+  }
+}

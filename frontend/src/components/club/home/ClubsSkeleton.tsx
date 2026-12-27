@@ -1,5 +1,6 @@
 /** The clubs page while it loads: the same band, then club cards shimmering in place */
 import Image from "next/image";
+import { Kicker } from "@/components/ui/Kicker";
 import page from "./ClubsPage.module.css";
 import bones from "@/components/shelves/ShelvesSkeleton.module.css";
 
@@ -27,6 +28,7 @@ export function ClubsSkeleton() {
         <Image src="/alexandria-library.jpg" alt="" aria-hidden fill priority sizes="100vw" className={page.bandArt} />
         <div className={page.bandInner}>
           <div>
+            <Kicker on="band">The reading rooms</Kicker>
             <h1 className={page.title}>Book clubs</h1>
             <span className={`${bones.bar} ${bones.onDark}`} style={{ width: 260, marginTop: 18 }} />
           </div>

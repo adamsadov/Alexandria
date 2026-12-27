@@ -22,8 +22,8 @@
   transform: translateY(-12px) rotateY(-18deg) rotateZ(-1.5deg);
 }
 
-.book:is(a):hover [data-book] > span,
-.book:focus-visible [data-book] > span {
+.book:is(a):hover [data-board],
+.book:focus-visible [data-board] {
   box-shadow:
     0 2px 3px rgba(28, 42, 34, 0.18),
     14px 24px 28px -14px rgba(28, 42, 34, 0.6);

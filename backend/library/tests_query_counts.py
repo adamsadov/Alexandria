@@ -153,7 +153,7 @@ class ClubQueryTests(FixedQueriesTestCase):
             PostComment.objects.create(post=post, user=user, content="c")
             BookClubHistory.objects.create(club=self.club, book=self.make_book(), end_date=date.today(),
                                            order=self.made)
-        data = self.assertFixedQueries(10, f"/api/bookclubs/clubs/{self.club.id}/", activity)
+        data = self.assertFixedQueries(11, f"/api/bookclubs/clubs/{self.club.id}/", activity)
         self.assertEqual(data["member_count"], 6)
         self.assertTrue(data["is_user_member"])
         self.assertEqual(data["book_details"]["cover_url"], "http://covers/1.jpg")

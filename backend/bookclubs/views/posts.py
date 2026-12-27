@@ -5,7 +5,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import generics, permissions, serializers, status
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -15,8 +15,8 @@ from library.models import BookClub, ClubMember, CommentLike, CommentReaction, P
 from ..permissions import IsClubMemberForPost, get_visible_club, is_member
 from ..queries import comment_page, comment_with_thread, posts_queryset, reply_page
 from ..serializers import (
-    ClubPostSerializer, CommentPageSerializer, PostCommentSerializer, ReactionSerializer,
-    ReactionToggleSerializer,
+    ClubPostSerializer, CommentPageSerializer, PostCommentSerializer, PostLimitSerializer,
+    ReactionSerializer, ReactionToggleSerializer,
 )
 
 
@@ -65,6 +65,7 @@ class ClubPostCreateView(generics.CreateAPIView):
 
 
 class PostDetailView(generics.RetrieveAPIView):
+    """One discussion. Whoever started it can PATCH its page limit; replies already past it stay."""
     serializer_class = ClubPostSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -83,6 +84,17 @@ class PostDetailView(generics.RetrieveAPIView):
 
     def retrieve(self, request, *args, **kwargs):
         post = self.get_object()
+        return Response(self.get_serializer(post).data)
+
+    @extend_schema(request=PostLimitSerializer, responses=ClubPostSerializer)
+    def patch(self, request, *args, **kwargs):
+        post = self.get_object()
+        if post.user_id != request.user.id or (post.club_id and not is_member(post.club, request.user)):
+            raise PermissionDenied("Only the reader who started this discussion can change its limit.")
+        body = PostLimitSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        post.page_num = body.validated_data["page_num"]
+        post.save(update_fields=["page_num"])
         return Response(self.get_serializer(post).data)
 
 
@@ -120,7 +132,13 @@ class CommentRepliesView(APIView):
 
 
 class PostCommentCreateView(generics.CreateAPIView):
-    """Comment on a post; send ``parent`` to reply to a comment."""
+    """
+    Comment on a post; send ``parent`` to reply to a comment.
+
+    ``page_num`` is required: the page the comment goes up to, so readers
+    behind it see it veiled. A discussion with a page of its own is the limit:
+    comments can't go past it. (Comments from before this rule may have none.)
+    """
     serializer_class = PostCommentSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -132,6 +150,11 @@ class PostCommentCreateView(generics.CreateAPIView):
             raise PermissionDenied("Join the club to join the discussion.")
         parent_id = self.request.data.get("parent")
         parent = get_object_or_404(PostComment, id=parent_id, post=post) if parent_id else None
+        page = serializer.validated_data.get("page_num")
+        if page is None:
+            raise ValidationError({"page_num": ["Add the page you're on, so nobody gets spoiled."]})
+        if post.page_num and page > post.page_num:
+            raise ValidationError({"page_num": [f"This discussion only goes up to page {post.page_num}."]})
         comment = serializer.save(user=self.request.user, post=post, parent=parent)
         comment_with_thread(comment, self.request.user)
         serializer.context["viewer_page"] = viewer_page(post.club_id, self.request.user)

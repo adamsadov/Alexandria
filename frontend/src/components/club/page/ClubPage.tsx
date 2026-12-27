@@ -477,13 +477,15 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
           <div className={styles.panel} id="club-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
             <div key={tab} className={styles.content} data-dir={direction}>
               {tab === "announcements" && <AnnouncementsTab clubId={club.id} isOwner={isOwner} />}
-              {tab === "discussions" && <DiscussionsTab key={club.viewer_page ?? 0} club={club} />}
+              {tab === "discussions" && (
+                <DiscussionsTab key={club.viewer_page ?? 0} club={club} viewerId={user?.id ?? null} />
+              )}
               {tab === "schedule" && <ScheduleTab club={club} isOwner={isOwner} onChanged={() => void onRefresh()} />}
               {tab === "books" && <BooksTab club={club} isOwner={isOwner} onChanged={onRefresh} />}
               {tab === "members" && (
                 <MembersTab club={club} isOwner={isOwner} viewerId={user?.id ?? null} onChanged={() => void onRefresh()} />
               )}
-              {tab === "about" && <AboutTab club={club} isOwner={isOwner} onChanged={onRefresh} />}
+              {tab === "about" && <AboutTab club={club} isOwner={isOwner} onChanged={onRefresh} onOpen={(t) => changeTab(t)} />}
             </div>
           </div>
         </div>

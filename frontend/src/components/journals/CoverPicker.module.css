@@ -6,6 +6,10 @@
 }
 
 .label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 4px;
   margin: 0;
   color: var(--ax-muted);
   font-size: 0.78rem;
@@ -15,7 +19,6 @@
 }
 
 .name {
-  margin-left: 6px;
   color: var(--ax-ink);
   font-family: var(--ax-font-display);
   font-size: 0.98rem;

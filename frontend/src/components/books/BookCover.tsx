@@ -8,9 +8,11 @@
  * cover server sometimes stalls). The picture fades in over it once loaded.
  *
  * It takes the size of its container (2:3). The tilt-out-of-the-shelf hover
- * lives in the parent's CSS, which targets `.book`.
+ * lives in the parent's CSS, which targets [data-book] (and [data-board], the
+ * front cover, for its shadow).
  */
 import { ReactNode, useEffect, useRef, useState } from "react";
+import { PageEdges } from "./PageEdges";
 import styles from "./BookCover.module.css";
 
 export function BookCover({
@@ -41,7 +43,8 @@ export function BookCover({
   }, [src]);
   return (
     <span className={[styles.book, className].filter(Boolean).join(" ")} data-book>
-      <span className={styles.cover}>
+      <PageEdges />
+      <span className={styles.cover} data-board>
         <span className={styles.cloth} data-waiting={showImage || undefined} aria-hidden>
           <span className={styles.clothTitle}>{title || "Untitled"}</span>
           {author && <span className={styles.clothAuthor}>{author}</span>}

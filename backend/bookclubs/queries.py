@@ -3,6 +3,7 @@ Querysets for the club endpoints, loaded so the query count stays fixed no
 matter how many clubs, members, posts or books there are.
 """
 from django.db.models import Count, DateTimeField, Exists, IntegerField, OuterRef, Prefetch, Subquery, Value
+from django.db.models.functions import Coalesce
 
 from collections import defaultdict
 
@@ -61,10 +62,18 @@ def club_detail_queryset(clubs, user):
     else:
         viewer = {"viewer_is_admin": Value(False), "viewer_page": Value(None, output_field=IntegerField()),
                   "viewer_muted_until": Value(None, output_field=DateTimeField())}
-    return with_counts(clubs, user).annotate(**viewer).prefetch_related(
+    # Subqueries, not Count: joined counts would multiply each other
+    def total(model):
+        rows = model.objects.filter(club=OuterRef("pk")).order_by().values("club")
+        return Coalesce(Subquery(rows.annotate(n=Count("pk")).values("n")), 0)
+
+    totals = {"books_read_total": total(BookClubHistory), "discussion_total": total(Post)}
+    return with_counts(clubs, user).annotate(**viewer, **totals).prefetch_related(
         Prefetch("book", queryset=books_with_details()),
         Prefetch("clubmember_set", queryset=ClubMember.objects.select_related("user").order_by("id")[:5],
                  to_attr="first_members"),
+        Prefetch("clubmember_set", queryset=ClubMember.objects.filter(is_admin=True)
+                 .select_related("user__related_user_profile").order_by("id"), to_attr="all_owners"),
         Prefetch("club_posts", queryset=posts_queryset(user=user).order_by("-created_on")[:3], to_attr="latest_posts"),
         Prefetch("reading_history", queryset=history_queryset()[:5], to_attr="latest_history"),
         Prefetch("announcements", queryset=announcements_queryset().live()[:5], to_attr="latest_announcements"),

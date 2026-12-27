@@ -1,5 +1,6 @@
 /** The shelves page while it loads: the same band and bookcases, with covers shimmering in place */
 import Image from "next/image";
+import { Kicker } from "@/components/ui/Kicker";
 import page from "./ShelvesPage.module.css";
 import styles from "./ShelvesSkeleton.module.css";
 
@@ -12,6 +13,7 @@ export function ShelvesSkeleton() {
         <Image src="/alexandria-library.jpg" alt="" aria-hidden fill priority sizes="100vw" className={page.bandArt} />
         <div className={page.bandInner}>
           <div>
+            <Kicker on="band">The stacks</Kicker>
             <h1 className={page.title}>Your library</h1>
             <span className={`${styles.bar} ${styles.onDark}`} style={{ width: 190, marginTop: 18 }} />
           </div>

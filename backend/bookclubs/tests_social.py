@@ -6,6 +6,7 @@ from rest_framework.test import APIClient
 
 from library.models import (
     Author, Book, BookClub, BookClubHistory, ClubMember, Post, PostComment, ReadingSchedule, Report, User,
+    UserProfile,
 )
 
 
@@ -183,6 +184,80 @@ class ClubSocialTests(TestCase):
         response = self.as_user(self.outsider).post(f"/api/bookclubs/posts/{post.id}/comments/create/",
                                                     {"content": "hi"}, format="json")
         self.assertEqual(response.status_code, 403)
+
+    def test_only_the_author_can_change_a_discussions_limit(self):
+        post = Post.objects.create(club=self.club, user=self.member, title="t", content="c", page_num=100)
+        PostComment.objects.create(post=post, user=self.owner, content="late", page_num=90)
+        url = f"/api/bookclubs/posts/{post.id}/"
+        for user in (self.owner, self.outsider):  # not even the club's owner
+            self.assertEqual(self.as_user(user).patch(url, {"page_num": 5}, format="json").status_code, 403)
+        client = self.as_user(self.member)
+        for bad in ({}, {"page_num": 0}, {"page_num": "x"}):
+            self.assertEqual(client.patch(url, bad, format="json").status_code, 400)
+
+        changed = client.patch(url, {"page_num": 50, "title": "sneaky"}, format="json").json()
+        self.assertEqual((changed["page_num"], changed["title"], changed["comment_count"]), (50, "t", 1))
+        reply = {"content": "hi", "page_num": 60}
+        self.assertEqual(client.post(f"{url}comments/create/", reply, format="json").status_code, 400)
+
+        self.assertIsNone(client.patch(url, {"page_num": None}, format="json").json()["page_num"])
+        self.assertEqual(client.post(f"{url}comments/create/", reply, format="json").status_code, 201)
+
+        ClubMember.objects.filter(club=self.club, user=self.member).delete()
+        self.assertEqual(client.patch(url, {"page_num": 5}, format="json").status_code, 403)
+
+    def test_your_own_words_are_never_veiled(self):
+        ClubMember.objects.filter(club=self.club).update(current_page=10)
+        post = Post.objects.create(club=self.club, user=self.member, title="t", page_num=200)
+        mine = PostComment.objects.create(post=post, user=self.member, content="mine", page_num=150)
+        PostComment.objects.create(post=post, user=self.member, content="my reply", page_num=150, parent=mine)
+        PostComment.objects.create(post=post, user=self.owner, content="theirs", page_num=150, parent=mine)
+
+        def veiled(user):
+            client = self.as_user(user)
+            top = client.get(f"/api/bookclubs/posts/{post.id}/comments/").json()["results"][0]
+            return (client.get(f"/api/bookclubs/posts/{post.id}/").json()["spoiler"], top["spoiler"],
+                    {c["content"]: c["spoiler"] for c in top["children"]})
+
+        self.assertEqual(veiled(self.member), (False, False, {"my reply": False, "theirs": True}))
+        self.assertEqual(veiled(self.owner), (True, True, {"my reply": True, "theirs": False}))
+
+    def test_a_comment_needs_a_page_within_the_discussions_limit(self):
+        limited = Post.objects.create(club=self.club, user=self.owner, title="t", page_num=100)
+        client = self.as_user(self.member)
+
+        def comment(post, **body):
+            url = f"/api/bookclubs/posts/{post.id}/comments/create/"
+            return client.post(url, {"content": "hi", **body}, format="json")
+
+        self.assertIn("page_num", comment(limited).json())
+        self.assertEqual(comment(limited, page_num=None).status_code, 400)
+        past = comment(limited, page_num=101)
+        self.assertEqual((past.status_code, past.json()),
+                         (400, {"page_num": ["This discussion only goes up to page 100."]}))
+        first = comment(limited, page_num=100)
+        self.assertEqual((first.status_code, first.json()["page_num"]), (201, 100))
+        # replies follow the same rule
+        self.assertEqual(comment(limited, page_num=101, parent=first.json()["id"]).status_code, 400)
+        self.assertEqual(PostComment.objects.count(), 1)
+        # no limit on the discussion: any page, but still a page
+        free = Post.objects.create(club=self.club, user=self.owner, title="t")
+        self.assertEqual(comment(free).status_code, 400)
+        self.assertEqual(comment(free, page_num=900).status_code, 201)
+
+    def test_the_club_introduces_its_owners_and_counts(self):
+        UserProfile.objects.update_or_create(user=self.owner, defaults={"bio": "Tea and tomes"})
+        for n in range(2):
+            Post.objects.create(club=self.club, user=self.owner, title=str(n))
+            BookClubHistory.objects.create(club=self.club, book=self.dune, order=n, start_date=date(2026, 1, 1 + n),
+                                           end_date=date(2026, 2, 1 + n))
+        club = self.as_user(self.member).get(f"/api/bookclubs/clubs/{self.club.id}/").json()
+        self.assertEqual([(o["user"], o["username"], o["bio"]) for o in club["owners"]],
+                         [(self.owner.id, "owner", "Tea and tomes")])
+        self.assertEqual((club["books_read"], club["discussion_count"], club["member_count"]), (2, 2, 2))
+        ClubMember.objects.filter(pk=self.member_row.pk).update(is_admin=True)
+        club = self.client.get(f"/api/bookclubs/clubs/{self.club.id}/").json()
+        self.assertEqual([o["username"] for o in club["owners"]], ["owner", "member"])
 
     def test_reactions_toggle(self):
         post = Post.objects.create(club=self.club, user=self.owner, title="t")

@@ -1,0 +1,273 @@
+/* An empty shelf's compartment (EmptyNook.tsx). Sits inside ShelvesPage's .nook. */
+
+.nook {
+  --depth: 20px; /* how far the side walls run in to the back */
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--cover-w) * 1.5 + 50px);
+  padding: 0 40px 18px clamp(150px, 17vw, 214px);
+}
+
+.nook[data-scene="drape"],
+.nook[data-scene="dust"] {
+  padding-left: clamp(40px, 5vw, 64px);
+}
+
+.line {
+  position: relative;
+  margin: 0;
+  color: var(--ax-deep-muted);
+  font-family: var(--ax-font-display);
+  font-size: 1.15rem;
+  font-style: italic;
+}
+
+/*
+ * The compartment seen from the front: side walls and a ceiling narrowing to
+ * the back wall. The webs hang where they meet, so they sit deep in the shelf.
+ */
+.recess,
+.recess::before,
+.recess::after {
+  position: absolute;
+  inset: 0 0 18px;
+  pointer-events: none;
+}
+
+.recess::before,
+.recess::after {
+  content: "";
+  bottom: 0;
+}
+
+/* the ceiling: the underside of the shelf above, darkest of all */
+.recess {
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.3) 14px, transparent 14px);
+}
+
+/* the two walls */
+.recess::before {
+  width: var(--depth);
+  background: linear-gradient(to right, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.34));
+  clip-path: polygon(0 0, 100% 14px, 100% 100%, 0 100%);
+  box-shadow: none;
+}
+
+.recess::after {
+  left: auto;
+  width: var(--depth);
+  background: linear-gradient(to left, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.34));
+  clip-path: polygon(100% 0, 0 14px, 0 100%, 100% 100%);
+}
+
+/* ---------------------------------------------------------------- the webs */
+
+.web {
+  position: absolute;
+  top: 14px;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.corner {
+  left: 20px;
+  width: clamp(120px, 14vw, 178px);
+}
+
+.drape {
+  right: 20px;
+  width: clamp(160px, 25vw, 300px);
+}
+
+.web path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: spin 800ms var(--ease) calc(var(--d, 0) * 22ms + 250ms) forwards;
+}
+
+.threads {
+  stroke: #dcdccb;
+}
+
+/* fades toward the open side, where the threads are thinnest */
+.corner .threads {
+  mask-image: radial-gradient(circle at 0 0, #000 35%, rgba(0, 0, 0, 0.45) 100%);
+}
+
+.drape .threads {
+  mask-image: radial-gradient(circle at 100% 0, #000 35%, rgba(0, 0, 0, 0.45) 100%);
+}
+
+.frame {
+  stroke-width: 0.8;
+  opacity: 0.5;
+}
+
+.silk {
+  stroke-width: 0.55;
+  opacity: 0.36;
+}
+
+/* what it throws on the back wall: down and to the side, soft and dark */
+.shadow {
+  stroke: #000;
+  filter: blur(1.4px);
+  transform: translate(5px, 8px);
+}
+
+.drape .shadow {
+  transform: translate(-6px, 9px);
+}
+
+.shadow .frame {
+  stroke-width: 2;
+  opacity: 0.55;
+}
+
+.shadow .silk {
+  stroke-width: 1.5;
+  opacity: 0.42;
+}
+
+@keyframes spin {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- the dust */
+
+.dust {
+  position: absolute;
+  inset: 14px var(--depth) 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* light falling in from the front, so the dust shows */
+.beam {
+  position: absolute;
+  inset: -20% 0 0 46%;
+  background: linear-gradient(
+    112deg,
+    transparent 22%,
+    rgba(236, 226, 194, 0.07) 38%,
+    rgba(236, 226, 194, 0.1) 52%,
+    transparent 74%
+  );
+}
+
+/* clean wood where books kept the dust off, a shade darker than the wall around it */
+.ghosts {
+  position: absolute;
+  right: clamp(28px, 9vw, 132px);
+  bottom: 17px;
+  width: 196px;
+  height: 120px;
+  background: radial-gradient(60% 80% at 50% 100%, rgba(222, 216, 190, 0.17), transparent);
+}
+
+.ghosts i {
+  position: absolute;
+  bottom: 0;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(to bottom, rgba(9, 22, 16, 0.5), rgba(9, 22, 16, 0.72));
+  box-shadow:
+    0 0 3px 1px rgba(9, 22, 16, 0.35),
+    inset 0 1px 0 rgba(222, 216, 190, 0.2);
+  transform-origin: 0 100%;
+}
+
+/* what settled along the board, deeper toward the ends */
+.drift {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  left: 0;
+  height: 13px;
+  background:
+    radial-gradient(90px 8px at 3% 100%, rgba(216, 210, 186, 0.5), transparent),
+    radial-gradient(150px 6px at 31% 100%, rgba(216, 210, 186, 0.26), transparent),
+    radial-gradient(120px 7px at 58% 100%, rgba(216, 210, 186, 0.32), transparent),
+    radial-gradient(130px 10px at 98% 100%, rgba(216, 210, 186, 0.52), transparent),
+    linear-gradient(to top, rgba(216, 210, 186, 0.16), transparent 70%);
+  filter: blur(0.6px);
+}
+
+.mote {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(244, 236, 208, 0.75);
+  animation: float 12s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 10px);
+  }
+  25% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 0.35;
+    transform: translate(16px, -12px);
+  }
+  75% {
+    opacity: 0.7;
+  }
+}
+
+@media (max-width: 720px) {
+  .nook {
+    --depth: 12px;
+    padding-right: 20px;
+    padding-left: 128px;
+  }
+
+  .nook[data-scene="drape"],
+  .nook[data-scene="dust"] {
+    align-items: flex-end;
+    padding-bottom: 36px;
+    padding-left: 24px;
+  }
+
+  .nook[data-scene="dust"] {
+    align-items: flex-start;
+    padding-top: 30px;
+  }
+
+  .corner {
+    left: 12px;
+  }
+
+  .drape {
+    right: 12px;
+  }
+
+  .ghosts {
+    right: 18px;
+    scale: 0.72;
+    transform-origin: 100% 100%;
+  }
+
+  .line {
+    font-size: 1.05rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .web path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .mote {
+    animation: none;
+    opacity: 0.5;
+  }
+}

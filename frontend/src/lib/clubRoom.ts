@@ -90,6 +90,11 @@ export function createPost(clubId: number, draft: { title: string; content: stri
   return send<Post>(`${B}/clubs/${clubId}/posts/create/`, "POST", draft, "Couldn't start the discussion.");
 }
 
+/** How far a discussion goes (null: no limit). Only whoever started it can change this. */
+export function setPostLimit(postId: number, page_num: number | null) {
+  return send<Post>(`${B}/posts/${postId}/`, "PATCH", { page_num }, "Couldn't change the limit.");
+}
+
 export type CommentSort = "new" | "old" | "top";
 
 export function fetchComments(postId: number, offset = 0, sort: CommentSort = "old", signal?: AbortSignal) {
@@ -104,7 +109,8 @@ export function fetchReplies(commentId: number, offset: number) {
   return getJson<CommentPage>(`${B}/comments/${commentId}/replies/?offset=${offset}`, "Couldn't load more replies.");
 }
 
-export function createComment(postId: number, draft: { content: string; parent?: number | null; page_num?: number | null }) {
+/** `page_num` is how far the reply goes, no further than the discussion does */
+export function createComment(postId: number, draft: { content: string; parent?: number | null; page_num: number }) {
   return send<Comment>(`${B}/posts/${postId}/comments/create/`, "POST", draft, "Couldn't post that. Try again.");
 }
 

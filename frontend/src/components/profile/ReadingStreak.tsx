@@ -17,7 +17,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { STREAK_MILESTONES, type Streak } from "@/lib/profile";
-import { CountUp } from "./ProfileSections";
+import { CountUp } from "@/components/ui/CountUp";
 import styles from "./ReadingStreak.module.css";
 
 const DAYS = 28;

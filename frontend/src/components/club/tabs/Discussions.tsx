@@ -23,10 +23,11 @@
  *   │   └─(A) Ava ↪ Ben                               │ to light its thread
  *   └ Show 4 more replies
  *
- * Words tagged with a page past yours are blurred (SpoilerVeil).
+ * Every reply says which page it goes up to, no further than the discussion
+ * itself. Words tagged with a page past yours are blurred (SpoilerVeil).
  */
 import { FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, CornerDownRight, MessageSquare, Minus, PenLine, Plus } from "lucide-react";
+import { ArrowLeft, ChevronDown, CornerDownRight, MessageSquare, Minus, PenLine, Pencil, Plus } from "lucide-react";
 import {
   ago,
   createComment,
@@ -35,6 +36,7 @@ import {
   fetchPost,
   fetchPosts,
   fetchReplies,
+  setPostLimit,
   type Comment,
   type CommentSort,
   type Post,
@@ -46,7 +48,8 @@ import styles from "./Discussions.module.css";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
-type Viewer = { page: number | null; member: boolean };
+/** `limit`: how far the open discussion goes; replies can't go past it */
+type Viewer = { id: number | null; page: number | null; member: boolean; limit?: number | null };
 
 function readPostParam(): number | null {
   if (typeof window === "undefined") return null;
@@ -62,9 +65,9 @@ function writePostParam(id: number | null) {
   window.history.pushState(null, "", url);
 }
 
-export function DiscussionsTab({ club }: { club: ClubDetail }) {
+export function DiscussionsTab({ club, viewerId }: { club: ClubDetail; viewerId: number | null }) {
   const [openId, setOpenId] = useState<number | null>(null);
-  const viewer: Viewer = { page: club.viewer_page ?? null, member: !!club.is_user_member };
+  const viewer: Viewer = { id: viewerId, page: club.viewer_page ?? null, member: !!club.is_user_member };
 
   useEffect(() => {
     setOpenId(readPostParam());
@@ -233,7 +236,7 @@ function PostCard({ post, viewer, onOpen }: { post: Post; viewer: Viewer; onOpen
 function PageField({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) {
   return (
     <label className={styles.pageField} htmlFor={id}>
-      <span>Goes up to page</span>
+      <span>Page limit (optional)</span>
       <input
         id={id}
         type="number"
@@ -242,9 +245,14 @@ function PageField({ value, onChange, id }: { value: string; onChange: (v: strin
         max={20000}
         placeholder="—"
         value={value}
+        aria-describedby={`${id}-h`}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 5))}
       />
-      <span className={styles.pageHint}>Readers behind you will see it blurred.</span>
+      <span className={styles.pageHint} id={`${id}-h`}>
+        {value
+          ? `Replies can't go past page ${value}. Readers who aren't there yet see your post blurred.`
+          : "No limit: replies can be about any page, and nobody sees your post blurred."}
+      </span>
     </label>
   );
 }
@@ -412,6 +420,7 @@ export function ThreadView({ postId, viewer, onBack }: { postId: number; viewer:
 
   if (error && !post) return <p className={styles.error}>{error}</p>;
   if (!post) return <ThreadSkeleton />;
+  const reader: Viewer = { ...viewer, limit: post.page_num };
 
   return (
     <div className={styles.thread}>
@@ -425,12 +434,16 @@ export function ThreadView({ postId, viewer, onBack }: { postId: number; viewer:
       <article className={styles.opening}>
         <header className={styles.openingHead}>
           <h2 className={styles.openingTitle}>{post.title}</h2>
-          <p className={styles.openingMeta}>
+          <div className={styles.openingMeta}>
             <ReaderAvatar name={post.username} src={post.profile_pic} size={30} />
             <span className={styles.who}>{post.username}</span>
             <span className={styles.when}>{ago(post.created_on)}</span>
-            {post.page_num ? <span className={styles.pageTag}>up to p. {post.page_num}</span> : null}
-          </p>
+            {viewer.member && viewer.id === post.user ? (
+              <PageLimit post={post} onChanged={setPost} />
+            ) : post.page_num ? (
+              <span className={styles.pageTag}>up to p. {post.page_num}</span>
+            ) : null}
+          </div>
         </header>
         {post.content && (
           <SpoilerVeil id={`post-${post.id}`} spoiler={post.spoiler} page={post.page_num} viewerPage={viewer.page}>
@@ -466,7 +479,7 @@ export function ThreadView({ postId, viewer, onBack }: { postId: number; viewer:
       </div>
 
       {viewer.member ? (
-        <Composer postId={post.id} parent={null} viewerPage={viewer.page} onPosted={posted} />
+        <Composer postId={post.id} parent={null} viewer={reader} onPosted={posted} />
       ) : (
         <p className={styles.joinNote}>Join the club to reply.</p>
       )}
@@ -481,7 +494,7 @@ export function ThreadView({ postId, viewer, onBack }: { postId: number; viewer:
               comment={c}
               depth={0}
               postId={post.id}
-              viewer={viewer}
+              viewer={reader}
               replyTo={replyTo}
               setReplyTo={setReplyTo}
               onPosted={posted}
@@ -500,6 +513,102 @@ export function ThreadView({ postId, viewer, onBack }: { postId: number; viewer:
         </button>
       )}
     </div>
+  );
+}
+
+/** How far the discussion goes, with a pencil for the reader who started it */
+function PageLimit({ post, onChanged }: { post: Post; onChanged: (post: Post) => void }) {
+  const id = useId();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const limit = post.page_num ?? null;
+
+  // Closing the form hands the keyboard back to the pencil
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (wasEditing.current && !editing) opener.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
+
+  const close = () => setEditing(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const next = Number(value) || null;
+    if (next === limit) return close();
+    setBusy(true);
+    setError(null);
+    try {
+      onChanged(await setPostLimit(post.id, next));
+      close();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't change the limit.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <button
+        ref={opener}
+        type="button"
+        data-action="edit"
+        className={cx(styles.pageTag, styles.limitButton)}
+        aria-label={limit ? `Up to page ${limit}. Change the page limit` : undefined}
+        onClick={() => {
+          setValue(limit ? String(limit) : "");
+          setError(null);
+          setEditing(true);
+        }}
+      >
+        {limit ? `up to p. ${limit}` : "Add a page limit"}
+        <Pencil aria-hidden />
+      </button>
+    );
+  }
+
+  return (
+    <form
+      className={styles.limitForm}
+      onSubmit={submit}
+      onKeyDown={(e) => e.key === "Escape" && !busy && close()}
+      noValidate
+    >
+      <label className={styles.pageField} htmlFor={id}>
+        <span>Page limit</span>
+        <input
+          id={id}
+          inputMode="numeric"
+          placeholder="None"
+          autoFocus
+          value={value}
+          aria-describedby={`${id}-h`}
+          onChange={(e) => {
+            setValue(e.target.value.replace(/\D/g, "").slice(0, 5));
+            setError(null);
+          }}
+        />
+      </label>
+      <button type="submit" className={styles.primary} disabled={busy}>
+        {busy ? "Saving" : "Save"}
+      </button>
+      <button type="button" className={styles.secondary} onClick={close} disabled={busy}>
+        Cancel
+      </button>
+      {error ? (
+        <span className={cx(styles.pageHint, styles.inlineError)} role="alert">
+          {error}
+        </span>
+      ) : (
+        <span className={styles.pageHint} id={`${id}-h`}>
+          Leave it empty for no limit. Replies already past it stay.
+        </span>
+      )}
+    </form>
   );
 }
 
@@ -629,7 +738,7 @@ function CommentNode({
               <Composer
                 postId={postId}
                 parent={comment}
-                viewerPage={viewer.page}
+                viewer={viewer}
                 onPosted={onPosted}
                 onCancel={() => setReplyTo(null)}
               />
@@ -672,20 +781,25 @@ function countAll(comment: Comment): number {
 function Composer({
   postId,
   parent,
-  viewerPage,
+  viewer,
   onPosted,
   onCancel,
 }: {
   postId: number;
   parent: Comment | null;
-  viewerPage: number | null;
+  viewer: Viewer;
   onPosted: (reply: Comment, parentId: number | null) => void;
   onCancel?: () => void;
 }) {
   const id = useId();
   const [text, setText] = useState("");
-  const [page, setPage] = useState("");
-  const [showPage, setShowPage] = useState(false);
+  const limit = viewer.limit ?? null;
+  // Past the discussion already: its last page is the furthest a reply can go
+  const ahead = !!limit && !!viewer.page && viewer.page > limit;
+  const [page, setPage] = useState(() => (ahead ? String(limit) : viewer.page ? String(viewer.page) : ""));
+  // Said as soon as it's typed, not after pressing Post
+  const over = !!limit && Number(page) > limit;
+  const pageBox = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -697,17 +811,21 @@ function Composer({
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!text.trim()) return;
+    const on = Number(page);
+    if (over || !on) {
+      if (!over) setError("Add the page you're on, so nobody gets spoiled.");
+      pageBox.current?.focus();
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const reply = await createComment(postId, {
         content: text.trim(),
         parent: parent?.id ?? null,
-        page_num: Number(page) || null,
+        page_num: on,
       });
       setText("");
-      setPage("");
-      setShowPage(false);
       onPosted(reply, parent?.id ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't post that.");
@@ -717,7 +835,7 @@ function Composer({
   }
 
   return (
-    <form className={cx(styles.composer, parent && styles.composerReply)} onSubmit={submit}>
+    <form className={cx(styles.composer, parent && styles.composerReply)} onSubmit={submit} noValidate>
       {parent && (
         <p className={styles.composerTo}>
           <CornerDownRight aria-hidden />
@@ -739,13 +857,33 @@ function Composer({
         }}
       />
       <div className={styles.composerFoot}>
-        {showPage ? (
-          <PageField id={`${id}-p`} value={page} onChange={setPage} />
-        ) : (
-          <button type="button" className={styles.tagPage} onClick={() => setShowPage(true)}>
-            + Mark a page{viewerPage ? "" : " (for spoilers)"}
-          </button>
-        )}
+        <label className={styles.pageField} data-over={over || undefined} htmlFor={`${id}-p`}>
+          <span>I&apos;m on page</span>
+          <input
+            ref={pageBox}
+            id={`${id}-p`}
+            inputMode="numeric"
+            required
+            placeholder="—"
+            value={page}
+            aria-invalid={!!error || over || undefined}
+            aria-describedby={`${id}-ph`}
+            onChange={(e) => {
+              setPage(e.target.value.replace(/\D/g, "").slice(0, 5));
+              setError(null);
+            }}
+          />
+          {limit && <span>of {limit}</span>}
+          <span className={styles.pageHint} id={`${id}-ph`} aria-live="polite">
+            {over
+              ? `This discussion stops at page ${limit}. Change your page to ${limit} or lower.`
+              : ahead
+                ? `You've read further, but this discussion stops at page ${limit}.`
+                : limit
+                  ? `This discussion goes up to page ${limit}. Readers behind you see your reply blurred.`
+                  : "Readers behind you see your reply blurred."}
+          </span>
+        </label>
         <div className={styles.composeActions}>
           {error && (
             <span className={styles.inlineError} role="alert">
@@ -757,7 +895,12 @@ function Composer({
               Cancel
             </button>
           )}
-          <button type="submit" className={styles.primary} disabled={busy || !text.trim()}>
+          <button
+            type="submit"
+            className={styles.primary}
+            data-blocked={over || undefined}
+            disabled={busy || over || !text.trim()}
+          >
             {busy ? "Posting" : parent ? "Reply" : "Post reply"}
           </button>
         </div>

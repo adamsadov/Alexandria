@@ -67,7 +67,7 @@
 .kicker {
   margin: 0 0 4px;
   color: var(--ax-gold);
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 500;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -360,7 +360,7 @@
   gap: 8px;
   color: var(--ax-accent);
   font-family: var(--ax-font-text);
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
