@@ -236,6 +236,14 @@ export function deleteEvent(clubId: number, id: number) {
   return send<unknown>(`${B}/clubs/${clubId}/events/${id}/`, "DELETE", undefined, "Couldn't remove the event.");
 }
 
+/** Say whether you're coming; null takes your answer back. Returns the event. */
+export function replyToEvent(clubId: number, id: number, answer: "going" | "maybe" | "cant" | null) {
+  const url = `${B}/clubs/${clubId}/events/${id}/reply/`;
+  return answer
+    ? send<ClubEvent>(url, "PUT", { answer }, "Couldn't save your answer.")
+    : send<ClubEvent>(url, "DELETE", undefined, "Couldn't take your answer back.");
+}
+
 /** The event as an .ics file, for any calendar app */
 export function eventCalendarUrl(clubId: number, id: number) {
   return `${B}/clubs/${clubId}/events/${id}/calendar/`;

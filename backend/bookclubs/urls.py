@@ -52,6 +52,7 @@ urlpatterns = [
     path('clubs/<int:club_id>/events/<int:pk>/', views.ClubEventDetailView.as_view(), name='club-event-detail'),
     path('clubs/<int:club_id>/events/<int:pk>/calendar/', views.ClubEventCalendarView.as_view(),
          name='club-event-calendar'),
+    path('clubs/<int:club_id>/events/<int:pk>/reply/', views.ClubEventReplyView.as_view(), name='club-event-reply'),
 
     # Member progress
     path('clubs/<int:club_id>/progress/', views.MemberProgressView.as_view(), name='member-progress'),

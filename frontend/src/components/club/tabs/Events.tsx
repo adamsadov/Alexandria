@@ -7,6 +7,7 @@
  *   Discussion night                                  (×)
  *   Thu 14 Jan, 7:30 PM             in 3 days
  *   Bring a snack.
+ *   [✓ Going 5 | ? Maybe 2 | ✕ Can't go 1]                 ← EventReplies
  *   ┌ [▤] Agenda        Google Docs · docs.google.com ↗ ┐
  *   └ [PDF] Notes       PDF · example.com             ↗ ┘
  *   [Add to my calendar]              [Edit] [Remove]      ← owners
@@ -23,6 +24,7 @@ import { dayLabel, isoDay, timeLabel, timeOfDay } from "@/lib/dates";
 import { kindLabel, linkDomain, linkKind, webAddress } from "@/lib/eventLinks";
 import form from "@/components/shelves/ShelfFormDialog.module.css";
 import { CalendarMenu } from "./CalendarMenu";
+import { EventReplies, type ReplyProps } from "./EventReplies";
 import { howSoon } from "./howSoon";
 import { LinkIcon } from "./LinkIcon";
 import styles from "./Events.module.css";
@@ -46,6 +48,7 @@ const COLORS: { value: EventColor; name: string }[] = [
 
 export function EventView({
   event,
+  replying,
   clubId,
   clubName,
   isOwner,
@@ -55,6 +58,7 @@ export function EventView({
   onDeleted,
 }: {
   event: ClubEvent;
+  replying: ReplyProps;
   clubId: number;
   clubName: string;
   isOwner: boolean;
@@ -88,6 +92,7 @@ export function EventView({
         <span>{soon === "now" ? "happening now" : (soon ?? "It's over")}</span>
       </div>
       {event.description && <p className={styles.note}>{event.description}</p>}
+      <EventReplies event={event} over={!soon} {...replying} />
       {!!event.links?.length && (
         <ul className={styles.links}>
           {event.links.map((link, i) => {

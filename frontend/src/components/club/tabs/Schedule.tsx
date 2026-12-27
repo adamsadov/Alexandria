@@ -41,6 +41,7 @@ import { EventDialog, type Editing } from "./EventDialog";
 import { isOver } from "./howSoon";
 import { NextUp } from "./NextUp";
 import { ScheduleSkeleton } from "./TabSkeletons";
+import { useReplies } from "./useReplies";
 import styles from "./Schedule.module.css";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -119,6 +120,12 @@ export function ScheduleTab({
     [open]
   );
 
+  const { reply, failed, viewerId } = useReplies(
+    club.id,
+    useCallback((id, replies) => setEvents((list) => list.map((e) => (e.id === id ? { ...e, replies } : e))), [])
+  );
+  const replying = (id?: number) => ({ viewerId, onReply: reply, failed: failed && failed.id === id ? failed.message : null });
+
   // ?event=<id>: open it, then drop it from the address so it can be followed again
   const askedEvent = useSearchParams().get("event");
   useEffect(() => {
@@ -156,7 +163,7 @@ export function ScheduleTab({
   return (
     <div className={styles.schedule}>
       {next && (
-        <NextUp key={next.id} event={next} now={now} clubId={club.id} clubName={club.name} onOpen={() => openEvent(next)} />
+        <NextUp key={next.id} event={next} now={now} clubId={club.id} clubName={club.name} onOpen={() => openEvent(next)} {...replying(next.id)} />
       )}
 
       <section className={styles.calendar} aria-label="The club's calendar">
@@ -279,6 +286,8 @@ export function ScheduleTab({
 
       <EventDialog
         editing={editing}
+        events={events}
+        replying={replying(editing?.event?.id)}
         isOwner={isOwner}
         clubId={club.id}
         clubName={club.name}
@@ -608,6 +617,7 @@ function EventList({
             <span className={styles.eventName}>{event.title}</span>
             <span className={styles.eventMeta}>
               {dayLabel(event.starts_at, { weekday: true })}, {timeLabel(event.starts_at)}
+              {event.replies.going > 0 && !past.includes(event) && ` · ${event.replies.going} going`}
               {links > 0 && ` · ${links} ${links === 1 ? "link" : "links"}`}
             </span>
           </span>

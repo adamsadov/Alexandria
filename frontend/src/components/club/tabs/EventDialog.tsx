@@ -10,12 +10,16 @@ import { useModalDialog } from "@/components/ui/useModalDialog";
 import type { ClubEvent } from "@/lib/clubRoom";
 import { isoDay } from "@/lib/dates";
 import form from "@/components/shelves/ShelfFormDialog.module.css";
+import type { ReplyProps } from "./EventReplies";
 import { EventForm, EventView } from "./Events";
 
 /** What the dialog is about: an event, or the day a new one starts out on. `n` tells one opening from the next. */
 export type Editing = { n: number; event?: ClubEvent; date?: string };
 
 type Shared = {
+  /** The club's events as they are now: replies change while one is open */
+  events: ClubEvent[];
+  replying: ReplyProps;
   isOwner: boolean;
   clubId: number;
   clubName: string;
@@ -60,6 +64,8 @@ export function EventDialog({ editing, onClose, ...shared }: Shared & { editing:
 
 function Inside({
   editing,
+  events,
+  replying,
   titleId,
   busy,
   setBusy,
@@ -78,7 +84,8 @@ function Inside({
   close: () => void;
   finish: () => void;
 }) {
-  const [event, setEvent] = useState(editing.event ?? null);
+  const [opened, setEvent] = useState(editing.event ?? null);
+  const event = opened && (events.find((e) => e.id === opened.id) ?? opened);
   const [changing, setChanging] = useState(false);
 
   return (
@@ -95,6 +102,7 @@ function Inside({
       {event && !changing ? (
         <EventView
           event={event}
+          replying={replying}
           clubId={clubId}
           clubName={clubName}
           isOwner={isOwner}

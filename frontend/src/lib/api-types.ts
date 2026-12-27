@@ -423,6 +423,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookclubs/clubs/{club_id}/events/{id}/reply/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Say whether you're coming, or take it back. Returns the event. */
+        put: operations["bookclubs_clubs_events_reply_update"];
+        post?: never;
+        /** @description Say whether you're coming, or take it back. Returns the event. */
+        delete: operations["bookclubs_clubs_events_reply_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bookclubs/clubs/{club_id}/history/": {
         parameters: {
             query?: never;
@@ -1756,6 +1774,13 @@ export interface components {
             /** Format: date-time */
             expires_on?: string | null;
         };
+        /**
+         * @description * `going` - Going
+         *     * `maybe` - Maybe
+         *     * `cant` - Can't go
+         * @enum {string}
+         */
+        AnswerEnum: "going" | "maybe" | "cant";
         AuthorBook: {
             /** @description Open Library work id, e.g. OL123W */
             id: string;
@@ -2031,6 +2056,7 @@ export interface components {
             starts_at: string;
             color?: components["schemas"]["ClubEventColorEnum"];
             links?: components["schemas"]["ClubEventLink"][];
+            readonly replies: components["schemas"]["EventReplies"];
             readonly created_by_username: string | null;
             /** Format: date-time */
             readonly created_on: string;
@@ -2242,6 +2268,31 @@ export interface components {
          * @enum {string}
          */
         EmojiEnum: "👍" | "❤️" | "😂" | "😮" | "😢" | "🔥" | "📚" | "🤯";
+        EventReplier: {
+            id: number;
+            username: string;
+            profile_pic: string | null;
+            answer: components["schemas"]["AnswerEnum"];
+        };
+        /** @description Who's coming. The view says whether the viewer is a member (``viewer_is_member``). */
+        EventReplies: {
+            going: number;
+            maybe: number;
+            cant: number;
+            /**
+             * @description Your own answer
+             *
+             *     * `going` - Going
+             *     * `maybe` - Maybe
+             *     * `cant` - Can't go
+             */
+            mine: (components["schemas"]["MineEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description Who answered what, first to answer first; null unless you're a member */
+            people: components["schemas"]["EventReplier"][] | null;
+        };
+        EventReplyChoiceRequest: {
+            answer: components["schemas"]["AnswerEnum"];
+        };
         FeaturedAuthor: {
             id: number;
             name: string;
@@ -2441,6 +2492,13 @@ export interface components {
         Message: {
             message: string;
         };
+        /**
+         * @description * `going` - Going
+         *     * `maybe` - Maybe
+         *     * `cant` - Can't go
+         * @enum {string}
+         */
+        MineEnum: "going" | "maybe" | "cant";
         Mute: {
             /**
              * Format: date-time
@@ -2542,6 +2600,8 @@ export interface components {
          * @enum {string}
          */
         NotificationStatusEnum: "pending" | "accepted" | "declined" | "cancelled" | "expired";
+        /** @enum {unknown} */
+        NullEnum: null;
         PaginatedClubPostList: {
             /** @example 123 */
             count: number;
@@ -3715,6 +3775,55 @@ export interface operations {
                 content: {
                     "text/calendar": string;
                 };
+            };
+        };
+    };
+    bookclubs_clubs_events_reply_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventReplyChoiceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EventReplyChoiceRequest"];
+                "multipart/form-data": components["schemas"]["EventReplyChoiceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubEvent"];
+                };
+            };
+        };
+    };
+    bookclubs_clubs_events_reply_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

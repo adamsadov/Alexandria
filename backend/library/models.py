@@ -1378,6 +1378,31 @@ class ClubEventLink(models.Model):
         return self.label or self.url
 
 
+class EventAnswer(models.TextChoices):
+    GOING = "going", "Going"
+    MAYBE = "maybe", "Maybe"
+    CANT = "cant", "Can't go"
+
+
+class EventReply(models.Model):
+    """
+    Whether a member is coming to a club event (#87); one each, changeable
+    until it's over. It hangs on the membership, so leaving the club (or being
+    removed) takes it along.
+    """
+    event = models.ForeignKey(ClubEvent, on_delete=models.CASCADE, related_name="replies")
+    member = models.ForeignKey(ClubMember, on_delete=models.CASCADE, related_name="event_replies")
+    answer = models.CharField(max_length=8, choices=EventAnswer.choices)
+    created_on = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [models.UniqueConstraint(fields=["event", "member"], name="unique_event_reply")]
+
+    def __str__(self):
+        return f"{self.member}: {self.get_answer_display()} ({self.event})"
+
+
 class NotificationKind(models.TextChoices):
     FRIEND_REQUEST = "friend_request", "Friend request"
     FRIEND_ACCEPTED = "friend_accepted", "Friend request accepted"

@@ -15,7 +15,7 @@ from rest_framework import serializers
 
 from library.models import (
     Announcement, Book, BookClub, BookClubHistory, ClubMember, CommentReaction, Post, PostComment,
-    ClubEvent, ClubEventLink, ReadingSchedule, Report,
+    ClubEvent, ClubEventLink, EventAnswer, ReadingSchedule, Report,
 )
 from library.selectors import author_names, book_cover, book_page_count
 
@@ -297,8 +297,30 @@ class ClubEventLinkSerializer(serializers.ModelSerializer):
         return value
 
 
+class EventReplyChoiceSerializer(serializers.Serializer):
+    answer = serializers.ChoiceField(choices=EventAnswer.choices)
+
+
+class EventReplierSerializer(serializers.Serializer):
+    id = serializers.IntegerField(source="member.user_id")
+    username = serializers.CharField(source="member.user.username")
+    profile_pic = serializers.CharField(source="member.user.profile_pic", allow_null=True)
+    answer = serializers.ChoiceField(choices=EventAnswer.choices)
+
+
+class EventRepliesSerializer(serializers.Serializer):
+    """Who's coming. The view says whether the viewer is a member (``viewer_is_member``)."""
+    going = serializers.IntegerField()
+    maybe = serializers.IntegerField()
+    cant = serializers.IntegerField()
+    mine = serializers.ChoiceField(choices=EventAnswer.choices, allow_null=True, help_text="Your own answer")
+    people = EventReplierSerializer(many=True, allow_null=True,
+                                    help_text="Who answered what, first to answer first; null unless you're a member")
+
+
 class ClubEventSerializer(serializers.ModelSerializer):
     """``links``, when sent, replace the ones it has."""
+    replies = serializers.SerializerMethodField()
     links = ClubEventLinkSerializer(many=True, required=False)
     created_by_username = serializers.CharField(source="created_by.username", read_only=True, allow_null=True)
 
@@ -306,8 +328,20 @@ class ClubEventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ClubEvent
-        fields = ["id", "title", "description", "starts_at", "color", "links", "created_by_username", "created_on"]
+        fields = ["id", "title", "description", "starts_at", "color", "links", "replies",
+                  "created_by_username", "created_on"]
         read_only_fields = ["created_on"]
+
+    @extend_schema_field(EventRepliesSerializer)
+    def get_replies(self, obj):
+        replies = list(obj.replies.all())
+        request = self.context.get("request")
+        viewer = request.user.id if request else None
+        return EventRepliesSerializer({
+            **{answer: sum(r.answer == answer for r in replies) for answer in EventAnswer.values},
+            "mine": next((r.answer for r in replies if r.member.user_id == viewer), None),
+            "people": replies if self.context.get("viewer_is_member") else None,
+        }).data
 
     def validate_starts_at(self, value):
         moved = self.instance is None or self.instance.starts_at != value
