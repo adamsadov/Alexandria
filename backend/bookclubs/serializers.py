@@ -198,6 +198,11 @@ def spoils(obj, context) -> bool:
     return is_spoiler(obj.page_num, viewer_page_from(context))
 
 
+class PostLimitSerializer(serializers.Serializer):
+    """Change how far a discussion goes; null takes the limit off."""
+    page_num = serializers.IntegerField(allow_null=True, min_value=1, max_value=20000)
+
+
 class ClubPostSerializer(serializers.ModelSerializer):
     """
     A discussion post. ``page_num`` marks how far into the book it goes;

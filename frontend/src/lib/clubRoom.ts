@@ -90,6 +90,11 @@ export function createPost(clubId: number, draft: { title: string; content: stri
   return send<Post>(`${B}/clubs/${clubId}/posts/create/`, "POST", draft, "Couldn't start the discussion.");
 }
 
+/** How far a discussion goes (null: no limit). Only whoever started it can change this. */
+export function setPostLimit(postId: number, page_num: number | null) {
+  return send<Post>(`${B}/posts/${postId}/`, "PATCH", { page_num }, "Couldn't change the limit.");
+}
+
 export type CommentSort = "new" | "old" | "top";
 
 export function fetchComments(postId: number, offset = 0, sort: CommentSort = "old", signal?: AbortSignal) {

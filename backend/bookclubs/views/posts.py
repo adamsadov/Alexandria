@@ -15,8 +15,8 @@ from library.models import BookClub, ClubMember, CommentLike, CommentReaction, P
 from ..permissions import IsClubMemberForPost, get_visible_club, is_member
 from ..queries import comment_page, comment_with_thread, posts_queryset, reply_page
 from ..serializers import (
-    ClubPostSerializer, CommentPageSerializer, PostCommentSerializer, ReactionSerializer,
-    ReactionToggleSerializer,
+    ClubPostSerializer, CommentPageSerializer, PostCommentSerializer, PostLimitSerializer,
+    ReactionSerializer, ReactionToggleSerializer,
 )
 
 
@@ -65,6 +65,7 @@ class ClubPostCreateView(generics.CreateAPIView):
 
 
 class PostDetailView(generics.RetrieveAPIView):
+    """One discussion. Whoever started it can PATCH its page limit; replies already past it stay."""
     serializer_class = ClubPostSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -83,6 +84,17 @@ class PostDetailView(generics.RetrieveAPIView):
 
     def retrieve(self, request, *args, **kwargs):
         post = self.get_object()
+        return Response(self.get_serializer(post).data)
+
+    @extend_schema(request=PostLimitSerializer, responses=ClubPostSerializer)
+    def patch(self, request, *args, **kwargs):
+        post = self.get_object()
+        if post.user_id != request.user.id or (post.club_id and not is_member(post.club, request.user)):
+            raise PermissionDenied("Only the reader who started this discussion can change its limit.")
+        body = PostLimitSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        post.page_num = body.validated_data["page_num"]
+        post.save(update_fields=["page_num"])
         return Response(self.get_serializer(post).data)
 
 

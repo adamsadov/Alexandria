@@ -984,13 +984,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description One discussion. Whoever started it can PATCH its page limit; replies already past it stay. */
         get: operations["bookclubs_posts_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** @description One discussion. Whoever started it can PATCH its page limit; replies already past it stay. */
+        patch: operations["bookclubs_posts_partial_update"];
         trace?: never;
     };
     "/api/bookclubs/posts/{id}/like/": {
@@ -2702,6 +2704,10 @@ export interface components {
         PatchedMemberProgressRequest: {
             reading_status?: components["schemas"]["ReadingStatusEnum"];
             current_page?: number;
+        };
+        /** @description Change how far a discussion goes; null takes the limit off. */
+        PatchedPostLimitRequest: {
+            page_num?: number | null;
         };
         /** @description Body of PATCH /api/progress/<book_id>/. */
         PatchedReadingPageUpdateRequest: {
@@ -4688,6 +4694,33 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubPost"];
+                };
+            };
+        };
+    };
+    bookclubs_posts_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPostLimitRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPostLimitRequest"];
+                "multipart/form-data": components["schemas"]["PatchedPostLimitRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {

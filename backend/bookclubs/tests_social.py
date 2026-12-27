@@ -185,6 +185,27 @@ class ClubSocialTests(TestCase):
                                                     {"content": "hi"}, format="json")
         self.assertEqual(response.status_code, 403)
 
+    def test_only_the_author_can_change_a_discussions_limit(self):
+        post = Post.objects.create(club=self.club, user=self.member, title="t", content="c", page_num=100)
+        PostComment.objects.create(post=post, user=self.owner, content="late", page_num=90)
+        url = f"/api/bookclubs/posts/{post.id}/"
+        for user in (self.owner, self.outsider):  # not even the club's owner
+            self.assertEqual(self.as_user(user).patch(url, {"page_num": 5}, format="json").status_code, 403)
+        client = self.as_user(self.member)
+        for bad in ({}, {"page_num": 0}, {"page_num": "x"}):
+            self.assertEqual(client.patch(url, bad, format="json").status_code, 400)
+
+        changed = client.patch(url, {"page_num": 50, "title": "sneaky"}, format="json").json()
+        self.assertEqual((changed["page_num"], changed["title"], changed["comment_count"]), (50, "t", 1))
+        reply = {"content": "hi", "page_num": 60}
+        self.assertEqual(client.post(f"{url}comments/create/", reply, format="json").status_code, 400)
+
+        self.assertIsNone(client.patch(url, {"page_num": None}, format="json").json()["page_num"])
+        self.assertEqual(client.post(f"{url}comments/create/", reply, format="json").status_code, 201)
+
+        ClubMember.objects.filter(club=self.club, user=self.member).delete()
+        self.assertEqual(client.patch(url, {"page_num": 5}, format="json").status_code, 403)
+
     def test_your_own_words_are_never_veiled(self):
         ClubMember.objects.filter(club=self.club).update(current_page=10)
         post = Post.objects.create(club=self.club, user=self.member, title="t", page_num=200)
