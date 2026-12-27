@@ -5,6 +5,7 @@
  * first, then the pastels. A radio group, so arrow keys move between them.
  */
 import { useId, useRef, type KeyboardEvent } from "react";
+import { Tip } from "@/components/ui/Tip";
 import { JOURNAL_COLORS, type JournalColor } from "@/lib/journals";
 import covers from "./covers.module.css";
 import styles from "./CoverPicker.module.css";
@@ -38,24 +39,24 @@ export function CoverPicker({
         Cover <span className={styles.name}>{current.label}</span>
       </p>
       <div ref={group} className={styles.swatches} role="radiogroup" aria-labelledby={labelId} onKeyDown={onKeyDown}>
-        {JOURNAL_COLORS.map((color) => {
+        {JOURNAL_COLORS.map((color, i) => {
           const on = color.id === value;
           return (
-            <button
-              key={color.id}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              aria-label={color.label}
-              title={color.label}
-              tabIndex={on ? 0 : -1}
-              disabled={disabled}
-              className={`${styles.swatch} ${covers.cloth}`}
-              data-color={color.id}
-              onClick={() => onChange(color.id)}
-            >
-              <span className={styles.frame} aria-hidden />
-            </button>
+            <Tip key={color.id} label={color.label} align={i ? "center" : "start"}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={on}
+                aria-label={color.label}
+                tabIndex={on ? 0 : -1}
+                disabled={disabled}
+                className={`${styles.swatch} ${covers.cloth}`}
+                data-color={color.id}
+                onClick={() => onChange(color.id)}
+              >
+                <span className={styles.frame} aria-hidden />
+              </button>
+            </Tip>
           );
         })}
       </div>

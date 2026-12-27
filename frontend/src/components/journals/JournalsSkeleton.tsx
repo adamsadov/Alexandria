@@ -1,5 +1,6 @@
 /** The journals pages while they load: the same band, with notebooks and a ruled page shimmering in place */
 import Image from "next/image";
+import { Kicker } from "@/components/ui/Kicker";
 import list from "./JournalsPage.module.css";
 import book from "./NotebookPage.module.css";
 import styles from "./JournalsSkeleton.module.css";
@@ -11,7 +12,7 @@ export function JournalsSkeleton() {
         <Image src="/landing/library-engraving.jpg" alt="" aria-hidden fill priority sizes="100vw" className={list.bandArt} />
         <div className={list.bandInner}>
           <div>
-            <p className={list.kicker}>The scriptorium</p>
+            <Kicker on="band">The scriptorium</Kicker>
             <h1 className={list.title}>Your journals</h1>
             <span className={`${styles.bar} ${styles.onDark}`} style={{ width: 300, marginTop: 18 }} />
           </div>
@@ -59,7 +60,7 @@ export function NotebookSkeleton() {
           <span className={styles.bar} style={{ width: "100%", height: 6 }} />
         </aside>
         <section className={book.binder}>
-          <div className={`${book.tabs} ${styles.tabs}`}>
+          <div className={styles.tabs}>
             {[0, 1, 2].map((i) => (
               <span key={i} className={styles.tab} style={{ animationDelay: `${i * 120}ms` }} />
             ))}

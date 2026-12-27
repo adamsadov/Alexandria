@@ -1,0 +1,222 @@
+/* The owner's bookplate on the About tab (ClubKeeper.tsx). Deep green day and night. */
+
+.plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  min-width: 0;
+  padding: clamp(26px, 3vw, 36px);
+  border-radius: 18px;
+  background: radial-gradient(90% 120% at 12% 0%, var(--ax-deep-surface), transparent 70%), var(--ax-deep);
+  box-shadow: 0 22px 40px -28px rgba(0, 0, 0, 0.7);
+  color: var(--ax-deep-ink);
+  transition:
+    transform 420ms var(--ease),
+    box-shadow 420ms var(--ease);
+}
+
+/* The bookplate's double rule */
+.plate::before,
+.plate::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.plate::before {
+  inset: 9px;
+  border: 1px solid rgba(227, 207, 156, 0.55);
+  border-radius: 11px;
+}
+
+.plate::after {
+  inset: 13px;
+  border: 1px solid rgba(227, 207, 156, 0.2);
+  border-radius: 8px;
+}
+
+.plate:has(.name a:hover) {
+  transform: translateY(-3px);
+  box-shadow: 0 30px 46px -28px rgba(0, 0, 0, 0.8);
+}
+
+.owner {
+  display: flex;
+  align-items: center;
+  margin-block: auto;
+  gap: clamp(18px, 2.4vw, 28px);
+}
+
+.portrait {
+  flex: none;
+  padding: 5px;
+  border: 1px solid rgba(227, 207, 156, 0.7);
+  border-radius: 50%;
+  transition: transform 520ms var(--spring);
+}
+
+.portrait > span {
+  display: grid;
+}
+
+.plate:has(.name a:hover) .portrait {
+  transform: scale(1.05) rotate(-2deg);
+}
+
+.words {
+  min-width: 0;
+}
+
+.kicker {
+  margin: 0 0 2px;
+  color: var(--ax-gold);
+  font-size: 0.84rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.plate .name {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-size: clamp(1.7rem, 2.8vw, 2.2rem);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.plate .name a {
+  color: var(--ax-deep-ink);
+  text-decoration: none;
+}
+
+/* the whole plate opens the profile */
+.name a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 18px;
+}
+
+.name a:focus-visible {
+  outline: none;
+}
+
+.name a:focus-visible::after {
+  outline: 2px solid var(--ax-gold);
+  outline-offset: 3px;
+}
+
+.bio {
+  margin: 8px 0 0;
+  max-width: 44ch;
+  color: var(--ax-deep-muted);
+  font-size: 0.96rem;
+  line-height: 1.5;
+}
+
+.visit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  color: var(--ax-gold);
+  font-size: 0.93rem;
+  font-weight: 500;
+}
+
+.plate .visit svg {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+  transition: transform 320ms var(--spring);
+}
+
+.plate:has(.name a:hover) .visit svg {
+  transform: translateX(5px);
+}
+
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(227, 207, 156, 0.24);
+  color: var(--ax-deep-muted);
+  font-size: 0.9rem;
+}
+
+.others ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.others li {
+  min-width: 0;
+}
+
+/* over the plate's own link */
+.others a {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 3px 13px 3px 4px;
+  border: 1px solid rgba(227, 207, 156, 0.3);
+  border-radius: 999px;
+  color: var(--ax-deep-ink);
+  text-decoration: none;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease;
+}
+
+.others a span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.others a:hover {
+  border-color: var(--ax-gold);
+  background: rgba(227, 207, 156, 0.12);
+}
+
+.others a:focus-visible {
+  outline: 2px solid var(--ax-gold);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .owner {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .others {
+    justify-content: center;
+  }
+
+  .others ul {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plate,
+  .portrait,
+  .plate .visit svg {
+    transition: none;
+  }
+}

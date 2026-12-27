@@ -63,13 +63,13 @@ import { EditProfileDialog } from "./EditProfileDialog";
 import { FriendsPanel } from "./FriendsPanel";
 import {
   ClubList,
-  CountUp,
   ReadingStand,
   ReadingStats,
   ReviewList,
   SectionHead,
   ShelfStacks,
 } from "./ProfileSections";
+import { CountUp } from "@/components/ui/CountUp";
 import styles from "./ProfilePage.module.css";
 
 type Load =

@@ -16,7 +16,7 @@
  * shelf on hover, its neighbours make room, and after a moment the "about this
  * book" card opens (useBookPeek). The × on a cover takes it off the shelf (with
  * Undo); Add searches the catalogue (AddBooksDialog). An empty shelf has a
- * cobweb in its corner.
+ * cobweb or some dust in it (EmptyNook).
  *
  * On your Reading shelf a book opens your page instead (PagePopover): rest on
  * it, press and hold it on a phone, or use the bookmark on its cover. On the
@@ -27,6 +27,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Bookmark, ChevronLeft, ChevronRight, Lock, Pencil, Plus, X } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
+import { Kicker } from "@/components/ui/Kicker";
 import { BookPeek } from "@/components/books/BookPeek";
 import { ShelfBook } from "@/components/books/ShelfBook";
 import { useBookPeek, type BookPeekControls } from "@/components/books/useBookPeek";
@@ -45,6 +46,7 @@ import {
   type ShelfWithBooks,
 } from "@/lib/shelves";
 import { AddBooksDialog } from "./AddBooksDialog";
+import { EmptyNook, sceneFor } from "./EmptyNook";
 import { PagePopover, usePagePopover, type PagePopoverControls } from "./PagePopover";
 import { ShelfFormDialog } from "./ShelfFormDialog";
 import { ShelvesSkeleton } from "./ShelvesSkeleton";
@@ -291,6 +293,7 @@ export function ShelvesPage({ initial, reader }: { initial: ShelfWithBooks[]; re
           <Image src="/alexandria-library.jpg" alt="" aria-hidden fill priority sizes="100vw" className={styles.bandArt} />
           <div className={styles.bandInner}>
             <div>
+              <Kicker on="band">The stacks</Kicker>
               <h1 className={styles.title}>{readOnly ? `${reader}'s library` : "Your library"}</h1>
               <p className={styles.counts}>
                 {bookCount === 0
@@ -531,10 +534,7 @@ function ShelfRow({
               </ul>
             </>
           ) : (
-            <div className={styles.empty}>
-              <Cobweb />
-              <p className={styles.emptyText}>Kinda dusty in here...</p>
-            </div>
+            <EmptyNook scene={sceneFor(index)} />
           )}
         </div>
 
@@ -604,8 +604,7 @@ function EmptyCase({ onCreate }: { onCreate: () => void }) {
     <section className={styles.shelf} aria-label="No shelves yet">
       <div className={styles.shelfInner}>
         <div className={styles.nook}>
-          <div className={styles.empty}>
-            <Cobweb />
+          <EmptyNook scene="corner">
             <div className={styles.emptyCall}>
               <p className={styles.emptyText}>No shelves of your own yet</p>
               <button data-action="add" type="button" className={styles.emptyButton} onClick={onCreate}>
@@ -613,50 +612,10 @@ function EmptyCase({ onCreate }: { onCreate: () => void }) {
                 <span>Make your first shelf</span>
               </button>
             </div>
-          </div>
+          </EmptyNook>
         </div>
         <div className={styles.plank} />
       </div>
     </section>
-  );
-}
-
-/**
- * A single cobweb in the shelf's top-left corner. Threads run out from the
- * corner; the first lies along the shelf above and the last down the side wall,
- * so the web hangs from both. Rings sag between the threads.
- */
-function Cobweb() {
-  const R = 76;
-  const angles = [0, 21, 44, 67, 90]; // degrees from the top edge, round to the side wall
-  const spokes = angles.map((a) => {
-    const rad = (a * Math.PI) / 180;
-    return { x: Math.cos(rad), y: Math.sin(rad) };
-  });
-  const rings = [0.3, 0.52, 0.74, 0.95];
-  return (
-    <svg className={styles.cobweb} viewBox="0 0 80 80" aria-hidden>
-      {spokes.map((s, i) => (
-        <line key={`s${i}`} pathLength={1} className={styles.thread} x1="0" y1="0" x2={s.x * R} y2={s.y * R} style={{ "--d": i } as React.CSSProperties} />
-      ))}
-      {rings.map((r, j) => {
-        // each ring sags a little toward the corner between two threads
-        const d = spokes
-          .map((s, i) => {
-            const x = s.x * R * r;
-            const y = s.y * R * r;
-            if (i === 0) return `M ${x.toFixed(1)} ${y.toFixed(1)}`;
-            const p = spokes[i - 1];
-            const mx = ((p.x + s.x) / 2) * R * r * 0.86;
-            const my = ((p.y + s.y) / 2) * R * r * 0.86;
-            return `Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
-          })
-          .join(" ");
-        return <path key={`r${j}`} pathLength={1} className={styles.ring} d={d} style={{ "--d": j + 3 } as React.CSSProperties} />;
-      })}
-      {/* one loose strand hanging down, with a drop of dew */}
-      <path pathLength={1} className={styles.strand} d="M 38.6 33.6 q 2.5 12 -0.5 24" />
-      <circle className={styles.dew} cx="38.1" cy="57.6" r="1.5" />
-    </svg>
   );
 }

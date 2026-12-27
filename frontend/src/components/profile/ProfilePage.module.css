@@ -638,15 +638,6 @@
   margin-bottom: 18px;
 }
 
-.sectionKicker {
-  margin: 0 0 4px;
-  font-size: 0.74rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ax-brass);
-}
-
 .page .sectionTitle {
   margin: 0;
   font-family: var(--ax-font-display);
@@ -721,10 +712,6 @@
   width: 14px;
   height: 14px;
   color: var(--ax-brass);
-}
-
-.countUp {
-  font-variant-numeric: tabular-nums;
 }
 
 /* ------------------------------------------------------------ reading stand */
@@ -831,9 +818,9 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 4px;
-  font-size: 0.74rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ax-accent);
 }
@@ -1469,7 +1456,7 @@
   padding: 1px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ax-gold) 22%, transparent);
-  color: var(--ax-brass);
+  color: var(--ax-label);
   font-size: 0.74rem;
   font-weight: 500;
 }
@@ -1645,7 +1632,7 @@
 }
 
 .medal[data-earned] .medalHint {
-  color: var(--ax-brass);
+  color: var(--ax-label);
 }
 
 /* ------------------------------------------------------------ reading stats */

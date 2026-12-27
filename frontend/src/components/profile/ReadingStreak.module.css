@@ -304,7 +304,7 @@
 
 .best strong {
   font-weight: 500;
-  color: var(--ax-brass);
+  color: var(--ax-label);
 }
 
 :global([data-theme="dark"]) .best strong {

@@ -287,7 +287,7 @@
   font-family: var(--ax-font-display);
   font-style: italic;
   font-size: 0.86rem;
-  color: var(--ax-brass);
+  color: var(--ax-label);
 }
 
 :global([data-theme="dark"]) .plateKicker {

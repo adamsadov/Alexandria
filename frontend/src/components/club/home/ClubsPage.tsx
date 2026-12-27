@@ -23,6 +23,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BellOff, Lock, Plus, Users } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
+import { Kicker } from "@/components/ui/Kicker";
 import { BookCover } from "@/components/books/BookCover";
 import { SearchField } from "@/components/search/BookSearch";
 import { joinAuthors } from "@/lib/books";
@@ -134,6 +135,7 @@ function ClubsPage({ clubs }: { clubs: ClubSummary[] }) {
           <Image src="/alexandria-library.jpg" alt="" aria-hidden fill priority sizes="100vw" className={styles.bandArt} />
           <div className={styles.bandInner}>
             <div>
+              <Kicker on="band">The reading rooms</Kicker>
               <h1 className={styles.title}>Book clubs</h1>
               <p className={styles.counts}>
                 {mine.length

@@ -12,18 +12,29 @@
  *                                          a locked one only rattles its lock.
  *   4 entries · written 2 days ago
  *
+ * The palette button beside yours changes the cover without opening it.
  * Every notebook opens the journal (/journals/journal/<id>).
  */
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
+import { Kicker } from "@/components/ui/Kicker";
 import { joinAuthors } from "@/lib/books";
-import { fetchMyJournals, SignedOutError, sinceWritten, type JournalSummary } from "@/lib/journals";
+import {
+  fetchMyJournals,
+  setJournalColor,
+  SignedOutError,
+  sinceWritten,
+  type JournalColor,
+  type JournalSummary,
+} from "@/lib/journals";
 import { fetchProfile, ProfileNotFoundError } from "@/lib/profile";
 import { NewJournalDialog } from "./NewJournalDialog";
+import { Foil } from "./Foil";
+import { RebindButton } from "./RebindButton";
 import { JournalsSkeleton } from "./JournalsSkeleton";
 import styles from "./JournalsPage.module.css";
 import covers from "./covers.module.css";
@@ -57,7 +68,12 @@ export function JournalsRoute({ readerId }: { readerId?: string } = {}) {
       .catch((error) => {
         if (controller.signal.aborted) return;
         setLoad({
-          state: error instanceof SignedOutError ? "signed-out" : error instanceof ProfileNotFoundError ? "missing" : "failed",
+          state:
+            error instanceof SignedOutError
+              ? "signed-out"
+              : error instanceof ProfileNotFoundError
+                ? "missing"
+                : "failed",
         });
       });
     return () => controller.abort();
@@ -123,9 +139,9 @@ function JournalsPage({ journals, reader }: { journals: JournalSummary[]; reader
   const sorted = useMemo(
     () =>
       [...journals].sort((a, b) =>
-        (b.latest_entry?.updated_on ?? b.updated_on).localeCompare(a.latest_entry?.updated_on ?? a.updated_on)
+        (b.latest_entry?.updated_on ?? b.updated_on).localeCompare(a.latest_entry?.updated_on ?? a.updated_on),
       ),
-    [journals]
+    [journals],
   );
 
   return (
@@ -144,7 +160,7 @@ function JournalsPage({ journals, reader }: { journals: JournalSummary[]; reader
           />
           <div className={styles.bandInner}>
             <div>
-              <p className={styles.kicker}>The scriptorium</p>
+              <Kicker on="band">The scriptorium</Kicker>
               <h1 className={styles.title}>{reader ? `${reader.username}'s journals` : "Your journals"}</h1>
               <p className={styles.counts}>
                 {reader
@@ -179,7 +195,7 @@ function JournalsPage({ journals, reader }: { journals: JournalSummary[]; reader
               <ul className={styles.notebooks}>
                 {sorted.map((journal, i) => (
                   <li key={journal.id} style={{ "--i": Math.min(i, 14) } as React.CSSProperties}>
-                    <NotebookCard journal={journal} />
+                    <NotebookCard journal={journal} mine={!reader} />
                   </li>
                 ))}
               </ul>
@@ -207,7 +223,12 @@ function JournalsPage({ journals, reader }: { journals: JournalSummary[]; reader
                   Pick a book you&apos;re reading and start its journal. Write as you go, mark the page you were on, and
                   keep any entry to yourself.
                 </p>
-                <button data-action="add" type="button" className={styles.emptyButton} onClick={() => setCreating(true)}>
+                <button
+                  data-action="add"
+                  type="button"
+                  className={styles.emptyButton}
+                  onClick={() => setCreating(true)}
+                >
                   <Plus aria-hidden />
                   Start your first journal
                 </button>
@@ -221,63 +242,110 @@ function JournalsPage({ journals, reader }: { journals: JournalSummary[]; reader
   );
 }
 
-function NotebookCard({ journal }: { journal: JournalSummary }) {
+function NotebookCard({ journal, mine }: { journal: JournalSummary; mine: boolean }) {
+  const [color, setColor] = useState<JournalColor>(journal.color ?? "green");
+  // the cloth just replaced, peeling off the new one
+  const [old, setOld] = useState<{ color: JournalColor; key: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const latestPick = useRef(color);
+
+  async function rebind(next: JournalColor) {
+    if (next === color) return;
+    const wear = (from: JournalColor, to: JournalColor) => {
+      latestPick.current = to;
+      setOld((o) => ({ color: from, key: (o?.key ?? 0) + 1 }));
+      setColor(to);
+    };
+    setError(null);
+    wear(color, next);
+    try {
+      await setJournalColor(journal.id, next);
+    } catch (err) {
+      // unless another colour has been picked since
+      if (latestPick.current === next) wear(next, color);
+      setError(err instanceof Error ? err.message : "Couldn't rebind it in that colour.");
+    }
+  }
+
   const book = journal.book_details;
   const authors = book?.authors?.length ? joinAuthors(book.authors) : null;
   const latest = journal.latest_entry;
   const title = book?.title ?? journal.book_title;
   return (
-    <Link
-      href={`/journals/journal/${journal.id}`}
-      className={styles.card}
-      data-locked={journal.is_private || undefined}
-      aria-label={`${title} journal${journal.is_private ? ", private" : ""}`}
-    >
-      <span className={`${styles.notebook} ${covers.cloth}`} data-color={journal.color ?? "green"} aria-hidden>
-        {/* The back board, showing as a thin edge around the pages */}
-        <span className={styles.backBoard} />
-        <span className={styles.leaves}>
-          <span className={styles.firstPage}>
-            <span className={styles.firstLine}>{latest?.title || book?.title}</span>
+    <div className={styles.item}>
+      <Link
+        href={`/journals/journal/${journal.id}`}
+        data-foil-host
+        className={styles.card}
+        data-locked={journal.is_private || undefined}
+        data-mine={mine || undefined}
+        aria-label={`${title} journal${journal.is_private ? ", private" : ""}`}
+      >
+        <span className={`${styles.notebook} ${covers.cloth}`} data-color={color} aria-hidden>
+          {/* The back board, showing as a thin edge around the pages */}
+          <span className={styles.backBoard} />
+          <span className={styles.leaves}>
+            <span className={styles.firstPage}>
+              <span className={styles.firstLine}>{latest?.title || book?.title}</span>
+            </span>
           </span>
-        </span>
-        <span className={styles.cover}>
-          <span className={styles.spine} />
-          {/* Stamped in gold foil, the way a cloth-bound notebook is titled */}
-          <span className={styles.stamp}>
-            <span className={styles.stampKicker}>Reading journal</span>
-            <span className={styles.stampTitle}>{title}</span>
-            <span className={styles.stampRule} />
-            {authors && <span className={styles.stampBy}>{authors}</span>}
-          </span>
-          <span className={styles.strap}>
-            {journal.is_private && (
-              <span className={styles.clasp}>
-                <span className={styles.shackle} />
-                <span className={styles.lockBody}>
-                  <span className={styles.keyhole} />
+          <span className={styles.cover}>
+            {old && (
+              <span
+                key={old.key}
+                className={`${styles.oldCloth} ${covers.cloth}`}
+                data-color={old.color}
+                onAnimationEnd={() => setOld(null)}
+              />
+            )}
+            <span className={styles.spine} />
+            {/* Stamped in gold foil, the way a cloth-bound notebook is titled */}
+            <span className={styles.stamp}>
+              <Foil className={styles.stampKicker}>Reading journal</Foil>
+              <Foil shine className={styles.stampTitle}>
+                {title}
+              </Foil>
+              <span className={styles.stampRule} />
+              {authors && (
+                <Foil shine delay={140} className={styles.stampBy}>
+                  {authors}
+                </Foil>
+              )}
+            </span>
+            <span className={styles.strap}>
+              {journal.is_private && (
+                <span className={styles.clasp}>
+                  <span className={styles.shackle} />
+                  <span className={styles.lockBody}>
+                    <span className={styles.keyhole} />
+                  </span>
                 </span>
-              </span>
+              )}
+            </span>
+          </span>
+          <span className={styles.ribbon} />
+        </span>
+        <span className={styles.meta}>
+          <span className={styles.metaCount}>
+            {journal.entry_count ? entryCount(journal.entry_count) : "No entries yet"}
+            {journal.is_private && <span className={styles.privateTag}>Private</span>}
+          </span>
+          <span className={styles.metaWhen}>
+            {latest ? (
+              <>
+                <em>{latest.title || "Untitled"}</em>, written {sinceWritten(latest.updated_on)}
+              </>
+            ) : (
+              `Started ${sinceWritten(journal.created_on)}`
             )}
           </span>
         </span>
-        <span className={styles.ribbon} />
-      </span>
-      <span className={styles.meta}>
-        <span className={styles.metaCount}>
-          {journal.entry_count ? entryCount(journal.entry_count) : "No entries yet"}
-          {journal.is_private && <span className={styles.privateTag}>Private</span>}
-        </span>
-        <span className={styles.metaWhen}>
-          {latest ? (
-            <>
-              <em>{latest.title || "Untitled"}</em>, written {sinceWritten(latest.updated_on)}
-            </>
-          ) : (
-            `Started ${sinceWritten(journal.created_on)}`
-          )}
-        </span>
-      </span>
-    </Link>
+      </Link>
+      {mine && (
+        <div className={styles.rebind}>
+          <RebindButton title={title} color={color} error={error} onChange={rebind} />
+        </div>
+      )}
+    </div>
   );
 }

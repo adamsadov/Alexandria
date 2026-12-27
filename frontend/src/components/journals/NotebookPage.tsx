@@ -24,9 +24,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
+import { Kicker } from "@/components/ui/Kicker";
 import { BookCover } from "@/components/books/BookCover";
 import { PrivacySwitch } from "@/components/shelves/ShelfFormDialog";
 import { joinAuthors } from "@/lib/books";
@@ -50,6 +51,7 @@ import {
   type JournalEntry,
 } from "@/lib/journals";
 import { CoverPicker } from "./CoverPicker";
+import { EntryTabs } from "./EntryTabs";
 import { JOURNAL_PRIVACY } from "./NewJournalDialog";
 import { NotebookSkeleton } from "./JournalsSkeleton";
 import styles from "./NotebookPage.module.css";
@@ -135,9 +137,6 @@ export function NotebookRoute({ id }: { id: string }) {
 type Sheet = { kind: "entry"; id: number } | { kind: "new" } | { kind: "edit"; id: number } | { kind: "blank" };
 type Turn = "forward" | "back" | "none";
 
-/** Each entry keeps its tab colour, whatever gets written around it */
-const TAB_INKS = ["green", "red", "sage", "brass"] as const;
-
 function Notebook({ journal: initialJournal, initialEntries }: { journal: Journal; initialEntries: JournalEntry[] }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -177,15 +176,6 @@ function Notebook({ journal: initialJournal, initialEntries }: { journal: Journa
     if (sheet.kind === "entry" || sheet.kind === "edit") url.searchParams.set("entry", String(sheet.id));
     else url.searchParams.delete("entry");
     window.history.replaceState(window.history.state, "", url.pathname + url.search);
-  }, [sheet]);
-
-  // The open entry's tab stays in view (the tabs scroll sideways on a phone, down on a long journal)
-  const tabsRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const tab = tabsRef.current?.querySelector<HTMLElement>("[data-active]");
-    if (!tab) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    tab.scrollIntoView({ block: "nearest", inline: "nearest", behavior: still ? "auto" : "smooth" });
   }, [sheet]);
 
   // Writing with unsaved words: the page refuses to turn and gives a little shake
@@ -270,7 +260,7 @@ function Notebook({ journal: initialJournal, initialEntries }: { journal: Journa
               <ArrowLeft aria-hidden />
               {isOwner ? "Your journals" : `${journal.user_username}'s journals`}
             </Link>
-            <p className={styles.kicker}>{isOwner ? "Your reading journal" : `${journal.user_username}'s reading journal`}</p>
+            <Kicker on="band">{isOwner ? "Your reading journal" : `${journal.user_username}'s reading journal`}</Kicker>
             <h1 className={styles.title}>{book?.title ?? journal.book_title}</h1>
             {authors && <p className={styles.by}>{authors}</p>}
           </div>
@@ -330,44 +320,13 @@ function Notebook({ journal: initialJournal, initialEntries }: { journal: Journa
           </aside>
 
           <section className={styles.binder} aria-label="The notebook">
-            <nav ref={tabsRef} className={styles.tabs} aria-label="Entries, in page order">
-              <ol>
-                {ordered.map((entry, i) => {
-                  const active = current?.id === entry.id;
-                  return (
-                    <li key={entry.id} style={{ "--i": Math.min(i, 16) } as React.CSSProperties}>
-                      <button
-                        type="button"
-                        className={styles.tab}
-                        data-ink={TAB_INKS[entry.id % TAB_INKS.length]}
-                        data-active={active || undefined}
-                        aria-current={active ? "page" : undefined}
-                        onClick={() => turnTo({ kind: "entry", id: entry.id })}
-                        title={entry.title || "Untitled"}
-                      >
-                        <span className={styles.tabPage}>{entry.page_num ? `p. ${entry.page_num}` : "—"}</span>
-                        <span className={styles.tabTitle}>{entry.title || "Untitled"}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-                {isOwner && (
-                  <li style={{ "--i": Math.min(ordered.length, 16) } as React.CSSProperties}>
-                    <button
-                      type="button"
-                      data-action="add"
-                      className={`${styles.tab} ${styles.newTab}`}
-                      data-active={sheet.kind === "new" || undefined}
-                      onClick={() => turnTo({ kind: "new" }, "forward")}
-                      aria-label="Write a new entry"
-                    >
-                      <Plus aria-hidden />
-                      <span className={styles.tabTitle}>New entry</span>
-                    </button>
-                  </li>
-                )}
-              </ol>
-            </nav>
+            <EntryTabs
+              entries={ordered}
+              currentId={current?.id ?? null}
+              writing={sheet.kind === "new"}
+              onOpen={(entry) => turnTo({ kind: "entry", id: entry.id })}
+              onNew={isOwner ? () => turnTo({ kind: "new" }, "forward") : undefined}
+            />
 
             <article
               ref={sheetRef}

@@ -1,0 +1,275 @@
+/* The club's four cards on the About tab (ClubStats.tsx) */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 168px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--ax-line);
+  border-radius: 16px;
+  background: var(--ax-paper-raised);
+  color: var(--ax-ink);
+  animation: rise 560ms var(--ease) calc(80ms + var(--i) * 70ms) both;
+  transition:
+    transform 320ms var(--ease),
+    border-color 200ms ease,
+    box-shadow 320ms var(--ease);
+}
+
+.card[data-opens]:hover {
+  border-color: color-mix(in srgb, var(--ax-accent) 45%, var(--ax-line));
+  box-shadow: 0 18px 28px -22px rgba(0, 0, 0, 0.55);
+  transform: translateY(-3px);
+}
+
+.card[data-opens]:active {
+  transform: translateY(-1px) scale(0.99);
+}
+
+.hit {
+  position: absolute;
+  inset: -1px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  cursor: pointer;
+}
+
+.hit:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 2px;
+}
+
+.art {
+  display: flex;
+  align-items: flex-end;
+  height: 48px;
+}
+
+.figure {
+  margin-top: auto;
+  padding-top: 12px;
+  font-size: 0.98rem;
+  line-height: 1.25;
+}
+
+.figure strong {
+  display: block;
+  color: var(--ax-ink);
+  font-family: var(--ax-font-display);
+  font-size: 2.3rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--ax-muted);
+  font-size: 0.86rem;
+}
+
+.card .note svg {
+  width: 13px;
+  height: 13px;
+  color: currentColor;
+}
+
+/* readers: their faces, spreading on hover */
+.faces {
+  display: flex;
+}
+
+.faces > span {
+  box-shadow: 0 0 0 2px var(--ax-paper-raised);
+  transition: margin 320ms var(--spring);
+}
+
+.faces > span + span {
+  margin-left: -11px;
+}
+
+.card:hover .faces > span + span {
+  margin-left: -5px;
+}
+
+/* books: the last few finished, leaning together */
+.books {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.books i {
+  width: 31px;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 2px 3px 3px 2px;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.25) 0 3px, transparent 3px), #2c5a43;
+  box-shadow: 0 5px 8px -5px rgba(0, 0, 0, 0.6);
+  transform-origin: 0 100%;
+  transition: transform 360ms var(--spring);
+}
+
+.books i:nth-child(2) {
+  height: 42px;
+  background-color: #7a3a2e;
+}
+
+.books i:nth-child(3) {
+  height: 44px;
+  background-color: #8a6a2c;
+  transform: rotate(9deg);
+}
+
+.books i[data-blank] {
+  border: 1.5px dashed var(--ax-muted);
+  background: none;
+  box-shadow: none;
+  opacity: 0.6;
+}
+
+.books img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card:hover .books i:nth-child(1) {
+  transform: translateY(-4px);
+}
+
+.card:hover .books i:nth-child(3) {
+  transform: rotate(15deg);
+}
+
+/* discussions: two people talking */
+.talk {
+  position: relative;
+  width: 66px;
+  height: 46px;
+}
+
+.talk i {
+  position: absolute;
+  width: 42px;
+  height: 27px;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 7px, rgba(251, 247, 238, 0.65) 7px 9px) 8px 1px / 24px 18px
+      no-repeat,
+    var(--ax-deep);
+  box-shadow: 0 0 0 1px rgba(227, 207, 156, 0.25);
+  transition: transform 360ms var(--spring);
+}
+
+.talk i::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 9px;
+  border: 5px solid transparent;
+  border-top-color: var(--ax-deep);
+  border-bottom: 0;
+}
+
+.talk i:last-child {
+  right: 0;
+  bottom: 0;
+  background-color: #8a6a2c;
+}
+
+.talk i:last-child::after {
+  right: 9px;
+  left: auto;
+  border-top-color: #8a6a2c;
+}
+
+.card:hover .talk i:first-child {
+  transform: translate(-3px, -3px) rotate(-4deg);
+}
+
+.card:hover .talk i:last-child {
+  transform: translate(3px, 1px) rotate(4deg);
+}
+
+/* founded: that day's leaf from the calendar */
+.leaf {
+  display: grid;
+  width: 46px;
+  overflow: hidden;
+  border: 1px solid var(--ax-line);
+  border-radius: 8px;
+  background: #fdfbf5;
+  box-shadow: 0 6px 10px -7px rgba(0, 0, 0, 0.6);
+  color: #1c2a22;
+  font-family: var(--ax-font-display);
+  font-size: 1.4rem;
+  line-height: 1.25;
+  text-align: center;
+  font-variant-numeric: lining-nums;
+}
+
+.leaf b {
+  background: #9a3428;
+  color: #fdf3e6;
+  font-family: var(--ax-font-text);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.founded {
+  margin-top: auto;
+  padding-top: 12px;
+  font-family: var(--ax-font-display);
+  font-size: 1.25rem;
+  line-height: 1.2;
+  font-variant-numeric: lining-nums;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (max-width: 480px) {
+  .stats {
+    gap: 10px;
+  }
+
+  .card {
+    padding: 14px 14px 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+
+  .card,
+  .faces > span,
+  .books i,
+  .talk i {
+    transition: none;
+  }
+}

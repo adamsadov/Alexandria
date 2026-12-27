@@ -30,6 +30,7 @@
 
   /* Details: small marks only, never large areas */
   --ax-brass: #b39a62;        /* rules and edges */
+  --ax-label: #71531a;        /* small capitals over a title (ui/Kicker) */
   --ax-star: #b3893a;         /* rating stars */
   --ax-heart: #9b4a3c;        /* likes */
 
@@ -66,6 +67,7 @@
   --ax-accent-ink: #1d3a2c;
   --ax-accent-tint: #263f30;
   --ax-brass: #8c7a4d;
+  --ax-label: #dcc48c;
   --ax-danger: #c2493a;
   --ax-danger-hover: #ab3c2f;
   --ax-danger-ink: #fff8f4;

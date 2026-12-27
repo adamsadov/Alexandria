@@ -135,7 +135,6 @@
 .collapse:focus-visible,
 .replyingTo:focus-visible,
 .moreReplies:focus-visible,
-.tagPage:focus-visible,
 .hiddenNote:focus-visible {
   outline: 2px solid var(--ax-accent);
   outline-offset: 2px;
@@ -376,7 +375,7 @@
 }
 
 .inlineError {
-  color: var(--ax-heart);
+  color: var(--ax-danger-text);
   font-size: 0.86rem;
 }
 
@@ -412,20 +411,8 @@
   font-size: 0.78rem;
 }
 
-.tagPage {
-  padding: 4px 6px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--ax-accent);
-  font: inherit;
-  font-size: 0.86rem;
-  cursor: pointer;
-}
-
-.tagPage:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.pageField input[aria-invalid] {
+  border-color: var(--ax-danger-text);
 }
 
 /* ---------------------------------------------------------------- one thread */

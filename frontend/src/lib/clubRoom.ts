@@ -104,7 +104,8 @@ export function fetchReplies(commentId: number, offset: number) {
   return getJson<CommentPage>(`${B}/comments/${commentId}/replies/?offset=${offset}`, "Couldn't load more replies.");
 }
 
-export function createComment(postId: number, draft: { content: string; parent?: number | null; page_num?: number | null }) {
+/** `page_num` is how far the reply goes, no further than the discussion does */
+export function createComment(postId: number, draft: { content: string; parent?: number | null; page_num: number }) {
   return send<Comment>(`${B}/posts/${postId}/comments/create/`, "POST", draft, "Couldn't post that. Try again.");
 }
 

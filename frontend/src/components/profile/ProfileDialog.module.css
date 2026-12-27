@@ -614,7 +614,7 @@
 }
 
 .counter[data-near] {
-  color: var(--ax-brass);
+  color: var(--ax-label);
 }
 
 .counter[data-over] {

@@ -1039,7 +1039,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Comment on a post; send ``parent`` to reply to a comment. */
+        /**
+         * @description Comment on a post; send ``parent`` to reply to a comment.
+         *
+         *     ``page_num`` is required: the page the comment goes up to, so readers
+         *     behind it see it veiled. A discussion with a page of its own is the limit:
+         *     comments can't go past it. (Comments from before this rule may have none.)
+         */
         post: operations["bookclubs_posts_comments_create_create"];
         delete?: never;
         options?: never;
@@ -1881,6 +1887,11 @@ export interface components {
             /** @description The page you're on in the club's book; null if you're not a member */
             readonly viewer_page: number | null;
             readonly viewer_mute: components["schemas"]["Mute"] | null;
+            /** @description Who runs it: the owner first, then the co-owners */
+            readonly owners: components["schemas"]["ClubKeeper"][];
+            /** @description How many books the club has finished */
+            readonly books_read: number;
+            readonly discussion_count: number;
         };
         BookClubHistory: {
             readonly id: number;
@@ -2110,6 +2121,17 @@ export interface components {
             crop_width?: number;
             /** Format: double */
             crop_height?: number;
+        };
+        /** @description One of a club's owners, as its About page introduces them. */
+        ClubKeeper: {
+            username: string;
+            profile_pic: string | null;
+            /** @description Their profile is /profile/<user> */
+            user: number;
+            /** @description Cut to about 140 characters */
+            readonly bio: string;
+            /** Format: date-time */
+            join_date: string;
         };
         ClubMember: {
             readonly id: number;

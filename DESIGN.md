@@ -44,6 +44,7 @@ Use this for a band that should stand apart, like the landing page's privacy sec
 | Token | Hex | Use |
 |---|---|---|
 | `--ax-brass` | `#b39a62` | Decorative rules and edges |
+| `--ax-label` | `#71531a` light, `#dcc48c` dark | Gold lettering on paper: the small capitals over a heading (`ui/Kicker`) and short highlighted notes |
 | `--ax-star` | `#b3893a` | Rating stars |
 | `--ax-heart` | `#9b4a3c` | Likes |
 
@@ -81,7 +82,7 @@ WCAG AA asks for 4.5:1 for text and 3:1 for icons and control edges.
 
 **Borders:** `--ax-line` is only 1.3:1 against paper, so use it for dividers and card edges, never as the only edge of a control. Give inputs a `--ax-muted` border instead; a focused input gets a `--ax-accent` ring.
 
-**Details colours:** `--ax-brass` (2.2:1) and `--ax-star` are never text colours.
+**Details colours:** `--ax-brass` (2.2:1) and `--ax-star` are never text colours. Gold text on paper is `--ax-label`.
 
 ## Type
 | Token | Font | Use |

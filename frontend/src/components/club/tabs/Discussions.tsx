@@ -23,7 +23,8 @@
  *   │   └─(A) Ava ↪ Ben                               │ to light its thread
  *   └ Show 4 more replies
  *
- * Words tagged with a page past yours are blurred (SpoilerVeil).
+ * Every reply says which page it goes up to, no further than the discussion
+ * itself. Words tagged with a page past yours are blurred (SpoilerVeil).
  */
 import { FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, CornerDownRight, MessageSquare, Minus, PenLine, Plus } from "lucide-react";
@@ -46,7 +47,8 @@ import styles from "./Discussions.module.css";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
-type Viewer = { page: number | null; member: boolean };
+/** `limit`: how far the open discussion goes; replies can't go past it */
+type Viewer = { page: number | null; member: boolean; limit?: number | null };
 
 function readPostParam(): number | null {
   if (typeof window === "undefined") return null;
@@ -412,6 +414,7 @@ export function ThreadView({ postId, viewer, onBack }: { postId: number; viewer:
 
   if (error && !post) return <p className={styles.error}>{error}</p>;
   if (!post) return <ThreadSkeleton />;
+  const reader: Viewer = { ...viewer, limit: post.page_num };
 
   return (
     <div className={styles.thread}>
@@ -466,7 +469,7 @@ export function ThreadView({ postId, viewer, onBack }: { postId: number; viewer:
       </div>
 
       {viewer.member ? (
-        <Composer postId={post.id} parent={null} viewerPage={viewer.page} onPosted={posted} />
+        <Composer postId={post.id} parent={null} viewer={reader} onPosted={posted} />
       ) : (
         <p className={styles.joinNote}>Join the club to reply.</p>
       )}
@@ -481,7 +484,7 @@ export function ThreadView({ postId, viewer, onBack }: { postId: number; viewer:
               comment={c}
               depth={0}
               postId={post.id}
-              viewer={viewer}
+              viewer={reader}
               replyTo={replyTo}
               setReplyTo={setReplyTo}
               onPosted={posted}
@@ -629,7 +632,7 @@ function CommentNode({
               <Composer
                 postId={postId}
                 parent={comment}
-                viewerPage={viewer.page}
+                viewer={viewer}
                 onPosted={onPosted}
                 onCancel={() => setReplyTo(null)}
               />
@@ -672,20 +675,23 @@ function countAll(comment: Comment): number {
 function Composer({
   postId,
   parent,
-  viewerPage,
+  viewer,
   onPosted,
   onCancel,
 }: {
   postId: number;
   parent: Comment | null;
-  viewerPage: number | null;
+  viewer: Viewer;
   onPosted: (reply: Comment, parentId: number | null) => void;
   onCancel?: () => void;
 }) {
   const id = useId();
   const [text, setText] = useState("");
-  const [page, setPage] = useState("");
-  const [showPage, setShowPage] = useState(false);
+  const limit = viewer.limit ?? null;
+  // Past the discussion already: its last page is the furthest a reply can go
+  const ahead = !!limit && !!viewer.page && viewer.page > limit;
+  const [page, setPage] = useState(() => (ahead ? String(limit) : viewer.page ? String(viewer.page) : ""));
+  const pageBox = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -697,17 +703,21 @@ function Composer({
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!text.trim()) return;
+    const on = Number(page);
+    if (!on || (limit && on > limit)) {
+      setError(on ? `This discussion only goes up to page ${limit}.` : "Add the page you're on, so nobody gets spoiled.");
+      pageBox.current?.focus();
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const reply = await createComment(postId, {
         content: text.trim(),
         parent: parent?.id ?? null,
-        page_num: Number(page) || null,
+        page_num: on,
       });
       setText("");
-      setPage("");
-      setShowPage(false);
       onPosted(reply, parent?.id ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't post that.");
@@ -717,7 +727,7 @@ function Composer({
   }
 
   return (
-    <form className={cx(styles.composer, parent && styles.composerReply)} onSubmit={submit}>
+    <form className={cx(styles.composer, parent && styles.composerReply)} onSubmit={submit} noValidate>
       {parent && (
         <p className={styles.composerTo}>
           <CornerDownRight aria-hidden />
@@ -739,13 +749,31 @@ function Composer({
         }}
       />
       <div className={styles.composerFoot}>
-        {showPage ? (
-          <PageField id={`${id}-p`} value={page} onChange={setPage} />
-        ) : (
-          <button type="button" className={styles.tagPage} onClick={() => setShowPage(true)}>
-            + Mark a page{viewerPage ? "" : " (for spoilers)"}
-          </button>
-        )}
+        <label className={styles.pageField} htmlFor={`${id}-p`}>
+          <span>I&apos;m on page</span>
+          <input
+            ref={pageBox}
+            id={`${id}-p`}
+            inputMode="numeric"
+            required
+            placeholder="—"
+            value={page}
+            aria-invalid={!!error || undefined}
+            aria-describedby={`${id}-ph`}
+            onChange={(e) => {
+              setPage(e.target.value.replace(/\D/g, "").slice(0, 5));
+              setError(null);
+            }}
+          />
+          {limit && <span>of {limit}</span>}
+          <span className={styles.pageHint} id={`${id}-ph`}>
+            {ahead
+              ? `You've read further, but this discussion stops at page ${limit}.`
+              : limit
+                ? `This discussion goes up to page ${limit}. Readers behind you see your reply blurred.`
+                : "Readers behind you see your reply blurred."}
+          </span>
+        </label>
         <div className={styles.composeActions}>
           {error && (
             <span className={styles.inlineError} role="alert">

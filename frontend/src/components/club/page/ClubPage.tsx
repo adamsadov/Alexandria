@@ -483,7 +483,7 @@ function ClubPage({ club, onRefresh }: { club: ClubDetail; onRefresh: () => Prom
               {tab === "members" && (
                 <MembersTab club={club} isOwner={isOwner} viewerId={user?.id ?? null} onChanged={() => void onRefresh()} />
               )}
-              {tab === "about" && <AboutTab club={club} isOwner={isOwner} onChanged={onRefresh} />}
+              {tab === "about" && <AboutTab club={club} isOwner={isOwner} onChanged={onRefresh} onOpen={(t) => changeTab(t)} />}
             </div>
           </div>
         </div>

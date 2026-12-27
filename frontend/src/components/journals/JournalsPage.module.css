@@ -58,16 +58,6 @@
   padding: clamp(52px, 7.5vw, 96px) clamp(20px, 4vw, 48px) clamp(32px, 4vw, 48px);
 }
 
-.kicker {
-  margin: 0 0 10px;
-  color: var(--ax-gold);
-  font-size: 0.74rem;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  animation: rise 700ms var(--ease) both;
-}
-
 .band .title {
   margin: 0;
   font-family: var(--ax-font-display);
@@ -274,6 +264,24 @@
   transition: transform 640ms var(--ease), box-shadow 640ms var(--ease);
 }
 
+/* A new colour: the old cloth peels away to the right and is gone */
+.oldCloth {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(120% 90% at 30% 20%, var(--bind-hi), var(--bind) 55%, var(--bind-deep));
+  animation: peel 620ms var(--ease) both;
+}
+
+@keyframes peel {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
 /* The spine: a darker band with a row of stitches */
 .spine {
   position: absolute;
@@ -334,12 +342,6 @@
 .stampTitle,
 .stampBy {
   max-width: 100%;
-  background: var(--foil);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  /* Pressed into the cloth: a dark edge above, a faint shine below */
-  filter: var(--emboss);
 }
 
 .stampKicker {
@@ -393,18 +395,6 @@
   line-height: 1.2;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-/* Light catches the foil as the cover opens */
-.card:hover .stampTitle,
-.card:focus-visible .stampTitle {
-  animation: foil-glint 900ms var(--ease);
-}
-
-@keyframes foil-glint {
-  50% {
-    filter: var(--emboss) drop-shadow(0 0 6px rgba(246, 231, 187, 0.35));
-  }
 }
 
 /* The red elastic strap that keeps it shut */
@@ -561,6 +551,28 @@
 .card:focus-visible .cover {
   outline: 2px solid var(--ax-accent);
   outline-offset: 4px;
+}
+
+.item {
+  position: relative;
+}
+
+/* Level with the meta's first line: past the notebook (5:7, so 140% of the width) and the gap */
+.rebind {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding-top: calc(140% + 14px);
+  pointer-events: none;
+}
+
+.rebind > * {
+  pointer-events: auto;
+}
+
+.card[data-mine] .meta {
+  padding-right: 44px;
 }
 
 .meta {
@@ -732,7 +744,6 @@
 @media (prefers-reduced-motion: reduce) {
   .bandArt,
   .band .title,
-  .kicker,
   .counts,
   .newButton,
   .notebooks > li,
@@ -754,8 +765,7 @@
 
   .card:hover .clasp,
   .card:focus-visible .clasp,
-  .card:hover .stampTitle,
-  .card:focus-visible .stampTitle {
+  .oldCloth {
     animation: none;
   }
 }
