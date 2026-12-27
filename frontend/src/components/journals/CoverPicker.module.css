@@ -43,7 +43,7 @@
   height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 2px 5px 5px 2px;
+  border-radius: 3px 5px 5px 3px;
   background:
     linear-gradient(to right, var(--spine-shade) 0 5px, transparent 5px),
     radial-gradient(120% 90% at 30% 20%, var(--bind-hi), var(--bind) 55%, var(--bind-deep));

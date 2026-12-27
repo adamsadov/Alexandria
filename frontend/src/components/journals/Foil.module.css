@@ -12,29 +12,15 @@
   filter: var(--emboss);
 }
 
-/* A band of light waits off the left edge, over the gold */
-.foil[data-shine] {
-  background:
-    linear-gradient(105deg, transparent 41%, var(--foil-glint) 49% 51%, transparent 59%) 100% 0 / 260% 100% no-repeat,
-    var(--foil);
-  -webkit-background-clip: text;
-  background-clip: text;
-}
-
-/* Hovering whatever holds it (data-foil-host) sweeps the light across */
+/* Light catches the foil when whatever holds it (data-foil-host) is hovered */
 [data-foil-host]:hover .foil[data-shine],
 [data-foil-host]:focus-visible .foil[data-shine] {
-  animation: shine 1100ms cubic-bezier(0.4, 0, 0.2, 1) var(--shine-delay, 0ms) both;
+  animation: foil-glint 900ms var(--ease);
 }
 
-@keyframes shine {
+@keyframes foil-glint {
   50% {
-    filter: var(--emboss) drop-shadow(0 0 5px color-mix(in srgb, var(--foil-glint) 55%, transparent));
-  }
-  to {
-    background-position:
-      0 0,
-      0 0;
+    filter: var(--emboss) drop-shadow(0 0 6px rgba(246, 231, 187, 0.35));
   }
 }
 

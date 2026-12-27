@@ -306,11 +306,7 @@ function NotebookCard({ journal, mine }: { journal: JournalSummary; mine: boolea
                 {title}
               </Foil>
               <span className={styles.stampRule} />
-              {authors && (
-                <Foil shine delay={140} className={styles.stampBy}>
-                  {authors}
-                </Foil>
-              )}
+              {authors && <Foil className={styles.stampBy}>{authors}</Foil>}
             </span>
             <span className={styles.strap}>
               {journal.is_private && (
