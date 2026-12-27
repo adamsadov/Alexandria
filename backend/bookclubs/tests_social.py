@@ -185,6 +185,22 @@ class ClubSocialTests(TestCase):
                                                     {"content": "hi"}, format="json")
         self.assertEqual(response.status_code, 403)
 
+    def test_your_own_words_are_never_veiled(self):
+        ClubMember.objects.filter(club=self.club).update(current_page=10)
+        post = Post.objects.create(club=self.club, user=self.member, title="t", page_num=200)
+        mine = PostComment.objects.create(post=post, user=self.member, content="mine", page_num=150)
+        PostComment.objects.create(post=post, user=self.member, content="my reply", page_num=150, parent=mine)
+        PostComment.objects.create(post=post, user=self.owner, content="theirs", page_num=150, parent=mine)
+
+        def veiled(user):
+            client = self.as_user(user)
+            top = client.get(f"/api/bookclubs/posts/{post.id}/comments/").json()["results"][0]
+            return (client.get(f"/api/bookclubs/posts/{post.id}/").json()["spoiler"], top["spoiler"],
+                    {c["content"]: c["spoiler"] for c in top["children"]})
+
+        self.assertEqual(veiled(self.member), (False, False, {"my reply": False, "theirs": True}))
+        self.assertEqual(veiled(self.owner), (True, True, {"my reply": True, "theirs": False}))
+
     def test_a_comment_needs_a_page_within_the_discussions_limit(self):
         limited = Post.objects.create(club=self.club, user=self.owner, title="t", page_num=100)
         client = self.as_user(self.member)

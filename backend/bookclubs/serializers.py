@@ -190,11 +190,20 @@ def viewer_page_from(context):
     return context.get("viewer_page")
 
 
+def spoils(obj, context) -> bool:
+    """Whether a post or comment goes past the viewer's page. Your own words never spoil you."""
+    request = context.get("request")
+    if request and obj.user_id == request.user.id:
+        return False
+    return is_spoiler(obj.page_num, viewer_page_from(context))
+
+
 class ClubPostSerializer(serializers.ModelSerializer):
     """
     A discussion post. ``page_num`` marks how far into the book it goes;
-    ``spoiler`` is true when that's past the viewer's page (the club page
-    veils it until they say they don't mind).
+    comments can't go past it. ``spoiler`` is true when that's past the
+    viewer's page (the club page veils it until they say they don't mind),
+    never for their own post.
     """
     username = serializers.CharField(source="user.username", read_only=True)
     profile_pic = serializers.CharField(source="user.profile_pic", read_only=True, allow_null=True)
@@ -224,7 +233,7 @@ class ClubPostSerializer(serializers.ModelSerializer):
 
     def get_spoiler(self, obj) -> bool:
         """Goes past the page you're on"""
-        return is_spoiler(obj.page_num, viewer_page_from(self.context))
+        return spoils(obj, self.context)
 
 
 class BookClubHistorySerializer(serializers.ModelSerializer):
@@ -559,7 +568,7 @@ class PostCommentSerializer(serializers.ModelSerializer):
         return getattr(obj, "thread_reactions", [])
 
     def get_spoiler(self, obj) -> bool:
-        return is_spoiler(obj.page_num, viewer_page_from(self.context))
+        return spoils(obj, self.context)
 
 
 # Replies are comments too (a recursive schema).

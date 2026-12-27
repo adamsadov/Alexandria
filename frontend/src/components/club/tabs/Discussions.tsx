@@ -235,7 +235,7 @@ function PostCard({ post, viewer, onOpen }: { post: Post; viewer: Viewer; onOpen
 function PageField({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) {
   return (
     <label className={styles.pageField} htmlFor={id}>
-      <span>Goes up to page</span>
+      <span>Page limit (optional)</span>
       <input
         id={id}
         type="number"
@@ -244,9 +244,14 @@ function PageField({ value, onChange, id }: { value: string; onChange: (v: strin
         max={20000}
         placeholder="—"
         value={value}
+        aria-describedby={`${id}-h`}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 5))}
       />
-      <span className={styles.pageHint}>Readers behind you will see it blurred.</span>
+      <span className={styles.pageHint} id={`${id}-h`}>
+        {value
+          ? `Replies can't go past page ${value}. Readers who aren't there yet see your post blurred.`
+          : "No limit: replies can be about any page, and nobody sees your post blurred."}
+      </span>
     </label>
   );
 }

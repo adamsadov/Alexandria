@@ -2152,8 +2152,9 @@ export interface components {
         };
         /**
          * @description A discussion post. ``page_num`` marks how far into the book it goes;
-         *     ``spoiler`` is true when that's past the viewer's page (the club page
-         *     veils it until they say they don't mind).
+         *     comments can't go past it. ``spoiler`` is true when that's past the
+         *     viewer's page (the club page veils it until they say they don't mind),
+         *     never for their own post.
          */
         ClubPost: {
             readonly id: number;
@@ -2174,8 +2175,9 @@ export interface components {
         };
         /**
          * @description A discussion post. ``page_num`` marks how far into the book it goes;
-         *     ``spoiler`` is true when that's past the viewer's page (the club page
-         *     veils it until they say they don't mind).
+         *     comments can't go past it. ``spoiler`` is true when that's past the
+         *     viewer's page (the club page veils it until they say they don't mind),
+         *     never for their own post.
          */
         ClubPostRequest: {
             title: string;
