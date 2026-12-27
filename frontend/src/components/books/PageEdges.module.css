@@ -1,0 +1,14 @@
+/* Percentages are of the book's own size. Paper is paper: the same parchment in dark mode. */
+.edges {
+  --peek: clamp(1.5px, 2.2%, 4px);
+  position: absolute;
+  top: 1.4%;
+  right: calc(var(--peek) * -1);
+  bottom: 1.4%;
+  /* the rest is tucked under the cover, so a tilted book shows no gap */
+  width: calc(var(--peek) + 2px);
+  border-radius: 0 2px 2px 0;
+  background: repeating-linear-gradient(to left, #e9dfc8 0 1px, #cdbd98 1px 2px);
+  box-shadow: 1px 2px 3px rgba(28, 42, 34, 0.16);
+  transform: translateZ(-1px);
+}

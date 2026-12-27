@@ -100,7 +100,7 @@
   transform: rotateY(-3deg);
 }
 
-.cover [data-book] > span {
+.cover [data-board] {
   box-shadow:
     0 2px 3px rgba(16, 28, 21, 0.25),
     18px 30px 50px -20px rgba(16, 28, 21, 0.7);

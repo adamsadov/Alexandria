@@ -187,7 +187,7 @@
 /* The leaves behind the cover: page edges at the side, a ruled first page */
 .leaves {
   position: absolute;
-  inset: 4px 4px 4px 6px;
+  inset: 3px 3px 3px 6px;
   border-radius: 2px 6px 6px 2px;
   background:
     repeating-linear-gradient(to right, transparent 0 2px, rgba(120, 100, 60, 0.13) 2px 3px) right / 7px 100% no-repeat,
@@ -246,7 +246,8 @@
 /* The cloth cover, hinged at the spine */
 .cover {
   position: absolute;
-  inset: 0 9px 0 0;
+  /* the pages and the back board peek out by 3px each */
+  inset: 0 6px 0 0;
   display: grid;
   place-items: center;
   border-radius: 3px 9px 9px 3px;
