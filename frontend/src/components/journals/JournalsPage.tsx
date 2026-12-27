@@ -302,7 +302,8 @@ function NotebookCard({ journal, mine }: { journal: JournalSummary; mine: boolea
             {/* Stamped in gold foil, the way a cloth-bound notebook is titled */}
             <span className={styles.stamp}>
               <Foil className={styles.stampKicker}>Reading journal</Foil>
-              <Foil shine className={styles.stampTitle}>
+              {/* The glow is pale light: it only suits the dark green cloth */}
+              <Foil shine={color === "green"} className={styles.stampTitle}>
                 {title}
               </Foil>
               <span className={styles.stampRule} />

@@ -5,7 +5,6 @@
  *
  *   --bind-hi / --bind / --bind-deep   the cloth, light to shadow
  *   --foil                             the gold lettering (a gradient, for background-clip: text)
- *   --foil-glow                        the glow around it on hover (filters, Foil.tsx)
  *   --foil-line                        the stamped frame and rules
  *   --foil-solid                       small solid gold marks
  *   --emboss                           the pressed-in edge of the lettering (a filter)
@@ -14,8 +13,6 @@
  * The gold stays gold on every colour, but it can't be the same gold: bright
  * foil on the house green, a deeper antique gold on the pastels so it still
  * stands out, and a bronze on butter, where gold would sink into the yellow.
- * The glow is the same light on every colour, only stronger on the pastels:
- * pale light on pale cloth would not show otherwise.
  * The materials keep their colours after dark.
  */
 
@@ -25,8 +22,6 @@
   --bind: #2c5a43;
   --bind-deep: #1d3a2c;
   --foil: linear-gradient(170deg, #f3e2b0 0%, #cfa95e 38%, #f6e7bb 55%, #b98f45 80%, #e6cd8e 100%);
-  --glow-light: 246, 231, 187;
-  --foil-glow: drop-shadow(0 0 6px rgba(var(--glow-light), 0.35));
   --foil-line: rgba(222, 196, 132, 0.7);
   --foil-faint: rgba(222, 196, 132, 0.28);
   --foil-solid: #e2c88a;
@@ -51,8 +46,6 @@
 .cloth[data-color="butter"],
 .cloth[data-color="peach"] {
   --foil: linear-gradient(170deg, #c9a14f 0%, #8d6623 38%, #c6a04f 55%, #7b5718 80%, #b08636 100%);
-  --foil-glow: drop-shadow(0 0 4px rgb(var(--glow-light))) drop-shadow(0 0 6px rgb(var(--glow-light)))
-    drop-shadow(0 0 6px rgb(var(--glow-light)));
   --foil-line: rgba(125, 90, 30, 0.6);
   --foil-faint: rgba(125, 90, 30, 0.26);
   --foil-solid: #9a7230;
