@@ -20,7 +20,7 @@
 
 @keyframes foil-glint {
   50% {
-    filter: var(--emboss) drop-shadow(0 0 6px rgba(246, 231, 187, 0.35));
+    filter: var(--emboss) drop-shadow(0 0 6px var(--foil-glow));
   }
 }
 
