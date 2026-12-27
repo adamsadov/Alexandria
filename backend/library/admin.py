@@ -5,7 +5,7 @@ from .models import (
     User, UserBook, Achievement, UserAchievement, UserProfile, Shelf, ShelfEdition, Journal,
     JournalEntry, Review, Community, CommunityUser, BookClub, ClubMember,
     Post, PostComment, ReviewComment, ShelfComment, Announcement, ReadingSchedule, Report,
-    ClubEvent, ClubEventLink,
+    ClubEvent, ClubEventLink, EventReply,
     Friendship, UserRequest, Notification,
 ) 
 
@@ -295,13 +295,19 @@ class ClubEventLinkInline(admin.TabularInline):
     extra = 0
 
 
+class EventReplyInline(admin.TabularInline):
+    model = EventReply
+    raw_id_fields = ('member',)
+    extra = 0
+
+
 @admin.register(ClubEvent)
 class ClubEventAdmin(admin.ModelAdmin):
     list_display = ('title', 'club', 'starts_at', 'created_by')
     search_fields = ('title', 'description', 'club__name')
     raw_id_fields = ('club', 'created_by')
     date_hierarchy = 'starts_at'
-    inlines = [ClubEventLinkInline]
+    inlines = [ClubEventLinkInline, EventReplyInline]
 
 
 @admin.register(Report)

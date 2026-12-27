@@ -9,7 +9,9 @@
  *   │  14  │ Discussion night                             │
  *   │ JAN  │ 7:30 PM · Bring a snack.                     │
  *   │      │ [▭ Zoom] [▤ Agenda]   (Add to my calendar)   │
- *   └──────┴──────────────────────────────────────────────┘
+ *   ├──────┴──────────────────────────────────────────────┤
+ *   │ [✓ Going 5 | ? Maybe 2 | ✕ Can't go 1]  (A)(B) … ⌄  │  EventReplies
+ *   └─────────────────────────────────────────────────────┘
  *
  * The date wears the event's colour. Pressing anywhere but a link opens it.
  */
@@ -17,6 +19,7 @@ import type { ClubEvent } from "@/lib/clubRoom";
 import { timeLabel } from "@/lib/dates";
 import { isCall, kindLabel, linkKind } from "@/lib/eventLinks";
 import { CalendarMenu } from "./CalendarMenu";
+import { EventReplies, type ReplyProps } from "./EventReplies";
 import { howSoon } from "./howSoon";
 import { LinkIcon } from "./LinkIcon";
 import styles from "./NextUp.module.css";
@@ -29,7 +32,8 @@ export function NextUp({
   clubId,
   clubName,
   onOpen,
-}: {
+  ...replying
+}: ReplyProps & {
   event: ClubEvent;
   now: number;
   clubId: number;
@@ -95,6 +99,9 @@ export function NextUp({
           </button>
         )}
         <CalendarMenu event={event} clubId={clubId} clubName={clubName} className={styles.calendar} />
+      </div>
+      <div className={styles.replies}>
+        <EventReplies event={event} over={false} {...replying} />
       </div>
     </section>
   );

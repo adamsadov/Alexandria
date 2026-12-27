@@ -7,9 +7,12 @@
  *   p.1 ──(A)────(B)(C)──────────────(D)──────────────── p.412
  *
  *   (A) Ava    Owner         ▓▓▓▓▓░░░░░  page 120 · 29%     [⋯]
- *   (B) Ben    You           ▓▓▓░░░░░░░  page 80
+ *   (B) Ben    Co-owner      ▓▓▓▓░░░░░░  page 96 · 23%      [⋯]
+ *   (C) Cal    You           ▓▓▓░░░░░░░  page 80
  *
- * Owners can make someone else an owner, step them back down, or remove them.
+ * The owner is whoever has run the club longest; anyone else who runs it is a
+ * co-owner, with the same powers. Owners can make someone a co-owner, step them
+ * back down, or remove them (RemoveMemberDialog asks first).
  * Members (or only owners, as the club decides) can invite readers
  * (InviteDialog); a reader who accepts appears here.
  * Saving your page (in the Now reading card) moves you live: your marker
@@ -22,9 +25,10 @@ import { FRIENDS_CHANGED } from "@/lib/friends";
 import { InviteDialog } from "../InviteDialog";
 import type { ClubDetail } from "@/lib/clubs";
 import { plural } from "@/lib/clubs";
-import { dayLabel, fetchMembers, removeMember, setOwner, type Member } from "@/lib/clubRoom";
+import { dayLabel, fetchMembers, setOwner, type Member } from "@/lib/clubRoom";
 import { Odometer } from "../room/Odometer";
 import { ReaderAvatar } from "../room/Social";
+import { RemoveMemberDialog } from "./RemoveMemberDialog";
 import { MembersSkeleton } from "./TabSkeletons";
 import styles from "./Members.module.css";
 
@@ -42,6 +46,7 @@ export function MembersTab({
   const [members, setMembers] = useState<Member[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
+  const [removing, setRemoving] = useState<Member | null>(null);
   const [version, setVersion] = useState(0);
   const total = club.book_details?.page_count ?? null;
   const canInvite = !!club.is_user_member && (isOwner || club.members_can_invite !== false);
@@ -65,8 +70,8 @@ export function MembersTab({
   const viewerPage = club.viewer_page;
   useEffect(() => {
     if (viewerPage == null || viewerId == null) return;
-    setMembers((list) =>
-      list?.map((m) => (m.user === viewerId && m.current_page !== viewerPage ? { ...m, current_page: viewerPage } : m)) ?? list
+    setMembers(
+      (list) => list?.map((m) => (m.user === viewerId && m.current_page !== viewerPage ? { ...m, current_page: viewerPage } : m)) ?? list,
     );
   }, [viewerPage, viewerId]);
 
@@ -95,8 +100,13 @@ export function MembersTab({
   if (error && !members) return <p className={styles.error}>{error}</p>;
   if (!members) return <MembersSkeleton />;
 
+  // the same rule as the clubs list (BookClubListSerializer.get_owner)
+  const first = members.filter((m) => m.is_admin).reduce<Member | null>((a, b) => (a && a.id < b.id ? a : b), null);
   const sorted = [...members].sort(
-    (a, b) => Number(!!b.is_admin) - Number(!!a.is_admin) || (b.current_page ?? 0) - (a.current_page ?? 0)
+    (a, b) =>
+      Number(b === first) - Number(a === first) ||
+      Number(!!b.is_admin) - Number(!!a.is_admin) ||
+      (b.current_page ?? 0) - (a.current_page ?? 0),
   );
   const owners = members.filter((m) => m.is_admin).length;
   // Readers on the same page share one marker: the first one's face, "+N"
@@ -124,26 +134,26 @@ export function MembersTab({
           <div className={styles.track}>
             <span className={styles.trackLine} aria-hidden />
             {groups.map((group, i) => {
-              const [first, ...rest] = group;
-              const page = first.current_page ?? 0;
+              const [lead, ...rest] = group;
+              const page = lead.current_page ?? 0;
               const you = group.some((m) => m.user === viewerId);
-              const label = `${first.username}${rest.length ? ` and ${rest.length} more` : ""}, page ${page}`;
+              const label = `${lead.username}${rest.length ? ` and ${rest.length} more` : ""}, page ${page}`;
               return (
                 <span
-                  key={you ? "you" : first.id}
+                  key={you ? "you" : lead.id}
                   className={styles.marker}
                   data-you={you || undefined}
                   data-lane={i % 2}
-                  style={{ "--at": `${pct(first)}%`, "--i": i } as React.CSSProperties}
+                  style={{ "--at": `${pct(lead)}%`, "--i": i } as React.CSSProperties}
                   tabIndex={0}
                   aria-label={label}
                 >
                   <span className={styles.face}>
-                    <ReaderAvatar name={first.username} src={first.profile_pic} size={30} />
+                    <ReaderAvatar name={lead.username} src={lead.profile_pic} size={30} />
                     {rest.length > 0 && <span className={styles.more}>+{rest.length}</span>}
                   </span>
                   <span className={styles.tag} role="tooltip">
-                    <strong>{first.username}</strong>
+                    <strong>{lead.username}</strong>
                     {rest.length > 0 && <span> and {rest.length} more</span>}
                     <em>p. {page}</em>
                   </span>
@@ -177,28 +187,32 @@ export function MembersTab({
               index={i}
               total={total}
               percent={pct(m)}
+              role={m === first ? "Owner" : m.is_admin ? "Co-owner" : null}
               isYou={m.user === viewerId}
               canManage={isOwner && m.user !== viewerId}
               lastOwner={!!m.is_admin && owners <= 1}
               clubId={club.id}
               onChange={(next) => {
-                setMembers((list) =>
-                  next ? (list ?? []).map((x) => (x.id === next.id ? next : x)) : (list ?? []).filter((x) => x.id !== m.id)
-                );
+                setMembers((list) => (list ?? []).map((x) => (x.id === next.id ? next : x)));
                 onChanged();
               }}
+              onRemove={() => setRemoving(m)}
             />
           ))}
         </ol>
       </section>
+      <RemoveMemberDialog
+        member={removing}
+        clubId={club.id}
+        isPrivate={!!club.is_private}
+        onClose={() => setRemoving(null)}
+        onRemoved={(gone) => {
+          setMembers((list) => (list ?? []).filter((x) => x.id !== gone.id));
+          onChanged();
+        }}
+      />
       {canInvite && (
-        <InviteDialog
-          open={inviting}
-          onClose={() => setInviting(false)}
-          clubId={club.id}
-          clubName={club.name}
-          viewerId={viewerId}
-        />
+        <InviteDialog open={inviting} onClose={() => setInviting(false)} clubId={club.id} clubName={club.name} viewerId={viewerId} />
       )}
     </div>
   );
@@ -209,24 +223,27 @@ function MemberRow({
   index,
   total,
   percent,
+  role,
   isYou,
   canManage,
   lastOwner,
   clubId,
   onChange,
+  onRemove,
 }: {
   member: Member;
   index: number;
   total: number | null;
   percent: number;
+  role: "Owner" | "Co-owner" | null;
   isYou: boolean;
   canManage: boolean;
   lastOwner: boolean;
   clubId: number;
-  onChange: (next: Member | null) => void;
+  onChange: (next: Member) => void;
+  onRemove: () => void;
 }) {
   const [menu, setMenu] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -243,13 +260,12 @@ function MemberRow({
     };
   }, [menu]);
 
-  async function run(action: () => Promise<Member | null>) {
+  async function run(action: () => Promise<Member>) {
     setBusy(true);
     setError(null);
     setMenu(false);
     try {
       onChange(await action());
-      setConfirming(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "That didn't work.");
     } finally {
@@ -260,15 +276,20 @@ function MemberRow({
   const page = member.current_page ?? 0;
 
   return (
-    <li className={styles.row} data-id={member.id} data-you={isYou || undefined} style={{ "--i": Math.min(index, 12) } as React.CSSProperties}>
+    <li
+      className={styles.row}
+      data-id={member.id}
+      data-you={isYou || undefined}
+      style={{ "--i": Math.min(index, 12) } as React.CSSProperties}
+    >
       <ReaderAvatar name={member.username} src={member.profile_pic} size={44} />
       <div className={styles.who}>
         <p className={styles.name}>
           {member.username}
-          {member.is_admin && (
+          {role && (
             <span className={styles.ownerTag}>
               <Crown aria-hidden />
-              Owner
+              {role}
             </span>
           )}
           {isYou && <span className={styles.youTag}>You</span>}
@@ -302,64 +323,50 @@ function MemberRow({
       </div>
       {canManage && (
         <div className={styles.manage} ref={wrap}>
-          {confirming ? (
-            <span className={styles.confirm}>
-              Remove {member.username}?
-              <button data-danger="solid" type="button" className={styles.danger} onClick={() => run(async () => (await removeMember(clubId, member.id), null))} disabled={busy}>
-                Remove
-              </button>
-              <button type="button" className={styles.plain} onClick={() => setConfirming(false)}>
-                Keep
-              </button>
-            </span>
-          ) : (
-            <>
+          <button
+            type="button"
+            className={styles.menuButton}
+            aria-label={`Manage ${member.username}`}
+            aria-expanded={menu}
+            onClick={() => setMenu((m) => !m)}
+            disabled={busy}
+          >
+            <MoreHorizontal aria-hidden />
+          </button>
+          {menu && (
+            <div className={styles.menu} role="menu">
+              {member.is_admin ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => run(() => setOwner(clubId, member.id, false))}
+                  disabled={lastOwner}
+                  title={lastOwner ? "A club needs at least one owner" : undefined}
+                >
+                  <UserMinus aria-hidden />
+                  {role === "Owner" ? "Step down as owner" : "Step down as co-owner"}
+                </button>
+              ) : (
+                <button type="button" role="menuitem" onClick={() => run(() => setOwner(clubId, member.id, true))}>
+                  <UserCheck aria-hidden />
+                  Make co-owner
+                </button>
+              )}
               <button
                 type="button"
-                className={styles.menuButton}
-                aria-label={`Manage ${member.username}`}
-                aria-expanded={menu}
-                onClick={() => setMenu((m) => !m)}
-                disabled={busy}
+                role="menuitem"
+                className={styles.menuDanger}
+                disabled={!!member.is_admin}
+                title={member.is_admin ? "Step them down as owner first" : undefined}
+                onClick={() => {
+                  setMenu(false);
+                  onRemove();
+                }}
               >
-                <MoreHorizontal aria-hidden />
+                <UserX aria-hidden />
+                Remove from the club
               </button>
-              {menu && (
-                <div className={styles.menu} role="menu">
-                  {member.is_admin ? (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => run(() => setOwner(clubId, member.id, false))}
-                      disabled={lastOwner}
-                      title={lastOwner ? "A club needs at least one owner" : undefined}
-                    >
-                      <UserMinus aria-hidden />
-                      Step down as owner
-                    </button>
-                  ) : (
-                    <button type="button" role="menuitem" onClick={() => run(() => setOwner(clubId, member.id, true))}>
-                      <UserCheck aria-hidden />
-                      Make an owner
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={styles.menuDanger}
-                    disabled={!!member.is_admin}
-                    title={member.is_admin ? "Step them down as owner first" : undefined}
-                    onClick={() => {
-                      setMenu(false);
-                      setConfirming(true);
-                    }}
-                  >
-                    <UserX aria-hidden />
-                    Remove from the club
-                  </button>
-                </div>
-              )}
-            </>
+            </div>
           )}
           {error && (
             <span className={styles.rowError} role="alert">

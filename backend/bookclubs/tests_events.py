@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from bookclubs.events import _fold
 from library.models import (
-    BookClub, ClubEvent, ClubEventLink, ClubMember, Notification,
+    BookClub, ClubEvent, ClubEventLink, ClubMember, EventReply, Notification,
 )
 
 from .tests_announcements import API, client, reader
@@ -106,9 +106,87 @@ class EventTests(EventCase):
             return len(seen)
         self.add(links=[{"url": "https://example.com/a"}])
         one = queries()
+        EventReply.objects.create(event_id=ClubEvent.objects.get().id, answer="going",
+                                  member=ClubMember.objects.get(user=self.milo))
+        one = queries()
         for i in range(4):
-            self.add(title=f"Night {i}", links=[{"url": "https://example.com/a"}])
+            event = self.add(title=f"Night {i}", links=[{"url": "https://example.com/a"}]).json()["id"]
+            for member in ClubMember.objects.filter(club=self.club):
+                EventReply.objects.create(event_id=event, member=member, answer="maybe")
         self.assertEqual(queries(), one)
+
+
+class EventReplyTests(EventCase):
+    def setUp(self):
+        super().setUp()
+        self.event = self.add().json()["id"]
+        self.reply_url = f"{self.url}{self.event}/reply/"
+
+    def reply(self, user, answer):
+        return client(user).put(self.reply_url, {"answer": answer}, format="json")
+
+    def replies(self, user):
+        return client(user).get(f"{self.url}{self.event}/").json()["replies"]
+
+    def test_a_new_event_has_none(self):
+        self.assertEqual(self.replies(self.milo), {"going": 0, "maybe": 0, "cant": 0, "mine": None, "people": []})
+
+    def test_members_answer_and_see_who_did(self):
+        self.assertEqual(self.reply(self.owner, "going").status_code, 200)
+        self.reply(self.cleo, "maybe")
+        body = self.reply(self.milo, "going").json()["replies"]
+        self.assertEqual((body["going"], body["maybe"], body["cant"], body["mine"]), (2, 1, 0, "going"))
+        self.assertEqual([(p["username"], p["answer"]) for p in body["people"]],
+                         [("olga", "going"), ("cleo", "maybe"), ("milo", "going")])
+        self.assertEqual(body["people"][2]["id"], self.milo.id)
+        self.assertEqual(self.replies(self.cleo)["mine"], "maybe")
+
+    def test_changing_your_mind_and_taking_it_back(self):
+        self.reply(self.milo, "going")
+        body = self.reply(self.milo, "cant").json()["replies"]
+        self.assertEqual((body["going"], body["cant"], body["mine"]), (0, 1, "cant"))
+        for _ in range(2):  # taking back nothing is fine
+            r = client(self.milo).delete(self.reply_url)
+            self.assertEqual((r.status_code, r.json()["replies"]["mine"], r.json()["replies"]["cant"]), (200, None, 0))
+
+    def test_only_the_three_answers(self):
+        for answer in ("yes", "", None):
+            self.assertEqual(self.reply(self.milo, answer).status_code, 400, answer)
+        self.assertFalse(EventReply.objects.exists())
+
+    def test_visitors_see_counts_but_no_names_and_cannot_answer(self):
+        self.reply(self.milo, "going")
+        body = self.replies(self.otto)
+        self.assertEqual((body["going"], body["mine"], body["people"]), (1, None, None))
+        self.assertIsNone(client(self.otto).get(self.url).json()[0]["replies"]["people"])
+        self.assertEqual(self.reply(self.otto, "going").status_code, 403)
+        self.assertEqual(client(self.otto).delete(self.reply_url).status_code, 403)
+        BookClub.objects.filter(id=self.club.id).update(is_private=True)
+        self.assertEqual(self.reply(self.otto, "going").status_code, 404)
+
+    def test_closed_once_its_over(self):
+        ClubEvent.objects.update(starts_at=timezone.now() - timedelta(minutes=30))
+        self.assertEqual(self.reply(self.milo, "going").status_code, 200)  # it's still on
+        ClubEvent.objects.update(starts_at=timezone.now() - timedelta(minutes=61))
+        self.assertEqual(self.reply(self.milo, "cant").status_code, 400)
+        self.assertEqual(client(self.milo).delete(self.reply_url).status_code, 400)
+        self.assertEqual(self.replies(self.milo)["mine"], "going")
+
+    def test_leaving_or_being_removed_takes_the_reply_along(self):
+        self.reply(self.milo, "going")
+        self.reply(self.cleo, "going")
+        client(self.cleo).post(f"{API}/clubs/{self.club.id}/leave/")
+        member = ClubMember.objects.get(user=self.milo)
+        self.assertEqual(client(self.owner).delete(f"{API}/clubs/{self.club.id}/members/{member.id}/").status_code, 204)
+        self.assertEqual(self.replies(self.owner)["going"], 0)
+
+    def test_an_edit_keeps_them_and_nobody_is_notified(self):
+        before = Notification.objects.count()
+        self.reply(self.milo, "going")
+        r = client(self.owner).patch(f"{self.url}{self.event}/",
+                                     {"starts_at": (self.soon + timedelta(days=1)).isoformat(), "links": []}, format="json")
+        self.assertEqual(r.json()["replies"]["going"], 1)
+        self.assertEqual(Notification.objects.count(), before)
 
 
 class EventNotificationTests(EventCase):

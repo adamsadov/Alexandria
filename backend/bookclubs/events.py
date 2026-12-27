@@ -7,11 +7,17 @@ agenda, a PDF, a Google Doc or a video call.
     PATCH  /api/bookclubs/clubs/<id>/events/<pk>/          owners
     DELETE /api/bookclubs/clubs/<id>/events/<pk>/          owners
     GET    /api/bookclubs/clubs/<id>/events/<pk>/calendar/ the event as an .ics file
+    PUT    /api/bookclubs/clubs/<id>/events/<pk>/reply/    members: {"answer": "going" | "maybe" | "cant"}
+    DELETE /api/bookclubs/clubs/<id>/events/<pk>/reply/    members: take yours back
 
 Events belong to the club, not to its reading schedule, so they outlast the
 book. A new one lands in every other
 member's noticeboard, unless they've muted the club. ``links`` are only ever
 addresses (nothing is uploaded), and saving them replaces the whole list.
+
+Replies (#87) can change until the event is over. Members see who answered
+what; visitors to a public club only see how many. Nobody is notified of a
+reply, and moving an event keeps the ones it has.
 """
 from datetime import timedelta, timezone as tz
 
@@ -20,6 +26,11 @@ from django.utils import timezone
 
 #: Events have no end time; a calendar app needs one
 CALENDAR_LENGTH = timedelta(hours=1)
+
+
+def is_over(event):
+    """An event has no end time, so it counts as on for as long as a calendar shows it"""
+    return event.starts_at + CALENDAR_LENGTH <= timezone.now()
 
 
 def _escape(text):
