@@ -8,9 +8,6 @@ const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8000'
 const nextConfig: NextConfig = {
   async rewrites() {
     return {
-      // The landing page is a static page in public/landing (built with the
-      // design kit's plain CSS and JS), served at the site root.
-      beforeFiles: [{ source: '/', destination: '/landing/index.html' }],
       afterFiles: [
         // Django REST API. Django URLs end in "/", but `:path*` drops a trailing
         // slash, which makes Django redirect back here forever. Match the

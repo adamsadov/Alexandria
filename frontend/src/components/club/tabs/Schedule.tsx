@@ -21,7 +21,7 @@
  */
 import { FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarPlus, ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { BookCover } from "@/components/books/BookCover";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { useSmoothHeight } from "@/hooks/useSmoothHeight";
@@ -36,17 +36,14 @@ import {
   type ClubEvent,
   type Schedule,
 } from "@/lib/clubRoom";
-import { dayLabel, daysBetween, isoDay, monthGrid, parseDay, timeLabel } from "@/lib/dates";
+import { dayLabel, daysBetween, isoDay, parseDay, timeLabel } from "@/lib/dates";
+import { ClubCalendar } from "./ClubCalendar";
 import { EventDialog, type Editing } from "./EventDialog";
 import { isOver } from "./howSoon";
 import { NextUp } from "./NextUp";
 import { ScheduleSkeleton } from "./TabSkeletons";
 import { useReplies } from "./useReplies";
 import styles from "./Schedule.module.css";
-
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-const eventDay = (e: ClubEvent) => isoDay(new Date(e.starts_at));
 
 /** The time now, kept fresh so "in 5 minutes" and "Happening now" stay true */
 function useNow(every = 30_000) {
@@ -101,11 +98,6 @@ export function ScheduleTab({
   // Only the live schedule: ones for books the club set down stay as records
   const schedule = schedules?.find((s) => s.is_active) ?? null;
   const sorted = useMemo(() => [...events].sort((a, b) => a.starts_at.localeCompare(b.starts_at)), [events]);
-  const byDay = useMemo(() => {
-    const map = new Map<string, ClubEvent[]>();
-    for (const event of sorted) map.set(eventDay(event), [...(map.get(eventDay(event)) ?? []), event]);
-    return map;
-  }, [sorted]);
   const past = sorted.filter((e) => isOver(e.starts_at, now)).reverse(); // latest first
   const [next, ...later] = sorted.filter((e) => !isOver(e.starts_at, now));
 
@@ -156,119 +148,27 @@ export function ScheduleTab({
   if (error && !schedules) return <p className={styles.error}>{error}</p>;
   if (!schedules) return <ScheduleSkeleton />;
 
-  const days = monthGrid(cursor.y, cursor.m);
-  const monthName = new Date(cursor.y, cursor.m, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-  const inWindow = (d: string) => !!schedule && schedule.start_date <= d && d <= schedule.end_date;
-
   return (
     <div className={styles.schedule}>
       {next && (
         <NextUp key={next.id} event={next} now={now} clubId={club.id} clubName={club.name} onOpen={() => openEvent(next)} {...replying(next.id)} />
       )}
 
-      <section className={styles.calendar} aria-label="The club's calendar">
-        <header className={styles.calHead}>
-          <h2 className={styles.month} aria-live="polite">
-            {monthName}
-          </h2>
-          <div className={styles.nav}>
-            <button type="button" className={styles.navButton} onClick={() => step(-1)} aria-label="Previous month">
-              <ChevronLeft aria-hidden />
-            </button>
-            <button
-              type="button"
-              className={styles.todayButton}
-              onClick={() => {
-                const d = new Date();
-                setDirection(null);
-                setCursor({ y: d.getFullYear(), m: d.getMonth() });
-              }}
-            >
-              Today
-            </button>
-            <button type="button" className={styles.navButton} onClick={() => step(1)} aria-label="Next month">
-              <ChevronRight aria-hidden />
-            </button>
-          </div>
-        </header>
-
-        <div className={styles.weekdays} aria-hidden>
-          {WEEKDAYS.map((d) => (
-            <span key={d}>{d}</span>
-          ))}
-        </div>
-
-        <div className={styles.grid} key={`${cursor.y}-${cursor.m}`} data-dir={direction ?? undefined} role="grid">
-          {days.map((date) => {
-            const iso = isoDay(date);
-            const here = byDay.get(iso) ?? [];
-            const inside = inWindow(iso);
-            const label = `${date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}${
-              inside ? ", reading" : ""
-            }${here.length ? `, ${here.map((e) => e.title).join(", ")}` : ""}`;
-            const prevIn = inWindow(isoDay(new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1)));
-            const nextIn = inWindow(isoDay(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)));
-            const canAdd = isOwner && iso >= today; // events are ahead
-            return (
-              <div
-                key={iso}
-                role="gridcell"
-                className={styles.day}
-                data-out={date.getMonth() !== cursor.m || undefined}
-                data-today={iso === today || undefined}
-                data-in={inside || undefined}
-                data-start={(inside && (!prevIn || date.getDay() === 1)) || undefined}
-                data-end={(inside && (!nextIn || date.getDay() === 0)) || undefined}
-                data-past={iso < today || undefined}
-              >
-                {canAdd ? (
-                  <button
-                    type="button"
-                    className={styles.dayButton}
-                    aria-label={`${label}. Add an event`}
-                    onClick={() => open({ date: iso })}
-                  >
-                    <span className={styles.dayNum}>{date.getDate()}</span>
-                    <span className={styles.addHint} aria-hidden>
-                      <Plus />
-                    </span>
-                  </button>
-                ) : (
-                  <span className={styles.dayNum} aria-label={label}>
-                    {date.getDate()}
-                  </span>
-                )}
-                {here.map((event) => (
-                  <button
-                    key={event.id}
-                    type="button"
-                    className={styles.tab}
-                    data-event-color={event.color}
-                    data-done={isOver(event.starts_at, now) || undefined}
-                    title={`${event.title}, ${timeLabel(event.starts_at)}`}
-                    onClick={() => open({ event })}
-                  >
-                    <span className={styles.tabTitle}>{event.title}</span>
-                    <span className={styles.tabSmall}>{timeLabel(event.starts_at)}</span>
-                  </button>
-                ))}
-                {iso === schedule?.start_date && <span className={styles.edgeTag}>Start</span>}
-                {iso === schedule?.end_date && <span className={styles.edgeTag}>Finish</span>}
-              </div>
-            );
-          })}
-        </div>
-        {(schedule || isOwner) && (
-          <p className={styles.legend}>
-            {schedule && (
-              <span>
-                <i className={styles.legendBand} aria-hidden /> Reading window
-              </span>
-            )}
-            {isOwner && <span className={styles.legendHint}>Pick a day to add an event.</span>}
-          </p>
-        )}
-      </section>
+      <ClubCalendar
+        cursor={cursor}
+        direction={direction}
+        onStep={step}
+        onToday={() => {
+          const d = new Date();
+          setDirection(null);
+          setCursor({ y: d.getFullYear(), m: d.getMonth() });
+        }}
+        events={sorted}
+        schedule={schedule}
+        now={now}
+        onOpen={(event) => open({ event })}
+        onAdd={isOwner ? (date) => open({ date }) : undefined}
+      />
 
       <Plan
         club={club}

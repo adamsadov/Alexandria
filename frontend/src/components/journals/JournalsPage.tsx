@@ -33,11 +33,10 @@ import {
 } from "@/lib/journals";
 import { fetchProfile, ProfileNotFoundError } from "@/lib/profile";
 import { NewJournalDialog } from "./NewJournalDialog";
-import { Foil } from "./Foil";
+import { Notebook } from "./Notebook";
 import { RebindButton } from "./RebindButton";
 import { JournalsSkeleton } from "./JournalsSkeleton";
 import styles from "./JournalsPage.module.css";
-import covers from "./covers.module.css";
 
 type Reader = { id: number; username: string };
 type Load =
@@ -244,25 +243,22 @@ function JournalsPage({ journals, reader }: { journals: JournalSummary[]; reader
 
 function NotebookCard({ journal, mine }: { journal: JournalSummary; mine: boolean }) {
   const [color, setColor] = useState<JournalColor>(journal.color ?? "green");
-  // the cloth just replaced, peeling off the new one
-  const [old, setOld] = useState<{ color: JournalColor; key: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const latestPick = useRef(color);
 
   async function rebind(next: JournalColor) {
     if (next === color) return;
-    const wear = (from: JournalColor, to: JournalColor) => {
+    const wear = (to: JournalColor) => {
       latestPick.current = to;
-      setOld((o) => ({ color: from, key: (o?.key ?? 0) + 1 }));
       setColor(to);
     };
     setError(null);
-    wear(color, next);
+    wear(next);
     try {
       await setJournalColor(journal.id, next);
     } catch (err) {
       // unless another colour has been picked since
-      if (latestPick.current === next) wear(next, color);
+      if (latestPick.current === next) wear(color);
       setError(err instanceof Error ? err.message : "Couldn't rebind it in that colour.");
     }
   }
@@ -281,46 +277,13 @@ function NotebookCard({ journal, mine }: { journal: JournalSummary; mine: boolea
         data-mine={mine || undefined}
         aria-label={`${title} journal${journal.is_private ? ", private" : ""}`}
       >
-        <span className={`${styles.notebook} ${covers.cloth}`} data-color={color} aria-hidden>
-          {/* The back board, showing as a thin edge around the pages */}
-          <span className={styles.backBoard} />
-          <span className={styles.leaves}>
-            <span className={styles.firstPage}>
-              <span className={styles.firstLine}>{latest?.title || book?.title}</span>
-            </span>
-          </span>
-          <span className={styles.cover}>
-            {old && (
-              <span
-                key={old.key}
-                className={`${styles.oldCloth} ${covers.cloth}`}
-                data-color={old.color}
-                onAnimationEnd={() => setOld(null)}
-              />
-            )}
-            <span className={styles.spine} />
-            {/* Stamped in gold foil, the way a cloth-bound notebook is titled */}
-            <span className={styles.stamp}>
-              <Foil className={styles.stampKicker}>Reading journal</Foil>
-              <Foil shine className={styles.stampTitle}>
-                {title}
-              </Foil>
-              <span className={styles.stampRule} />
-              {authors && <Foil className={styles.stampBy}>{authors}</Foil>}
-            </span>
-            <span className={styles.strap}>
-              {journal.is_private && (
-                <span className={styles.clasp}>
-                  <span className={styles.shackle} />
-                  <span className={styles.lockBody}>
-                    <span className={styles.keyhole} />
-                  </span>
-                </span>
-              )}
-            </span>
-          </span>
-          <span className={styles.ribbon} />
-        </span>
+        <Notebook
+          title={title}
+          authors={authors}
+          color={color}
+          isPrivate={journal.is_private}
+          firstLine={latest?.title || book?.title}
+        />
         <span className={styles.meta}>
           <span className={styles.metaCount}>
             {journal.entry_count ? entryCount(journal.entry_count) : "No entries yet"}

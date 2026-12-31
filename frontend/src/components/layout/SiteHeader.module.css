@@ -1,6 +1,5 @@
-/* The site header: the landing page's nav (public/landing/assets/system.css,
-   "navigation") in the app's palette. Opaque, one hairline under it, no blur
-   or shadow, never hidden on scroll. */
+/* The site header, on every page. Opaque, one hairline under it, no blur or
+   shadow, never hidden on scroll. */
 
 .nav {
   --nav-h: 72px;

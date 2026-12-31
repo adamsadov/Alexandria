@@ -1,0 +1,55 @@
+.stats {
+  padding-block: clamp(80px, 10vw, 136px);
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  align-items: stretch;
+  gap: clamp(14px, 1.8vw, 24px);
+  margin-top: clamp(32px, 4vw, 56px);
+}
+
+.year,
+.streak {
+  padding: clamp(20px, 2.6vw, 36px);
+  border: 1px solid var(--ax-line);
+  border-radius: 24px;
+  background: var(--ax-paper-raised);
+}
+
+.year {
+  display: grid;
+}
+
+/* the totals at the top, the piles at the foot, as tall as the lantern beside it */
+.year > * {
+  align-content: space-between;
+}
+
+.streak h3 {
+  margin: 0 0 14px;
+  color: var(--ax-ink);
+  font-family: var(--ax-font-display);
+  font-size: 1.7rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.lantern {
+  min-height: 430px;
+}
+
+@media (max-width: 1000px) {
+  .panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .year,
+  .streak {
+    margin-inline: -10px;
+    padding-inline: 16px;
+  }
+}
