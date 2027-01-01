@@ -15,7 +15,8 @@ export function Shelves() {
     <section id="shelves" className={styles.shelves} aria-labelledby="shelves-h">
       <div className={shared.wrap}>
         <Head id="shelves-h" title="Shelves you name yourself">
-          Reading, Want to read and Lent out are there when you arrive. Add as many of your own as you like, and be as honest as you like about them.
+          Want to read, Reading, Read, Owned and Favorites are there when you arrive. Add as many of your own as you like, and be as honest as you like about
+          them.
         </Head>
         <Stage className={styles.case} amount={0.15}>
           <Bookcase>

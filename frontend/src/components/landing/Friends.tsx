@@ -5,7 +5,7 @@ import { Check, UserPlus } from "lucide-react";
 import { BookCover } from "@/components/books/BookCover";
 import { ReaderAvatar } from "@/components/club/room/Social";
 import { Stage } from "@/components/ui/Stage";
-import { FRIENDS } from "./sample";
+import { FRIENDS, READERS } from "./sample";
 import { Head } from "./parts";
 import shared from "./Landing.module.css";
 import styles from "./Friends.module.css";
@@ -33,7 +33,7 @@ function Friend({ friend: f, index }: { friend: (typeof FRIENDS)[number]; index:
   return (
     <article className={styles.card} style={{ "--i": index } as CSSProperties}>
       <header>
-        <ReaderAvatar name={f.name} size={54} />
+        <ReaderAvatar name={f.name} src={READERS[f.name]} size={54} />
         <div>
           <h3>{f.name}</h3>
           <p>

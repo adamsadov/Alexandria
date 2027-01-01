@@ -15,7 +15,9 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { useInView } from "./Stage";
 import styles from "./FocusWords.module.css";
 
-const HOLD_MS = 1250;
+/** About the pace you'd read it at, then a slower second time round */
+const FIRST_MS = 430;
+const AGAIN_MS = 760;
 const ROUNDS = 2;
 
 export function FocusWords({ parts, className }: { parts: string[]; className?: string }) {
@@ -42,13 +44,17 @@ export function FocusWords({ parts, className }: { parts: string[]; className?: 
 
   useEffect(() => {
     if (!inView || held) return;
-    const timer = window.setInterval(() => {
-      if (steps.current >= parts.length * ROUNDS - 1) return window.clearInterval(timer);
-      steps.current += 1;
-      setAt((i) => (i + 1) % parts.length);
-    }, HOLD_MS);
-    return () => window.clearInterval(timer);
-  }, [inView, held, parts.length]);
+    if (steps.current >= parts.length * ROUNDS - 1) return;
+    const first = steps.current < parts.length - 1;
+    const timer = window.setTimeout(
+      () => {
+        steps.current += 1;
+        setAt((i) => (i + 1) % parts.length);
+      },
+      first ? FIRST_MS : AGAIN_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [inView, held, at, parts.length]);
 
   return (
     <>

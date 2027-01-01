@@ -6,7 +6,7 @@
 .desk {
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-  align-items: center;
+  align-items: stretch;
   gap: clamp(32px, 6vw, 88px);
   margin-top: clamp(32px, 4vw, 56px);
 }
@@ -38,13 +38,62 @@
   transition: opacity 320ms ease;
 }
 
-/* the open one is in front of you, the others wait their turn */
-.book[aria-pressed="false"]:not(:hover, :focus-visible) {
-  opacity: 0.72;
+/* The open one comes forward with its cover ajar; the rest stand back and say so */
+.slot .book {
+  gap: 22px;
+}
+
+.book > :first-child {
+  transition:
+    transform 460ms var(--ease),
+    opacity 320ms ease;
+}
+
+.book[aria-pressed="false"]:not(:hover, :focus-visible) > :first-child {
+  opacity: 0.7;
+}
+
+.book[aria-pressed="true"] > :first-child {
+  transform: translateY(-4px) scale(1.03);
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--ax-line);
+  border-radius: 999px;
+  color: var(--ax-muted);
+  font-size: 0.92rem;
+  transition:
+    border-color 200ms ease,
+    color 200ms ease;
+}
+
+.book:hover .state {
+  border-color: var(--ax-accent);
+  color: var(--ax-accent);
+}
+
+.book[aria-pressed="true"] .state {
+  border-color: var(--ax-accent);
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+}
+
+.book .state svg {
+  width: 15px;
+  height: 15px;
+  color: currentColor;
 }
 
 .side {
   display: grid;
+  /* the page is as tall as the pile beside it */
+  grid-template-rows: 1fr auto;
   gap: 24px;
 }
 
@@ -56,8 +105,7 @@
   border-radius: 4px 14px 14px 4px;
   background:
     linear-gradient(to right, transparent clamp(36px, 4.6vw, 58px), rgba(176, 64, 52, 0.5) 0 calc(clamp(36px, 4.6vw, 58px) + 1px), transparent 0),
-    repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 1px), rgba(44, 90, 67, 0.2) 0 var(--line)),
-    #fbf8f0;
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 1px), rgba(44, 90, 67, 0.2) 0 var(--line)), #fbf8f0;
   color: #1c2a22;
   box-shadow:
     0 1px 0 #e9e0cb,
@@ -76,7 +124,13 @@
   animation-delay: 170ms;
 }
 .entry > :nth-child(4) {
-  animation-delay: 290ms;
+  animation-delay: 260ms;
+}
+.entry > :nth-child(5) {
+  animation-delay: 350ms;
+}
+.entry > :nth-child(6) {
+  animation-delay: 440ms;
 }
 
 /* the words arrive left to right, like ink */
@@ -93,7 +147,7 @@
 .entry p {
   padding-bottom: var(--line);
   font-family: var(--ax-font-display);
-  font-size: 1.36rem;
+  font-size: 1.3rem;
   line-height: var(--line);
 }
 
@@ -114,6 +168,10 @@
   background: #e5ebe2;
   color: #2c5a43;
   line-height: 24px;
+}
+
+.entry p:last-child {
+  padding-bottom: 0;
 }
 
 .entry h3 {
@@ -147,5 +205,9 @@
   .slot,
   .entry > * {
     animation: none;
+  }
+
+  .book > :first-child {
+    transition: none;
   }
 }

@@ -44,49 +44,162 @@
 }
 
 .thing {
+  position: relative;
   display: grid;
   place-items: center;
-  height: 292px;
-  transition: opacity 460ms ease, transform 700ms var(--ease), filter 460ms ease;
+  height: 320px;
+  overflow: hidden;
 }
 
-.secret[data-locked] .thing {
-  filter: blur(9px) saturate(0.7);
-  opacity: 0.6;
-  transform: scale(0.95);
+/* ---- a shelf, behind a curtain */
+.secret[data-scene="curtain"] .thing {
+  background: linear-gradient(to bottom, transparent 76%, #3a5f4b 76%, #234536 79%, #1b3729 100%), radial-gradient(70% 70% at 50% 40%, #23483a, #0f2018);
 }
 
-.covers {
+.nook {
+  position: absolute;
+  right: 0;
+  bottom: 24%;
+  left: 0;
   display: flex;
+  align-items: flex-end;
   justify-content: center;
-  width: 100%;
+  gap: 12px;
 }
 
-.covers > * {
-  width: 104px;
-  transform: rotate(-7deg) translateY(8px);
+.nook > * {
+  width: 24%;
 }
 
-.covers > :nth-child(2) {
-  z-index: 1;
-  margin-inline: -14px;
-  transform: translateY(-6px);
+.nook > :nth-child(2) {
+  width: 27%;
 }
 
-.covers > :nth-child(3) {
-  transform: rotate(7deg) translateY(8px);
+.plate {
+  position: absolute;
+  bottom: 7.5%;
+  padding: 3px 14px;
+  border-radius: 2px;
+  background: linear-gradient(#e6d3a0, #b99a58);
+  color: #2a2415;
+  font-size: 0.86rem;
+}
+
+.leftSide,
+.rightSide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  transition: transform 900ms cubic-bezier(0.5, 0, 0.15, 1);
+}
+
+.leftSide {
+  left: 0;
+  transform-origin: left;
+}
+
+.rightSide {
+  right: 0;
+  transform-origin: right;
+}
+
+/* velvet: deep folds, darker towards the hem */
+.secret[data-scene="curtain"] :is(.leftSide, .rightSide) {
+  background:
+    linear-gradient(to bottom, transparent 60%, rgba(30, 4, 8, 0.45)),
+    repeating-linear-gradient(to right, #5c1420 0, #8e2433 9px, #a83344 15px, #7a1c2b 23px, #4c0f19 31px);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.5);
+  border-bottom: 5px solid #c9a24f;
+}
+
+.secret[data-scene="curtain"]:not([data-locked]) :is(.leftSide, .rightSide) {
+  transform: scaleX(0.17);
+}
+
+.rod {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 12px;
+  background: linear-gradient(#f0dfae, #b99a58 55%, #7d6431);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* ---- a journal, on a lilac desk */
+.secret[data-scene="desk"] .thing {
+  background: radial-gradient(70% 75% at 50% 42%, #7c6a9c, #41365a 78%);
 }
 
 .notebook {
-  width: 164px;
+  width: 176px;
+}
+
+.secret[data-scene="desk"][data-locked] .notebook {
+  animation: shut 520ms var(--ease);
+}
+
+@keyframes shut {
+  30% {
+    transform: rotate(-2.5deg);
+  }
+  60% {
+    transform: rotate(1.8deg);
+  }
+}
+
+/* ---- a club, behind its doors */
+.secret[data-scene="doors"] .thing {
+  background: radial-gradient(75% 80% at 50% 30%, #e0b45a, #a9652c 62%, #6f3a1c);
 }
 
 .club {
   display: grid;
   justify-items: center;
-  gap: 16px;
+  gap: 14px;
+  color: #2a1708;
   font-family: var(--ax-font-display);
   font-size: 1.6rem;
+}
+
+.faces {
+  display: flex;
+}
+
+.faces > * + * {
+  margin-left: -8px;
+}
+
+/* teal panelled doors with a brass knob each, and light in the gap */
+.secret[data-scene="doors"] :is(.leftSide, .rightSide) {
+  width: 50%;
+  background:
+    radial-gradient(circle at var(--knob) 52%, #fbeec4 0 3px, #c9a24f 4px 8px, rgba(0, 0, 0, 0.35) 9px 10px, transparent 11px),
+    linear-gradient(#0d4a50, #0d4a50) 50% 12% / 62% 34% no-repeat,
+    linear-gradient(#0d4a50, #0d4a50) 50% 88% / 62% 34% no-repeat,
+    linear-gradient(#2c8a8d, #2c8a8d) 50% 11% / 65% 36% no-repeat,
+    linear-gradient(#2c8a8d, #2c8a8d) 50% 89% / 65% 36% no-repeat,
+    linear-gradient(100deg, #176169, #1f757b 50%, #145259);
+  box-shadow: 0 0 22px rgba(0, 0, 0, 0.45);
+}
+
+.secret[data-scene="doors"] .leftSide {
+  --knob: 92%;
+  border-right: 1px solid #f5d98f;
+}
+
+.secret[data-scene="doors"] .rightSide {
+  --knob: 8%;
+  border-left: 1px solid #0a3a3f;
+}
+
+.secret[data-scene="doors"]:not([data-locked]) .leftSide {
+  transform: translateX(-88%);
+}
+
+.secret[data-scene="doors"]:not([data-locked]) .rightSide {
+  transform: translateX(88%);
 }
 
 .secret button {
@@ -180,18 +293,20 @@
   }
 
   .thing {
-    height: 250px;
+    height: 290px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .thing,
+  .leftSide,
+  .rightSide,
   .knob,
   .track {
     transition: none;
   }
 
-  .text > span {
+  .text > span,
+  .secret[data-scene="desk"][data-locked] .notebook {
     animation: none;
   }
 }

@@ -5,6 +5,7 @@
  * cover picker is the app's own and rebinds whichever is open.
  */
 import { useState, type CSSProperties } from "react";
+import { BookOpen } from "lucide-react";
 import { CoverPicker } from "@/components/journals/CoverPicker";
 import { Notebook, notebookHost } from "@/components/journals/Notebook";
 import { Stage } from "@/components/ui/Stage";
@@ -23,7 +24,7 @@ export function Journals() {
     <section id="journals" className={styles.journals} aria-labelledby="journals-h">
       <div className={shared.wrap}>
         <Head id="journals-h" title="A journal for every book">
-          Write as you read, mark the page you&rsquo;re on, and bind it in any colour you like. Pick one up.
+          Write as you read, mark the page you&rsquo;re on, and bind it in any colour you like. Take one off the pile to read it.
         </Head>
         <div className={styles.desk}>
           <Stage className={styles.books}>
@@ -33,12 +34,17 @@ export function Journals() {
                   type="button"
                   className={`${notebookHost} ${styles.book}`}
                   data-foil-host
-                  data-locked={j.locked || undefined}
+                  data-locked={(j.locked && j.id !== openId) || undefined}
+                  data-open={j.id === openId || undefined}
                   aria-pressed={j.id === openId}
                   aria-label={`${j.book.title} journal${j.locked ? ", private" : ""}`}
                   onClick={() => setOpenId(j.id)}
                 >
                   <Notebook title={j.book.title} authors={j.book.author} color={colors[j.id]} isPrivate={j.locked} firstLine={j.entry.title} />
+                  <span className={styles.state} key={String(j.id === openId)}>
+                    {j.id === openId ? <BookOpen aria-hidden /> : null}
+                    {j.id === openId ? "Reading now" : "Open"}
+                  </span>
                 </button>
               </div>
             ))}

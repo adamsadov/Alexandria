@@ -201,7 +201,8 @@ export function ScheduleTab({
 
 /* ------------------------------------------------------------------ the plan card */
 
-function Plan({
+/** Without isOwner it only shows things, and calls nothing: the landing page uses it that way */
+export function Plan({
   club,
   schedule,
   later,

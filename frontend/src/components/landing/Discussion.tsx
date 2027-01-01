@@ -8,15 +8,16 @@
 import { useState } from "react";
 import { CornerDownRight, Heart } from "lucide-react";
 import { ReaderAvatar, SpoilerVeil } from "@/components/club/room/Social";
+import club from "@/components/club/tabs/Discussions.module.css";
 import { Stage } from "@/components/ui/Stage";
-import { CLUB, LINES, THREAD, type Line } from "./sample";
+import { CLUB, LINES, READERS, THREAD, type Line } from "./sample";
 import { Head } from "./parts";
 import shared from "./Landing.module.css";
 import styles from "./Discussion.module.css";
 
 export function Discussion() {
-  const [page, setPage] = useState(30);
-  const hidden = LINES.filter((l) => l.page > page).length;
+  const [page, setPage] = useState(44);
+  const hidden = countHidden(LINES, page);
 
   return (
     <section className={styles.discussion} aria-labelledby="discussion-h">
@@ -39,9 +40,6 @@ export function Discussion() {
                 onChange={(e) => setPage(Number(e.target.value))}
                 aria-valuetext={`Page ${page} of ${CLUB.pages}`}
               />
-              {LINES.map((l) => (
-                <i key={l.id} style={{ "--p": l.page / CLUB.pages } as React.CSSProperties} data-read={l.page <= page || undefined} aria-hidden />
-              ))}
             </div>
             <p aria-live="polite">
               {hidden === 0 ? "Nothing left to spoil. Well done." : `${hidden} ${hidden === 1 ? "comment is" : "comments are"} still covered.`}
@@ -56,45 +54,66 @@ export function Discussion() {
               {THREAD.by} started this in {CLUB.name}
             </p>
           </div>
-          <ol className={styles.lines}>
-            {LINES.map((line, i) => (
-              <Comment key={line.id} line={line} index={i} page={page} />
-            ))}
-          </ol>
+          {/* `club.thread` only for its icon colours and motion curves */}
+          <div className={`${club.thread} ${styles.lines}`}>
+            <ol className={club.tree}>
+              {LINES.map((line) => (
+                <Comment key={line.id} line={line} page={page} />
+              ))}
+            </ol>
+          </div>
         </Stage>
       </div>
     </section>
   );
 }
 
-function Comment({ line, index, page }: { line: Line; index: number; page: number }) {
+const countHidden = (lines: Line[], page: number): number => lines.reduce((n, l) => n + (l.page > page ? 1 : 0) + countHidden(l.replies ?? [], page), 0);
+
+/** A comment and its replies, hung on the same curved lines as in a club (Discussions.module.css) */
+function Comment({ line, page, parent, depth = 0 }: { line: Line; page: number; parent?: string; depth?: number }) {
   const [liked, setLiked] = useState(false);
   const spoiler = line.page > page;
   return (
-    <li className={styles.line} data-reply={line.replyTo ? true : undefined} style={{ "--i": index } as React.CSSProperties}>
-      <ReaderAvatar name={line.who} size={line.replyTo ? 32 : 40} />
-      <div className={styles.body}>
-        <p className={styles.meta}>
-          <strong>{line.who}</strong>
-          {line.replyTo && (
-            <span className={styles.to}>
-              <CornerDownRight aria-hidden />
-              {line.replyTo}
-            </span>
+    <li className={`${club.node} ${club.item}`} data-depth={depth} data-thread={line.replies ? true : undefined}>
+      <div className={club.comment}>
+        <div className={club.rail}>
+          <ReaderAvatar name={line.who} src={READERS[line.who]} size={depth ? 30 : 36} />
+        </div>
+        <div className={club.commentMain}>
+          <p className={club.commentHead}>
+            <span className={club.who}>{line.who}</span>
+            {parent && (
+              <span className={`${club.replyingTo} ${styles.to}`}>
+                <CornerDownRight aria-hidden />
+                {parent}
+              </span>
+            )}
+            <span className={club.when}>{line.ago}</span>
+            <span className={club.pageTag}>p. {line.page}</span>
+          </p>
+          <SpoilerVeil id={`landing-${line.id}`} spoiler={spoiler} page={line.page} viewerPage={page} compact>
+            <div className={`${club.commentBody} ${styles.text}`}>
+              <p>{line.text}</p>
+            </div>
+          </SpoilerVeil>
+          {!spoiler && (
+            <div className={club.actions}>
+              <button type="button" className={styles.like} aria-pressed={liked} aria-label={`Like what ${line.who} said`} onClick={() => setLiked((l) => !l)}>
+                <Heart aria-hidden />
+                {line.likes + (liked ? 1 : 0)}
+              </button>
+            </div>
           )}
-          <span>{line.ago}</span>
-          <span className={styles.page}>p. {line.page}</span>
-        </p>
-        <SpoilerVeil id={`landing-${line.id}`} spoiler={spoiler} page={line.page} viewerPage={page} compact>
-          <p className={styles.text}>{line.text}</p>
-        </SpoilerVeil>
-        {!spoiler && (
-          <button type="button" className={styles.like} aria-pressed={liked} aria-label={`Like what ${line.who} said`} onClick={() => setLiked((l) => !l)}>
-            <Heart aria-hidden />
-            {line.likes + (liked ? 1 : 0)}
-          </button>
-        )}
+        </div>
       </div>
+      {line.replies && (
+        <ol className={club.children}>
+          {line.replies.map((reply) => (
+            <Comment key={reply.id} line={reply} page={page} parent={line.who} depth={depth + 1} />
+          ))}
+        </ol>
+      )}
     </li>
   );
 }

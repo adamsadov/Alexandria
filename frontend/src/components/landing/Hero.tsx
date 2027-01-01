@@ -5,17 +5,7 @@ import { JoinButton } from "./parts";
 import shared from "./Landing.module.css";
 import styles from "./Hero.module.css";
 
-const SHELF = [
-  BOOKS.gatsby,
-  BOOKS.littlePrince,
-  BOOKS.crawdads,
-  BOOKS.dracula,
-  BOOKS.alice,
-  BOOKS.mockingbird,
-  BOOKS.hobbit,
-  BOOKS.treasureIsland,
-  BOOKS.matilda,
-];
+const SHELF = [BOOKS.gatsby, BOOKS.littlePrince, BOOKS.crawdads, BOOKS.dracula, BOOKS.alice, BOOKS.mockingbird, BOOKS.hobbit, BOOKS.matilda];
 
 export function Hero() {
   return (

@@ -5,11 +5,12 @@ import { useState, type ReactNode } from "react";
 import { Lock, LockOpen } from "lucide-react";
 import { BookCover } from "@/components/books/BookCover";
 import { ClubCrest } from "@/components/club/ClubCrest";
+import { ReaderAvatar } from "@/components/club/room/Social";
 import { Notebook, notebookHost } from "@/components/journals/Notebook";
 import { FocusWords } from "@/components/ui/FocusWords";
 import { Rise } from "@/components/ui/Stage";
 import { BOOKS } from "./books";
-import { SECRET_BOOKS } from "./sample";
+import { READERS, SECRET_BOOKS } from "./sample";
 import shared from "./Landing.module.css";
 import styles from "./Privacy.module.css";
 
@@ -26,24 +27,30 @@ export function Privacy() {
           </p>
         </Rise>
         <div className={styles.things}>
-          <Secret what="A shelf" open="On your profile for anyone to browse" shut="Only you can see it">
-            <span className={styles.covers}>
+          <Secret what="A shelf" open="On your profile for anyone to browse" shut="Only you can see it" scene="curtain">
+            <span className={styles.nook}>
               {SECRET_BOOKS.map((b) => (
                 <BookCover key={b.key} src={b.cover} title={b.title} author={b.author} />
               ))}
             </span>
+            <span className={styles.plate}>Research purposes</span>
           </Secret>
-          <Secret what="A journal" open="Readers can open it from your profile" shut="Only you can open it" delay={90}>
+          <Secret what="A journal" open="Readers can open it from your profile" shut="Only you can open it" scene="desk" delay={90}>
             {(locked) => (
-              <span className={`${notebookHost} ${styles.notebook}`}>
-                <Notebook title={BOOKS.twilight.title} authors={BOOKS.twilight.author} color="lavender" isPrivate={locked} />
+              <span className={`${notebookHost} ${styles.notebook}`} data-open={!locked || undefined}>
+                <Notebook title={BOOKS.twilight.title} authors={BOOKS.twilight.author} color="lavender" isPrivate={locked} firstLine="He sparkles. I'm fine." />
               </span>
             )}
           </Secret>
-          <Secret what="A club" open="Anyone can find it and join" shut="Members only, by invitation" delay={180}>
+          <Secret what="A club" open="Anyone can find it and join" shut="Members only, by invitation" scene="doors" delay={180}>
             <span className={styles.club}>
-              <ClubCrest club={{ name: "Reformed Twihards" }} size={92} />
+              <ClubCrest club={{ name: "Reformed Twihards" }} size={84} />
               <span>Reformed Twihards</span>
+              <span className={styles.faces}>
+                {Object.entries(READERS).map(([name, src]) => (
+                  <ReaderAvatar key={name} name={name} src={src} size={38} />
+                ))}
+              </span>
             </span>
           </Secret>
         </div>
@@ -52,25 +59,35 @@ export function Privacy() {
   );
 }
 
+/** One private thing. Locked, its scene shuts: a curtain is drawn, a strap is locked, doors close. */
 function Secret({
   what,
   open,
   shut,
+  scene,
   delay,
   children,
 }: {
   what: string;
   open: string;
   shut: string;
+  scene: "curtain" | "desk" | "doors";
   delay?: number;
   children: ReactNode | ((locked: boolean) => ReactNode);
 }) {
   const [locked, setLocked] = useState(true);
   return (
     <Rise delay={delay}>
-      <div className={styles.secret} data-locked={locked || undefined}>
+      <div className={styles.secret} data-scene={scene} data-locked={locked || undefined}>
         <div className={styles.thing} aria-hidden inert>
           {typeof children === "function" ? children(locked) : children}
+          {scene !== "desk" && (
+            <>
+              <span className={styles.leftSide} />
+              <span className={styles.rightSide} />
+            </>
+          )}
+          {scene === "curtain" && <span className={styles.rod} />}
         </div>
         <button type="button" role="switch" aria-checked={locked} aria-label={`${what}: private`} onClick={() => setLocked((l) => !l)}>
           <span className={styles.text}>

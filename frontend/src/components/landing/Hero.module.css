@@ -64,7 +64,7 @@
 
 .engraving img {
   object-fit: cover;
-  object-position: 50% 84%;
+  object-position: 50% 90%;
   filter: grayscale(1) contrast(1.15) brightness(1.04);
   mix-blend-mode: multiply;
 }
@@ -85,8 +85,7 @@
   inset: 0;
   z-index: 2;
   background:
-    linear-gradient(to bottom, var(--ax-paper), transparent 20%),
-    linear-gradient(to top, rgba(16, 34, 25, 0.86), rgba(16, 34, 25, 0.36) 42%, transparent 78%);
+    linear-gradient(to bottom, var(--ax-paper), transparent 20%), linear-gradient(to top, rgba(16, 34, 25, 0.86), rgba(16, 34, 25, 0.36) 42%, transparent 78%);
 }
 
 :global([data-theme="dark"]) .engraving {
@@ -102,25 +101,25 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 14px;
-  width: min(1240px, 100%);
+  gap: clamp(12px, 1.6vw, 26px);
+  width: min(1400px, 100%);
   margin: 0 auto;
   padding: 0 clamp(20px, 4vw, 48px);
   list-style: none;
 }
 
 .shelf li {
-  flex: 0 1 112px;
+  flex: 0 1 154px;
   min-width: 0;
   animation: shelve 880ms cubic-bezier(0.34, 1.4, 0.64, 1) calc(900ms + var(--i) * 70ms) backwards;
 }
 
 /* not a uniform row: some books are bigger */
 .shelf li:nth-child(3n + 1) {
-  flex-basis: 126px;
+  flex-basis: 176px;
 }
 .shelf li:nth-child(4n) {
-  flex-basis: 98px;
+  flex-basis: 136px;
 }
 
 .plank {
@@ -164,7 +163,7 @@
     align-items: start;
   }
 
-  .shelf li:nth-child(n + 7) {
+  .shelf li:nth-child(n + 6) {
     display: none;
   }
 }
@@ -184,7 +183,7 @@
     gap: 10px;
   }
 
-  .shelf li:nth-child(n + 5) {
+  .shelf li:nth-child(n + 4) {
     display: none;
   }
 }

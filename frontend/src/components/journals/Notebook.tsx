@@ -7,7 +7,7 @@
  *
  * It's only the drawing. Whatever holds it (a link, a button) wears
  * `notebookHost` and data-foil-host, plus data-locked when it's private, and
- * then hovering opens the cover a little.
+ * then hovering opens the cover a little. data-open keeps it open.
  */
 import { useState } from "react";
 import type { JournalColor } from "@/lib/journals";

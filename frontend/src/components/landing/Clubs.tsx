@@ -1,21 +1,24 @@
 "use client";
 
 /**
- * A club's schedule, live: the Next up card and the calendar are the app's own
- * (club/tabs), with answers and page-turning kept in this component. Its dates
- * sit around today, so they're only worked out in the browser.
+ * A club's schedule, live. The Next up card, calendar, plan and event window are
+ * the app's own (club/tabs), shown as a member sees them; answers are kept in
+ * this component and nothing is sent. The dates sit around today, so they're
+ * only worked out in the browser.
  */
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
-import { BookCover } from "@/components/books/BookCover";
 import { ClubCrest } from "@/components/club/ClubCrest";
 import { ClubCalendar } from "@/components/club/tabs/ClubCalendar";
+import { EventDialog, type Editing } from "@/components/club/tabs/EventDialog";
+import type { ReplyProps } from "@/components/club/tabs/EventReplies";
 import { NextUp } from "@/components/club/tabs/NextUp";
+import { Plan } from "@/components/club/tabs/Schedule";
 import { Rise, Stage } from "@/components/ui/Stage";
-import { dayLabel, daysBetween, isoDay, timeLabel } from "@/lib/dates";
+import { isoDay } from "@/lib/dates";
 import { withAnswer } from "@/lib/eventReplies";
 import type { ClubEvent } from "@/lib/clubRoom";
-import { CLUB, clubEvents, readingWindow, VISITOR } from "./sample";
+import { CLUB, CLUB_DETAIL, clubEvents, readingWindow, VISITOR } from "./sample";
 import { Head } from "./parts";
 import shared from "./Landing.module.css";
 import styles from "./Clubs.module.css";
@@ -25,8 +28,8 @@ export function Clubs() {
     <section id="clubs" className={styles.clubs} aria-labelledby="clubs-h">
       <div className={shared.wrap}>
         <Head id="clubs-h" title="Book clubs that finish the book">
-          Pick a book, set the dates, and everyone can see what to read and when to turn up. Here&rsquo;s a club in the middle of Dracula. Tell them
-          if you&rsquo;re coming.
+          Pick a book, set the dates, and everyone can see what to read and when to turn up. Each event can carry its links: the call, the notes, the snack
+          list. Here&rsquo;s a club in the middle of Dracula, so tell them if you&rsquo;re coming.
         </Head>
         <Rise delay={120}>
           <div className={styles.room}>
@@ -60,52 +63,25 @@ function Room() {
 
 function Schedule({ now }: { now: number }) {
   const [events, setEvents] = useState(() => clubEvents(now));
-  const [openId, setOpenId] = useState(2);
+  const [opened, setOpened] = useState<Editing | null>(null);
   const [direction, setDirection] = useState<"next" | "prev" | null>(null);
   const month = (at: number) => ({ y: new Date(at).getFullYear(), m: new Date(at).getMonth() });
   const [cursor, setCursor] = useState(() => month(now));
   const dates = useMemo(() => readingWindow(now), [now]);
-  const open = events.find((e) => e.id === openId)!;
-  const over = new Date(open.starts_at).getTime() < now;
-  const today = isoDay(new Date(now));
-  const gone = daysBetween(dates.start_date, today) + 1;
-  const total = daysBetween(dates.start_date, dates.end_date) + 1;
+  const [next, ...later] = events.filter((e) => new Date(e.starts_at).getTime() > now);
+  const past = events.filter((e) => new Date(e.starts_at).getTime() <= now).reverse();
 
-  function show(event: ClubEvent) {
-    setOpenId(event.id);
-    const to = month(new Date(event.starts_at).getTime());
-    if (to.y !== cursor.y || to.m !== cursor.m) {
-      setDirection(to.y * 12 + to.m > cursor.y * 12 + cursor.m ? "next" : "prev");
-      setCursor(to);
-    }
-  }
+  const open = (event: ClubEvent) => setOpened((o) => ({ n: (o?.n ?? 0) + 1, event }));
+  const replying: ReplyProps = {
+    viewerId: VISITOR.id,
+    onReply: (event, answer) => setEvents((list) => list.map((e) => (e.id === event.id ? { ...e, replies: withAnswer(e.replies, VISITOR, answer) } : e))),
+  };
 
   return (
     <div className={styles.schedule}>
       <div className={styles.next}>
-        {over ? (
-          <Rise>
-            <p className={styles.over}>
-              <strong>{open.title}</strong> was on {dayLabel(open.starts_at, { weekday: true })}. Two people came. One of them was the host.
-            </p>
-          </Rise>
-        ) : (
-          <NextUp
-            key={open.id}
-            event={open}
-            now={now}
-            clubId={0}
-            clubName={CLUB.name}
-            exportable={false}
-            onOpen={() => show(open)}
-            viewerId={VISITOR.id}
-            onReply={(event, answer) =>
-              setEvents((list) => list.map((e) => (e.id === event.id ? { ...e, replies: withAnswer(e.replies, VISITOR, answer) } : e)))
-            }
-          />
-        )}
+        <NextUp event={next} now={now} clubId={0} clubName={CLUB.name} exportable={false} onOpen={() => open(next)} {...replying} />
       </div>
-
       <ClubCalendar
         cursor={cursor}
         direction={direction}
@@ -120,47 +96,36 @@ function Schedule({ now }: { now: number }) {
         events={events}
         schedule={dates}
         now={now}
-        onOpen={show}
+        onOpen={open}
       />
-
-      <aside className={styles.plan} aria-label="The plan">
-        <div className={styles.book}>
-          <BookCover src={CLUB.book.cover} title={CLUB.book.title} author={CLUB.book.author} />
-          <div>
-            <h3>{CLUB.book.title}</h3>
-            <p>{CLUB.book.author}</p>
-          </div>
-        </div>
-        <div className={styles.window}>
-          <p>
-            Day {gone} of {total}
-          </p>
-          <span className={styles.track} aria-hidden>
-            <span style={{ "--pct": gone / total } as React.CSSProperties} />
-          </span>
-          <p className={styles.ends}>
-            <span>{dayLabel(dates.start_date)}</span>
-            <span>{dayLabel(dates.end_date)}</span>
-          </p>
-        </div>
-        <ol className={styles.list}>
-          {events
-            .filter((e) => new Date(e.starts_at).getTime() > now)
-            .map((e) => (
-              <li key={e.id}>
-                <button type="button" data-event-color={e.color} aria-pressed={e.id === openId} onClick={() => show(e)}>
-                  <span className={styles.dot} aria-hidden />
-                  <span>
-                    <strong>{e.title}</strong>
-                    <span>
-                      {dayLabel(e.starts_at, { weekday: true })}, {timeLabel(e.starts_at)}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-        </ol>
-      </aside>
+      <Plan
+        club={CLUB_DETAIL}
+        schedule={dates}
+        later={later}
+        past={past}
+        hasNext
+        isOwner={false}
+        today={isoDay(new Date(now))}
+        onSaved={nothing}
+        onRemoved={nothing}
+        onAdd={nothing}
+        onOpen={open}
+      />
+      <EventDialog
+        editing={opened}
+        events={events}
+        replying={replying}
+        isOwner={false}
+        clubId={0}
+        clubName={CLUB.name}
+        exportable={false}
+        onClose={() => setOpened(null)}
+        onSaved={nothing}
+        onDeleted={nothing}
+      />
     </div>
   );
 }
+
+/** For what only a club's owners can do */
+const nothing = () => {};

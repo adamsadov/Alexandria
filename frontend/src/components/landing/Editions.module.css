@@ -5,9 +5,7 @@
   --ax-muted: var(--ax-deep-muted);
   padding-block: clamp(72px, 9vw, 120px);
   overflow: hidden;
-  background:
-    radial-gradient(90% 80% at 78% 60%, #2f5f49, transparent 70%),
-    var(--ax-deep);
+  background: radial-gradient(90% 80% at 78% 60%, #2f5f49, transparent 70%), var(--ax-deep);
   color: var(--ax-deep-ink);
 }
 
@@ -60,7 +58,9 @@
   line-height: 1.15;
   text-align: left;
   cursor: pointer;
-  transition: color 220ms ease, transform 420ms var(--ease);
+  transition:
+    color 220ms ease,
+    transform 420ms var(--ease);
 }
 
 .books button::before {
@@ -116,34 +116,41 @@
 
 /* The covers held like a hand of cards, turning about a point far below */
 .fan {
-  --w: clamp(104px, 12.6vw, 176px);
+  --w: clamp(104px, 11.6vw, 164px);
   position: relative;
-  height: calc(var(--w) * 2.3);
+  height: calc(var(--w) * 2.45);
 }
 
 .hand {
   position: absolute;
   inset: 0;
+  cursor: pointer;
+  /* slide a finger along the fan to go through it */
+  touch-action: pan-y;
 }
 
+/* The pointer is read by .hand, by its angle */
 .card {
   position: absolute;
-  bottom: calc(var(--w) * 0.52);
+  top: calc(var(--w) * 0.33);
   left: 50%;
   width: var(--w);
   padding: 0;
   border: 0;
   background: none;
-  cursor: pointer;
-  transform-origin: 50% 330%;
-  transform: translateX(-50%) rotate(calc(var(--n) * 6.6deg));
-  transition: transform 520ms var(--ease);
-  animation: deal 820ms var(--ease) calc(var(--i) * 55ms) backwards;
+  pointer-events: none;
+  /* 4.95 covers below its own top edge, 5.28 below the fan's */
+  transform-origin: 50% calc(var(--w) * 4.95);
+  transform: translateX(-50%) rotate(var(--turn));
+  /* the order changes midway, once the covers have moved apart */
+  transition:
+    transform 760ms cubic-bezier(0.22, 1, 0.3, 1),
+    z-index 0s 130ms;
+  animation: deal 900ms var(--ease) calc(var(--i) * 65ms) backwards;
 }
 
 .card[aria-pressed="true"] {
-  z-index: 2;
-  transform: translateX(-50%) rotate(calc(var(--n) * 6.6deg)) translateY(-13%) scale(1.09);
+  transform: translateX(-50%) rotate(var(--turn)) translateY(-9%) scale(1.1);
 }
 
 .card:focus-visible {
@@ -196,16 +203,8 @@
   }
 
   .fan {
-    --w: clamp(84px, 23vw, 150px);
+    --w: clamp(72px, 20.5vw, 150px);
     margin-top: 8px;
-  }
-
-  .card {
-    transform: translateX(-50%) rotate(calc(var(--n) * 5.2deg));
-  }
-
-  .card[aria-pressed="true"] {
-    transform: translateX(-50%) rotate(calc(var(--n) * 5.2deg)) translateY(-13%) scale(1.09);
   }
 }
 

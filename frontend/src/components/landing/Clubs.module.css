@@ -57,149 +57,13 @@
 
 .schedule {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 290px);
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 300px);
   align-items: start;
   gap: clamp(16px, 2vw, 26px);
 }
 
 .next {
   grid-column: 1 / -1;
-}
-
-.over {
-  margin: 0;
-  padding: 24px 28px;
-  border: 1px dashed var(--ax-line);
-  border-radius: 20px;
-  color: var(--ax-muted);
-  font-size: 1.05rem;
-}
-
-.over strong {
-  color: var(--ax-ink);
-  font-weight: 500;
-}
-
-.plan {
-  display: grid;
-  gap: 22px;
-}
-
-.book {
-  display: grid;
-  grid-template-columns: 78px minmax(0, 1fr);
-  align-items: center;
-  gap: 16px;
-}
-
-.plan h3 {
-  margin: 0;
-  color: var(--ax-ink);
-  font-family: var(--ax-font-display);
-  font-size: 1.7rem;
-  font-weight: 400;
-  line-height: 1.1;
-}
-
-.plan p {
-  margin: 2px 0 0;
-  color: var(--ax-muted);
-}
-
-.window .ends {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.86rem;
-}
-
-.track {
-  display: block;
-  height: 8px;
-  margin: 8px 0 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--ax-track);
-  box-shadow: var(--ax-track-ring);
-}
-
-.track span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--ax-accent);
-  transform: scaleX(var(--pct));
-  transform-origin: left;
-  animation: fill 1200ms var(--ease) 300ms backwards;
-}
-
-@keyframes fill {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-.list {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.list button {
-  display: grid;
-  grid-template-columns: 12px minmax(0, 1fr);
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 54px;
-  padding: 7px 12px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--ax-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background 200ms ease;
-}
-
-.list button:hover {
-  background: color-mix(in srgb, var(--event) 9%, transparent);
-}
-
-.list button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--event) 15%, transparent);
-}
-
-.list button:focus-visible {
-  outline: 2px solid var(--ax-accent);
-}
-
-.dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
-  background: var(--event);
-  transition: transform 320ms var(--ease);
-}
-
-.list button:hover .dot {
-  transform: scale(1.25) rotate(45deg);
-}
-
-.list strong,
-.list strong + span {
-  display: block;
-}
-
-.list strong {
-  font-weight: 500;
-}
-
-.list strong + span {
-  color: var(--ax-muted);
-  font-size: 0.88rem;
 }
 
 @media (max-width: 1000px) {
@@ -214,8 +78,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .track span {
-    animation: none;
-  }
+/* the plan card follows the page down in the app; here it stays put */
+.schedule > aside {
+  position: static;
 }
