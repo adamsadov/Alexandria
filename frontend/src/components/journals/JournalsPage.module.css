@@ -355,6 +355,15 @@
   font-weight: 500;
   letter-spacing: 0.22em;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* on a small notebook it closes up, to stay on one line */
+@container (max-width: 205px) {
+  .stampKicker {
+    font-size: 7px;
+    letter-spacing: 0.1em;
+  }
 }
 
 .stampTitle {

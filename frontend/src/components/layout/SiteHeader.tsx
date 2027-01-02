@@ -24,8 +24,8 @@ const LINKS = [
   { href: "/journals", label: "Journals" },
 ];
 
-/** `links`: the landing page puts its own sections here */
-export function SiteHeader({ links = LINKS }: { links?: { href: string; label: string }[] }) {
+/** `links`: the landing page puts its own sections here. `themed` false: no light/dark switch */
+export function SiteHeader({ links = LINKS, themed = true }: { links?: { href: string; label: string }[]; themed?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useSession();
@@ -82,7 +82,7 @@ export function SiteHeader({ links = LINKS }: { links?: { href: string; label: s
         </nav>
 
         <div className={styles.actions}>
-          <ThemeToggle className={styles.theme} />
+          {themed && <ThemeToggle className={styles.theme} />}
           {user ? (
             <>
               <NotificationBell userId={user.id} />

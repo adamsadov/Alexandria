@@ -6,7 +6,7 @@
  * first paint, so pages never flash the wrong colours. Every ThemeToggle reads
  * and writes it through here, so two toggles on one page stay in step.
  */
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 
 export type Theme = "light" | "dark";
 
@@ -52,9 +52,39 @@ export function setTheme(theme: Theme) {
   window.setTimeout(() => root.classList.remove("theme-easing"), 500);
 }
 
+/** A page that only comes in light is open */
+let lightOnly = false;
+
+/** Keeps the page light while it's open, then goes back to the reader's own choice, which isn't touched. */
+export function useLightOnly() {
+  useLayoutEffect(() => {
+    const show = (theme: Theme) => {
+      document.documentElement.setAttribute("data-theme", theme);
+      window.dispatchEvent(new Event(EVENT));
+    };
+    lightOnly = true;
+    show("light");
+    return () => {
+      lightOnly = false;
+      show(chosenTheme());
+    };
+  }, []);
+}
+
+/** What the reader picked, else the system setting */
+function chosenTheme(): Theme {
+  try {
+    const saved = localStorage.getItem("theme");
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {
+    /* private mode */
+  }
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
 function subscribe(onChange: () => void) {
   const onStorage = (e: StorageEvent) => {
-    if (e.key !== "theme" || (e.newValue !== "light" && e.newValue !== "dark")) return;
+    if (lightOnly || e.key !== "theme" || (e.newValue !== "light" && e.newValue !== "dark")) return;
     document.documentElement.setAttribute("data-theme", e.newValue);
     onChange();
   };

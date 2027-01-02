@@ -23,6 +23,7 @@ import { Editions } from "./Editions";
 import { Friends } from "./Friends";
 import { Hero } from "./Hero";
 import { Journals } from "./Journals";
+import { LightOnly } from "./LightOnly";
 import { Privacy } from "./Privacy";
 import { Shelves } from "./Shelves";
 import { Stats } from "./Stats";
@@ -45,7 +46,8 @@ export function Landing() {
         <i />
         <i />
       </div>
-      <SiteHeader links={LINKS} />
+      <LightOnly />
+      <SiteHeader links={LINKS} themed={false} />
       <div id="content">
         <Hero />
         <Catalogue />

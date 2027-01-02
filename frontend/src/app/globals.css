@@ -745,8 +745,8 @@ footer {
 }
 
 /* ======= THEME SWITCH (lib/theme.ts) ======= */
-/* A page with a header carries its own theme toggle; hide the corner one. */
-body:has(header [data-theme-toggle]) .global-theme-toggle {
+/* A page with a header carries its own theme toggle, and the landing page has none: hide the corner one. */
+body:has(header [data-theme-toggle], [data-light-only]) .global-theme-toggle {
   display: none;
 }
 

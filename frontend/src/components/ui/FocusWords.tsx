@@ -3,7 +3,7 @@
 /**
  * A sentence where only one part is in focus at a time: the rest is blurred
  * and a pair of brass corners slides to whichever part is sharp. It reads
- * itself through over and over while it's on screen; point at any part to hold
+ * itself through, rests, and starts again while it's on screen; point at any part to hold
  * that one in focus.
  *
  *   <FocusWords parts={["Nobody", "needs to know"]} />
@@ -17,6 +17,8 @@ import styles from "./FocusWords.module.css";
 
 /** How long each part stays sharp: about the pace you'd read it at */
 const HOLD_MS = 900;
+/** The rest at the end, once the corners (520ms) have reached the last part */
+const REST_MS = 520 + 2500;
 
 export function FocusWords({ parts, className }: { parts: string[]; className?: string }) {
   const [box, inView] = useInView<HTMLSpanElement>({ once: false, amount: 0.5 });
@@ -41,7 +43,7 @@ export function FocusWords({ parts, className }: { parts: string[]; className?: 
 
   useEffect(() => {
     if (!inView || held) return;
-    const timer = window.setTimeout(() => setAt((i) => (i + 1) % parts.length), HOLD_MS);
+    const timer = window.setTimeout(() => setAt((i) => (i + 1) % parts.length), at === parts.length - 1 ? REST_MS : HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [inView, held, at, parts.length]);
 

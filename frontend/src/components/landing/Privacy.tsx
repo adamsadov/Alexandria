@@ -44,18 +44,30 @@ export function Privacy() {
           </Secret>
           <Secret what="A club" open="Anyone can find it and join" shut="Members only, by invitation" scene="doors" delay={180}>
             <span className={styles.club}>
-              <ClubCrest club={{ name: "Reformed Twihards" }} size={84} />
-              <span>Reformed Twihards</span>
+              <ClubCrest club={{ name: "Nocturne", club_image: "/landing/nocturne.svg" }} size={104} />
+              <span>Nocturne</span>
               <span className={styles.faces}>
                 {Object.entries(READERS).map(([name, src]) => (
                   <ReaderAvatar key={name} name={name} src={src} size={38} />
                 ))}
               </span>
+              <span className={styles.members}>achu3, mossandmead and 3 others are members</span>
             </span>
           </Secret>
         </div>
       </div>
     </section>
+  );
+}
+
+/** One of a pair: a lamplit window over a panel, a brass plate and knob, and a kick plate */
+function Door({ className }: { className: string }) {
+  return (
+    <span className={`${styles.door} ${className}`}>
+      <i className={styles.glass} />
+      <i className={styles.panel} />
+      <i className={styles.handle} />
+    </span>
   );
 }
 
@@ -81,13 +93,19 @@ function Secret({
       <div className={styles.secret} data-scene={scene} data-locked={locked || undefined}>
         <div className={styles.thing} aria-hidden inert>
           {typeof children === "function" ? children(locked) : children}
-          {scene !== "desk" && (
+          {scene === "curtain" && (
             <>
               <span className={styles.leftSide} />
               <span className={styles.rightSide} />
+              <span className={styles.rod} />
             </>
           )}
-          {scene === "curtain" && <span className={styles.rod} />}
+          {scene === "doors" && (
+            <>
+              <Door className={styles.leftSide} />
+              <Door className={styles.rightSide} />
+            </>
+          )}
         </div>
         <button type="button" role="switch" aria-checked={locked} aria-label={`${what}: private`} onClick={() => setLocked((l) => !l)}>
           <span className={styles.text}>
