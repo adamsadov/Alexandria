@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { CornerDownRight } from "lucide-react";
+import { Odometer } from "@/components/club/room/Odometer";
 import { LikeButton, Reactions, ReaderAvatar, SpoilerVeil } from "@/components/club/room/Social";
 import club from "@/components/club/tabs/Discussions.module.css";
 import { Stage } from "@/components/ui/Stage";
@@ -28,7 +29,10 @@ export function Discussion() {
           </Head>
           <div className={styles.reader}>
             <label htmlFor="landing-page-slider">
-              You&rsquo;re on page <output>{page}</output>
+              You&rsquo;re on page{" "}
+              <output aria-label={String(page)}>
+                <Odometer value={page} />
+              </output>
             </label>
             <div className={styles.slider} style={{ "--at": (page - TALK.from) / (TALK.to - TALK.from) } as React.CSSProperties}>
               <input
