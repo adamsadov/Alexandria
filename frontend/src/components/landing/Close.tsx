@@ -23,7 +23,7 @@ export function Close() {
             <Link href="/discovery">Discover</Link>
             <Link href="/auth/sign-in">Sign in</Link>
           </nav>
-          <p>Engravings and paintings from Wikimedia Commons, public domain and CC0. Covers from Open Library.</p>
+          <p>Engravings from Wikimedia Commons, public domain and CC0. Covers from Open Library.</p>
         </div>
       </div>
     </footer>

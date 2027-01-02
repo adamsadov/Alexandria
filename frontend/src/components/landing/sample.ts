@@ -13,7 +13,7 @@ import { BOOKS } from "./books";
 
 /* ------------------------------------------------------------------ the readers */
 
-/** Their pictures are old paintings of trolls and gods: credits in public/landing/readers/CREDITS.md */
+/** Their pictures, chosen by hand. Third-party art: not public domain */
 const pic = (name: string) => `/landing/readers/${name}.webp`;
 
 export const READERS = {
