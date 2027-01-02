@@ -134,8 +134,14 @@ export type Line = { id: number; who: Reader; page: number; ago: string; text: s
 
 const react = (...had: [string, number][]): Reaction[] => had.map(([emoji, count]) => ({ emoji, count, mine: false }));
 
-/** Another club's discussion, and the pages its slider covers */
-export const TALK = { title: "Dune: the box scene is better in the film", by: "j3ckson" as Reader, club: "Sandworm Appreciation Society", from: 1, to: 130 };
+/** Another club's discussion, and the pages its slider covers. One question, and every reply answers the comment above it */
+export const TALK = {
+  title: "Dune, chapter 1: would you keep your hand in the box?",
+  by: "j3ckson" as Reader,
+  club: "Sandworm Appreciation Society",
+  from: 1,
+  to: 90,
+};
 
 export const LINES: Line[] = [
   {
@@ -143,9 +149,9 @@ export const LINES: Line[] = [
     who: "j3ckson",
     page: 9,
     ago: "2d",
-    likes: 4,
-    reactions: react(["😂", 3], ["🤯", 2]),
-    text: "Hear me out. In the book Paul thinks about fear for pages. In the film Timmy just stares at an old lady and I felt my own hand burn.",
+    likes: 14,
+    reactions: react(["😂", 3], ["😮", 2]),
+    text: "So the box makes your hand feel like it's on fire, and if you pull it out, an old lady kills you with a needle. I'd last four seconds. Timmy made it look easy in the film.",
     replies: [
       {
         id: 2,
@@ -154,28 +160,38 @@ export const LINES: Line[] = [
         ago: "2d",
         likes: 19,
         reactions: react(["🔥", 5]),
-        text: "dude, awful take. The thinking is the whole book. You're complaining that Dune has Dune in it.",
-        replies: [{ id: 3, who: "j3ckson", page: 9, ago: "1d", likes: 11, reactions: react(["😂", 6]), text: "Timmy did it with just his cheekbones." }],
+        text: "dude, awful take. It isn't easy at all. In the book you're inside his head, and he's losing it in there.",
+        replies: [
+          {
+            id: 3,
+            who: "j3ckson",
+            page: 9,
+            ago: "1d",
+            likes: 11,
+            reactions: react(["😂", 6]),
+            text: "Well, nobody told his cheekbones. They looked very calm.",
+          },
+        ],
       },
-    ],
-  },
-  {
-    id: 4,
-    who: "achu3",
-    page: 24,
-    ago: "9h",
-    likes: 14,
-    reactions: react(["😮", 2]),
-    text: "Nobody warned me the book just tells you who the traitor is. I was ready for a twist. I had snacks.",
-    replies: [
       {
-        id: 5,
+        id: 4,
         who: "dabrownie",
-        page: 118,
-        ago: "5h",
+        page: 67,
+        ago: "9h",
         likes: 22,
-        reactions: react(["😂", 4], ["📚", 1]),
-        text: "And then everyone spends a hundred pages suspecting the wrong person. I was shouting at a paperback on the bus.",
+        reactions: react(["🤯", 4], ["📚", 1]),
+        text: "Wait until something gets into his bedroom. He has to stay perfectly still again or he's dead. The box was practice!",
+        replies: [
+          {
+            id: 5,
+            who: "j3ckson",
+            page: 74,
+            ago: "5h",
+            likes: 16,
+            reactions: react(["😂", 4]),
+            text: "Just got there. So that's two times I'd have died, and I owe the old lady an apology.",
+          },
+        ],
       },
     ],
   },
