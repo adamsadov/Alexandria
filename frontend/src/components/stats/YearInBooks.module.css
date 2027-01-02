@@ -8,28 +8,28 @@
   min-width: 0;
 }
 
-.spine[data-cloth="green"] {
+.year [data-cloth="green"] {
   --cloth: #2f6b4f;
 }
-.spine[data-cloth="rose"] {
+.year [data-cloth="rose"] {
   --cloth: #cc6b80;
 }
-.spine[data-cloth="gold"] {
+.year [data-cloth="gold"] {
   --cloth: #dba53a;
 }
-.spine[data-cloth="blue"] {
+.year [data-cloth="blue"] {
   --cloth: #4a7fb5;
 }
-.spine[data-cloth="rust"] {
+.year [data-cloth="rust"] {
   --cloth: #c05a35;
 }
-.spine[data-cloth="cream"] {
+.year [data-cloth="cream"] {
   --cloth: #ead7ab;
 }
-.spine[data-cloth="plum"] {
+.year [data-cloth="plum"] {
   --cloth: #7b4a7c;
 }
-.spine[data-cloth="teal"] {
+.year [data-cloth="teal"] {
   --cloth: #2c8c8a;
 }
 
@@ -100,7 +100,10 @@
   height: 17px;
   border-radius: 3px;
   background: linear-gradient(rgba(255, 255, 255, 0.26), transparent 30%, transparent 62%, rgba(16, 20, 18, 0.26)), var(--stamp, none), var(--cloth);
-  box-shadow: inset 0 0 0 1px rgba(16, 28, 21, 0.14);
+  /* an edge, so two of one genre still read as two books */
+  box-shadow:
+    inset 0 0 0 1px rgba(16, 28, 21, 0.16),
+    inset 0 -1px 0 rgba(16, 28, 21, 0.4);
   transition:
     transform 320ms var(--ease),
     filter 320ms ease;
@@ -158,7 +161,7 @@
 }
 
 .reading {
-  min-height: 1.6em;
+  min-height: 32px;
   margin: 0;
   color: var(--ax-muted);
   font-size: 0.98rem;
@@ -186,7 +189,7 @@
 .genres {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
+  gap: 8px 12px;
   margin: 0;
   padding: 0;
   color: var(--ax-ink);
@@ -198,6 +201,16 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
+}
+
+/* a small book of the same cloth */
+.genres li::before {
+  content: "";
+  width: 16px;
+  height: 9px;
+  border-radius: 2px;
+  background: linear-gradient(rgba(255, 255, 255, 0.22), transparent 40%, rgba(16, 20, 18, 0.2)), var(--cloth);
+  box-shadow: inset 0 0 0 1px rgba(16, 28, 21, 0.14);
 }
 
 .genres span {
