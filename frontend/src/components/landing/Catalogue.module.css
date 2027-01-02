@@ -1,0 +1,108 @@
+.catalogue {
+  padding-block: clamp(72px, 10vw, 128px) clamp(40px, 5vw, 64px);
+  overflow: hidden;
+}
+
+/* over the drifting covers, so its results open on top of them */
+.search {
+  position: relative;
+  z-index: 5;
+  max-width: 640px;
+  margin: 32px auto 0;
+}
+
+/* the Rise wrapper would otherwise trap the results under the rows */
+.catalogue > div:first-child {
+  position: relative;
+  z-index: 5;
+}
+
+.rows {
+  display: grid;
+  gap: 26px;
+  margin-top: clamp(28px, 4vw, 48px);
+}
+
+.row {
+  display: flex;
+  width: max-content;
+  padding-block: 18px 6px;
+  animation: drift 84s linear infinite;
+  will-change: transform;
+}
+
+.row[data-back] {
+  animation-direction: reverse;
+}
+
+.row:hover,
+.row:focus-within,
+.row[data-still] {
+  animation-play-state: paused;
+}
+
+.row ul {
+  display: flex;
+  gap: 26px;
+  margin: 0;
+  padding: 0 26px 0 0;
+  list-style: none;
+}
+
+.row li {
+  flex: none;
+  width: clamp(92px, 10vw, 138px);
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
+}
+
+.pause {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ax-muted);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.pause:hover {
+  background: var(--ax-surface);
+  color: var(--ax-ink);
+}
+
+.pause:focus-visible {
+  outline: 2px solid var(--ax-accent);
+}
+
+.foot .pause svg {
+  width: 14px;
+  height: 14px;
+  color: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    animation: none;
+  }
+
+  .foot {
+    display: none;
+  }
+}

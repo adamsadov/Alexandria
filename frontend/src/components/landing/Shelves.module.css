@@ -1,0 +1,8 @@
+.shelves {
+  padding-block: clamp(80px, 10vw, 136px);
+  background: var(--tint-butter);
+}
+
+.case {
+  margin: clamp(32px, 4vw, 56px) 8px 0;
+}

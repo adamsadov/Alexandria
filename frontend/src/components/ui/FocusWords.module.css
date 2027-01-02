@@ -1,0 +1,105 @@
+/* One part of a sentence in focus at a time (FocusWords.tsx) */
+
+.words {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.18em 0.34em;
+}
+
+.word {
+  position: relative;
+  display: inline-block;
+  padding: 0.02em 0.14em 0.1em;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.sharp,
+.soft {
+  transition: opacity 420ms ease;
+}
+
+.sharp {
+  opacity: 0;
+}
+
+.soft {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  filter: blur(0.13em);
+  opacity: 0.62;
+}
+
+.word[data-on] .sharp {
+  opacity: 1;
+}
+
+.word[data-on] .soft {
+  opacity: 0;
+}
+
+.frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transform: translate(var(--x), var(--y));
+  transition:
+    transform 520ms var(--ease),
+    width 520ms var(--ease),
+    height 520ms var(--ease);
+}
+
+.frame i {
+  position: absolute;
+  width: 0.24em;
+  height: 0.24em;
+  border: solid var(--focus-frame, var(--ax-gold));
+  border-width: 0;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--focus-frame, var(--ax-gold)) 55%, transparent));
+}
+
+.frame i:nth-child(1) {
+  top: 0;
+  left: 0;
+  border-width: 2px 0 0 2px;
+}
+.frame i:nth-child(2) {
+  top: 0;
+  right: 0;
+  border-width: 2px 2px 0 0;
+}
+.frame i:nth-child(3) {
+  right: 0;
+  bottom: 0;
+  border-width: 0 2px 2px 0;
+}
+.frame i:nth-child(4) {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 2px 2px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sharp {
+    opacity: 1;
+  }
+
+  .soft,
+  .frame {
+    display: none;
+  }
+}

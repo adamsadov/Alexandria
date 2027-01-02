@@ -23,6 +23,8 @@ type Shared = {
   isOwner: boolean;
   clubId: number;
   clubName: string;
+  /** Offer "Add to my calendar" (not for the landing page's made-up events) */
+  exportable?: boolean;
   onSaved: (e: ClubEvent, isNew: boolean) => void;
   onDeleted: (id: number) => void;
 };
@@ -74,6 +76,7 @@ function Inside({
   isOwner,
   clubId,
   clubName,
+  exportable,
   onSaved,
   onDeleted,
 }: Shared & {
@@ -105,6 +108,7 @@ function Inside({
           replying={replying}
           clubId={clubId}
           clubName={clubName}
+          exportable={exportable}
           isOwner={isOwner}
           busy={busy}
           setBusy={setBusy}

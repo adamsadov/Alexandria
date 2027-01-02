@@ -1,0 +1,80 @@
+.close {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ax-deep);
+  color: var(--ax-deep-ink);
+}
+
+.close .art {
+  z-index: -1;
+  object-fit: cover;
+  mix-blend-mode: luminosity;
+  opacity: 0.22;
+  mask-image: radial-gradient(75% 90% at 50% 40%, transparent 20%, #000);
+}
+
+.call {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  padding-block: clamp(96px, 13vw, 184px);
+  text-align: center;
+}
+
+.close .title {
+  max-width: 14ch;
+  margin: 0;
+  color: var(--ax-deep-ink);
+  font-family: var(--ax-font-display);
+  font-size: clamp(2.7rem, 6.4vw, 5.6rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.call p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--ax-deep-muted);
+  font-size: 1.12rem;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 32px;
+  padding-block: 20px 28px;
+  border-top: 1px solid rgba(242, 232, 213, 0.18);
+  color: var(--ax-deep-muted);
+  font-size: 0.9rem;
+}
+
+.foot p {
+  margin: 0;
+}
+
+.foot nav {
+  display: flex;
+  gap: 24px;
+}
+
+.foot a {
+  padding-block: 12px;
+  color: var(--ax-deep-ink);
+  text-decoration: none;
+}
+
+.foot a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.foot a:focus-visible {
+  outline: 2px solid var(--ax-gold);
+}

@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
-  BookOpen,
+  Glasses,
   Lock,
   PenLine,
   Bookmark,
@@ -352,7 +352,7 @@ export function ClubList({ clubs, isYou, name }: { clubs: ProfileClub[]; isYou: 
               </span>
               {club.book && (
                 <span className={styles.clubBook}>
-                  <BookOpen aria-hidden />
+                  <Glasses aria-hidden />
                   <span>Reading {club.book.title}</span>
                 </span>
               )}

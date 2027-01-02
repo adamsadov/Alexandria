@@ -1,0 +1,178 @@
+.discussion {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  padding-block: clamp(64px, 8vw, 112px) clamp(80px, 10vw, 136px);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: start;
+  gap: clamp(32px, 6vw, 96px);
+}
+
+/* your page stays with you down the thread */
+.left {
+  position: sticky;
+  top: calc(var(--nav-h) + 48px);
+}
+
+.reader {
+  max-width: 380px;
+  margin-top: 32px;
+}
+
+.reader label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.reader output {
+  color: var(--ax-label);
+  font-family: var(--ax-font-display);
+  font-size: 2rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.reader > p {
+  margin: 4px 0 0;
+  color: var(--ax-muted);
+  font-size: 0.94rem;
+}
+
+/* A thin line to read along, and a round handle; 44px tall to touch */
+.slider {
+  display: grid;
+  align-items: center;
+  height: 44px;
+}
+
+.slider input {
+  --thumb: 20px;
+  --fill: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at));
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(to right, var(--ax-accent) var(--fill), var(--ax-track, var(--ax-surface)) 0) center / 100% 4px no-repeat;
+  border-radius: 999px;
+  cursor: grab;
+}
+
+.slider input:active {
+  cursor: grabbing;
+}
+
+.slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--ax-paper);
+  border-radius: 50%;
+  background: var(--ax-accent);
+  box-shadow: 0 0 0 1px var(--ax-accent);
+  transition: transform 220ms var(--ease);
+}
+
+.slider input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--ax-paper);
+  border-radius: 50%;
+  background: var(--ax-accent);
+  box-shadow: 0 0 0 1px var(--ax-accent);
+}
+
+.slider input:hover::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.slider input:focus-visible {
+  outline: 2px solid var(--ax-accent);
+  outline-offset: 0;
+}
+
+.thread {
+  padding: clamp(18px, 2.6vw, 32px);
+  border: 1px solid var(--ax-line);
+  border-radius: 24px;
+  background: var(--ax-paper-raised);
+  box-shadow: 0 50px 80px -60px rgba(16, 28, 21, 0.6);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--ax-font-display);
+  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.by {
+  margin: 8px 0 0;
+  color: var(--ax-muted);
+  font-size: 0.95rem;
+}
+
+.lines {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ax-line);
+}
+
+/* in the app it jumps to that comment; here it only says who */
+.lines .to {
+  cursor: default;
+}
+
+/* mounts as its veil lifts, so it comes out of the blur */
+.text {
+  animation: clear 620ms ease-out both;
+}
+
+@keyframes clear {
+  from {
+    filter: blur(6px);
+    opacity: 0.4;
+  }
+}
+
+@media (max-width: 900px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .left {
+    display: contents;
+  }
+
+  /* the slider follows you down the thread, under the header */
+  .reader {
+    position: sticky;
+    top: var(--nav-h);
+    z-index: 6;
+    max-width: none;
+    margin: 0 -10px;
+    padding: 12px 10px 10px;
+    background: var(--ax-paper);
+  }
+
+  .reader > p {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .thread {
+    margin-inline: -10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text {
+    animation: none;
+  }
+}

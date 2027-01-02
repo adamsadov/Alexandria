@@ -1,6 +1,6 @@
 # Alexandria design
 
-The look of Alexandria: deep library green on parchment, set in a book face. It started on the landing page (`frontend/public/landing`) and is the palette for the rest of the app as it's rebuilt.
+The look of Alexandria: deep library green on parchment, set in a book face. It started on the landing page (`frontend/src/components/landing`) and is the palette for the rest of the app as it's rebuilt.
 
 **Where it lives:**
 - **Colours and fonts as CSS variables:** `frontend/src/styles/alexandria-palette.css`. `app/globals.css` loads it on every page.

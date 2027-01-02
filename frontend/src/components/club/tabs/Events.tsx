@@ -51,6 +51,7 @@ export function EventView({
   replying,
   clubId,
   clubName,
+  exportable = true,
   isOwner,
   busy,
   setBusy,
@@ -61,6 +62,7 @@ export function EventView({
   replying: ReplyProps;
   clubId: number;
   clubName: string;
+  exportable?: boolean;
   isOwner: boolean;
   busy: boolean;
   setBusy: (busy: boolean) => void;
@@ -135,7 +137,7 @@ export function EventView({
         </div>
       ) : (
         <div className={styles.viewActions}>
-          <CalendarMenu event={event} clubId={clubId} clubName={clubName} />
+          {exportable && <CalendarMenu event={event} clubId={clubId} clubName={clubName} />}
           {isOwner && (
             <span className={styles.ownerTools}>
               <button data-action="edit" type="button" className={styles.tool} onClick={onEdit}>

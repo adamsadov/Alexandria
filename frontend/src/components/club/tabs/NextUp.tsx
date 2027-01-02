@@ -32,6 +32,7 @@ export function NextUp({
   clubId,
   clubName,
   onOpen,
+  exportable = true,
   ...replying
 }: ReplyProps & {
   event: ClubEvent;
@@ -39,6 +40,8 @@ export function NextUp({
   clubId: number;
   clubName: string;
   onOpen: () => void;
+  /** Offer "Add to my calendar" (not for the landing page's made-up events) */
+  exportable?: boolean;
 }) {
   const at = new Date(event.starts_at);
   const part = (options: Intl.DateTimeFormatOptions) => at.toLocaleDateString("en-GB", options);
@@ -98,7 +101,7 @@ export function NextUp({
             {more} more
           </button>
         )}
-        <CalendarMenu event={event} clubId={clubId} clubName={clubName} className={styles.calendar} />
+        {exportable && <CalendarMenu event={event} clubId={clubId} clubName={clubName} className={styles.calendar} />}
       </div>
       <div className={styles.replies}>
         <EventReplies event={event} over={false} {...replying} />

@@ -8,7 +8,7 @@
  * Signed out, every button sends you to sign in (and back).
  */
 import { useState } from "react";
-import { Bookmark, BookOpen, Check, Heart, Library, Plus } from "lucide-react";
+import { Bookmark, Check, Glasses, Heart, Library, Plus } from "lucide-react";
 import { BookShelvesControls, ReadStatus, STATUS_TYPES } from "./useBookShelves";
 import { ShelfDialog } from "./ShelfDialog";
 import styles from "./ShelfActions.module.css";
@@ -19,7 +19,7 @@ const STATUS_LABEL: Record<ReadStatus, string> = {
   Read: "Read",
 };
 
-const STATUS_ICON = { "Want to Read": Bookmark, Reading: BookOpen, Read: Check } as const;
+const STATUS_ICON = { "Want to Read": Bookmark, Reading: Glasses, Read: Check } as const;
 
 export function ShelfActions({
   shelves,

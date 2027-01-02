@@ -1,0 +1,237 @@
+.journals {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  padding-block: clamp(80px, 10vw, 136px);
+}
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(32px, 6vw, 88px);
+  margin-top: clamp(32px, 4vw, 56px);
+}
+
+.books {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(28px, 3.4vw, 44px) clamp(18px, 3vw, 40px);
+  max-width: 540px;
+}
+
+.slot {
+  animation: laid 760ms var(--ease) calc(var(--i) * 110ms) backwards;
+}
+
+@keyframes laid {
+  from {
+    opacity: 0;
+    transform: translateY(40px) rotate(4deg);
+  }
+}
+
+.book {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* An open cover swings out below its own edge, so the pill sits clear of it */
+.slot .book {
+  gap: 38px;
+}
+
+/* Both words share the pill: picking a journal fills it with green and rolls
+   "Open" up into "Reading now" */
+.state {
+  position: relative;
+  display: grid;
+  justify-self: center;
+  justify-items: center;
+  height: 34px;
+  padding: 0 16px;
+  overflow: hidden;
+  border: 1px solid var(--ax-line);
+  border-radius: 999px;
+  color: var(--ax-muted);
+  font-size: 0.92rem;
+  line-height: 32px;
+  transition:
+    border-color 240ms ease,
+    color 240ms ease;
+}
+
+.state::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--ax-accent);
+  transform: translateY(101%);
+  transition: transform 480ms var(--ease);
+}
+
+.state span {
+  position: relative;
+  grid-area: 1 / 1;
+  transition:
+    transform 480ms var(--ease),
+    opacity 240ms ease;
+}
+
+.state span:last-child {
+  color: var(--ax-accent-ink);
+  opacity: 0;
+  transform: translateY(100%);
+}
+
+.book:hover .state {
+  border-color: var(--ax-accent);
+  color: var(--ax-accent);
+}
+
+.book[aria-pressed="true"] .state {
+  border-color: var(--ax-accent);
+}
+
+.book[aria-pressed="true"] .state::before {
+  transform: none;
+}
+
+.book[aria-pressed="true"] .state span:first-child {
+  opacity: 0;
+  transform: translateY(-100%);
+}
+
+.book[aria-pressed="true"] .state span:last-child {
+  opacity: 1;
+  transform: none;
+}
+
+.side {
+  display: grid;
+  gap: 24px;
+}
+
+/* A leaf from the journal: ruled paper with a red margin, white in either theme */
+.sheet {
+  --line: 34px;
+  padding: calc(var(--line) * 1) clamp(20px, 3vw, 40px) var(--line) clamp(52px, 6vw, 76px);
+  border-radius: 4px 14px 14px 4px;
+  background:
+    linear-gradient(to right, transparent clamp(36px, 4.6vw, 58px), rgba(176, 64, 52, 0.5) 0 calc(clamp(36px, 4.6vw, 58px) + 1px), transparent 0),
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 1px), rgba(44, 90, 67, 0.2) 0 var(--line)), #fbf8f0;
+  color: #1c2a22;
+  box-shadow:
+    0 1px 0 #e9e0cb,
+    0 40px 60px -44px rgba(16, 28, 21, 0.7);
+}
+
+.cut {
+  overflow: clip;
+  overflow-clip-margin: 12px;
+  transition: height 520ms var(--ease);
+}
+
+.entry > * {
+  margin: 0;
+  animation: written 640ms var(--ease) both;
+}
+
+.entry > :nth-child(2) {
+  animation-delay: 80ms;
+}
+.entry > :nth-child(3) {
+  animation-delay: 170ms;
+}
+.entry > :nth-child(4) {
+  animation-delay: 260ms;
+}
+.entry > :nth-child(5) {
+  animation-delay: 350ms;
+}
+.entry > :nth-child(6) {
+  animation-delay: 440ms;
+}
+
+/* the words arrive left to right, like ink */
+@keyframes written {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 -5% 0 0);
+  }
+}
+
+.entry p {
+  padding-bottom: var(--line);
+  font-family: var(--ax-font-display);
+  font-size: 1.3rem;
+  line-height: var(--line);
+}
+
+.entry .when {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0;
+  color: #565e52;
+  font-family: var(--ax-font-text);
+  font-size: 0.92rem;
+}
+
+.when span {
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #e5ebe2;
+  color: #2c5a43;
+  line-height: 24px;
+}
+
+.entry p:last-child {
+  padding-bottom: 0;
+}
+
+.entry h3 {
+  padding-bottom: var(--line);
+  color: #1c2a22;
+  font-family: var(--ax-font-display);
+  font-size: 1.95rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: var(--line);
+}
+
+@media (max-width: 900px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .books {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .books {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot,
+  .entry > * {
+    animation: none;
+  }
+
+  .cut,
+  .state::before,
+  .state span {
+    transition: none;
+  }
+}

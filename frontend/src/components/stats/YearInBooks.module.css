@@ -1,0 +1,242 @@
+/* A year of reading as piles of books (YearInBooks.tsx) */
+
+.year {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --drop: cubic-bezier(0.34, 1.4, 0.64, 1);
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+
+.year [data-cloth="green"] {
+  --cloth: #2f6b4f;
+}
+.year [data-cloth="rose"] {
+  --cloth: #cc6b80;
+}
+.year [data-cloth="gold"] {
+  --cloth: #dba53a;
+}
+.year [data-cloth="blue"] {
+  --cloth: #4a7fb5;
+}
+.year [data-cloth="rust"] {
+  --cloth: #c05a35;
+}
+.year [data-cloth="cream"] {
+  --cloth: #ead7ab;
+}
+.year [data-cloth="plum"] {
+  --cloth: #7b4a7c;
+}
+.year [data-cloth="teal"] {
+  --cloth: #2c8c8a;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px clamp(28px, 4vw, 56px);
+  margin: 0;
+}
+
+.totals dt {
+  color: var(--ax-muted);
+  font-size: 0.92rem;
+}
+
+.totals dd {
+  margin: 2px 0 0;
+  color: var(--ax-ink);
+  font-family: var(--ax-font-display);
+  font-size: clamp(2.2rem, 3.6vw, 3.1rem);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.longest dd {
+  font-size: clamp(1.4rem, 2.1vw, 1.8rem);
+  line-height: 1.7;
+}
+
+.piles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(10px, 1.6vw, 24px);
+  row-gap: clamp(28px, 3.4vw, 48px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pile {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  /* the month's name sits under the board the piles stand on */
+  padding-bottom: 32px;
+}
+
+.pile::after {
+  content: "";
+  position: absolute;
+  right: calc(clamp(10px, 1.6vw, 24px) / -2);
+  bottom: 27px;
+  left: calc(clamp(10px, 1.6vw, 24px) / -2);
+  height: 4px;
+  background: color-mix(in srgb, var(--ax-brass) 60%, var(--ax-line));
+}
+
+/* A book lying on its side: every one as wide as the next, rounded over like
+   cloth on a spine, and stamped in gilt one of two ways */
+.spine {
+  --gilt: rgba(255, 236, 184, 0.72);
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 17px;
+  border-radius: 3px;
+  background: linear-gradient(rgba(255, 255, 255, 0.26), transparent 30%, transparent 62%, rgba(16, 20, 18, 0.26)), var(--stamp, none), var(--cloth);
+  /* an edge, so two of one genre still read as two books */
+  box-shadow:
+    inset 0 0 0 1px rgba(16, 28, 21, 0.16),
+    inset 0 -1px 0 rgba(16, 28, 21, 0.4);
+  transition:
+    transform 320ms var(--ease),
+    filter 320ms ease;
+  animation: land 620ms var(--drop) calc(var(--m) * 60ms + var(--i) * 130ms) backwards;
+}
+
+.spine[data-cloth="cream"] {
+  --gilt: rgba(150, 102, 38, 0.6);
+}
+
+.spine[data-stamp="bands"] {
+  --stamp: linear-gradient(
+    to right,
+    transparent 12%,
+    var(--gilt) 12% 15%,
+    transparent 15% 19%,
+    var(--gilt) 19% 21%,
+    transparent 21% 79%,
+    var(--gilt) 79% 81%,
+    transparent 81% 85%,
+    var(--gilt) 85% 88%,
+    transparent 88%
+  );
+}
+
+.spine[data-stamp="rules"] {
+  --stamp: linear-gradient(to right, transparent 9%, var(--gilt) 9% 12%, transparent 12% 88%, var(--gilt) 88% 91%, transparent 91%);
+}
+
+.spine[data-on] {
+  transform: translateX(6px);
+  filter: brightness(1.1) saturate(1.1);
+}
+
+.month {
+  position: absolute;
+  bottom: 0;
+  color: var(--ax-muted);
+  font-size: 0.84rem;
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-90px) rotate(-5deg);
+  }
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.reading {
+  min-height: 32px;
+  margin: 0;
+  color: var(--ax-muted);
+  font-size: 0.98rem;
+}
+
+.reading span {
+  display: inline-block;
+  animation: swap 260ms var(--ease) both;
+}
+
+.reading strong {
+  color: var(--ax-ink);
+  font-family: var(--ax-font-display);
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+.genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 0;
+  color: var(--ax-ink);
+  font-size: 0.92rem;
+  list-style: none;
+}
+
+.genres li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* a small book of the same cloth */
+.genres li::before {
+  content: "";
+  width: 16px;
+  height: 9px;
+  border-radius: 2px;
+  background: linear-gradient(rgba(255, 255, 255, 0.22), transparent 40%, rgba(16, 20, 18, 0.2)), var(--cloth);
+  box-shadow: inset 0 0 0 1px rgba(16, 28, 21, 0.14);
+}
+
+.genres span {
+  color: var(--ax-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .spine {
+    height: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spine,
+  .reading span {
+    animation: none;
+    transition: none;
+  }
+}

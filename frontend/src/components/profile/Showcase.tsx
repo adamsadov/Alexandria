@@ -14,7 +14,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   ArrowRight,
   BookCheck,
-  BookOpen,
+  Compass,
   Check,
   ChevronDown,
   Crown,
@@ -42,7 +42,7 @@ const ICONS: Record<Medal["icon"], React.ComponentType<{ "aria-hidden"?: boolean
   journal: Feather,
   club: Users,
   streak: Flame,
-  genres: BookOpen,
+  genres: Compass,
   century: Library,
   founder: Crown,
   night: Moon,

@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
+import { Library } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { useSession } from "@/lib/session";
@@ -31,7 +31,7 @@ export function Header({ variant = "app" }: HeaderProps) {
     <header className="sticky top-0 z-40 border-b border-amber-200 bg-amber-50/80 backdrop-blur-sm">
       <div className="container mx-auto max-w-7xl flex h-16 items-center justify-between px-4 md:px-6">
         <div className="flex items-center gap-2">
-          <BookOpen className="h-6 w-6 text-amber-800" />
+          <Library className="h-6 w-6 text-amber-800" />
           <Link
             href="/"
             className="text-xl font-serif font-bold text-amber-900"

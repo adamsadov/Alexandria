@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The site header, matching the landing page's (public/landing): the "A" tile
+ * The site header, on the landing page too: the "A" tile
  * and name, plain words with a line that draws under them on hover, one
  * filled button, and a sheet menu on tablets and phones. It also carries the theme toggle
  * and, when you're signed in, the notification bell (NotificationBell.tsx).
@@ -24,7 +24,8 @@ const LINKS = [
   { href: "/journals", label: "Journals" },
 ];
 
-export function SiteHeader() {
+/** `links`: the landing page puts its own sections here. `themed` false: no light/dark switch */
+export function SiteHeader({ links = LINKS, themed = true }: { links?: { href: string; label: string }[]; themed?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useSession();
@@ -66,11 +67,12 @@ export function SiteHeader() {
         </Link>
 
         <nav className={styles.links} id={sheetId} aria-label="Main">
-          {LINKS.map((link) => (
+          {links.map((link) => (
             <div key={link.href} className={styles.item}>
               <Link
                 className={styles.link}
                 href={link.href}
+                onClick={() => setOpen(false)}
                 aria-current={isCurrent(link.href) ? "page" : undefined}
               >
                 {link.label}
@@ -80,7 +82,7 @@ export function SiteHeader() {
         </nav>
 
         <div className={styles.actions}>
-          <ThemeToggle className={styles.theme} />
+          {themed && <ThemeToggle className={styles.theme} />}
           {user ? (
             <>
               <NotificationBell userId={user.id} />

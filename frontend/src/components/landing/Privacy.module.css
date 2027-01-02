@@ -1,0 +1,378 @@
+.privacy {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  padding-block: clamp(96px, 13vw, 180px) clamp(80px, 10vw, 136px);
+  overflow: hidden;
+  background: radial-gradient(80% 60% at 50% 22%, #1b3327, #0d1812 75%);
+  color: #ede4cf;
+}
+
+.privacy .line {
+  margin: 0;
+  color: #f5ecd8;
+  font-family: var(--ax-font-display);
+  font-size: clamp(2.5rem, 7.4vw, 6.6rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.lede {
+  max-width: 54ch;
+  margin: clamp(28px, 4vw, 48px) auto 0;
+  color: #b9bea8;
+  font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+  line-height: 1.55;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.things {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.8vw, 24px);
+  margin-top: clamp(48px, 7vw, 88px);
+}
+
+.secret {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(227, 207, 156, 0.18);
+  border-radius: 20px;
+  background: #16271e;
+}
+
+.thing {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 320px;
+  overflow: hidden;
+}
+
+/* ---- a shelf, behind a curtain */
+.secret[data-scene="curtain"] .thing {
+  background: linear-gradient(to bottom, transparent 76%, #3a5f4b 76%, #234536 79%, #1b3729 100%), radial-gradient(70% 70% at 50% 40%, #23483a, #0f2018);
+}
+
+.nook {
+  position: absolute;
+  right: 12%;
+  bottom: 24%;
+  left: 12%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* .thing too, or BookCover's own full width can win */
+.thing .nook > * {
+  width: 29%;
+}
+
+.thing .nook > :nth-child(2) {
+  width: 32%;
+}
+
+.plate {
+  position: absolute;
+  bottom: 7.5%;
+  padding: 3px 14px;
+  border-radius: 2px;
+  background: linear-gradient(#e6d3a0, #b99a58);
+  color: #2a2415;
+  font-size: 0.86rem;
+}
+
+.leftSide,
+.rightSide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  transition: transform 900ms cubic-bezier(0.5, 0, 0.15, 1);
+}
+
+.leftSide {
+  left: 0;
+  transform-origin: left;
+}
+
+.rightSide {
+  right: 0;
+  transform-origin: right;
+}
+
+/* velvet: deep folds, darker towards the hem */
+.secret[data-scene="curtain"] :is(.leftSide, .rightSide) {
+  background:
+    linear-gradient(to bottom, transparent 60%, rgba(30, 4, 8, 0.45)),
+    repeating-linear-gradient(to right, #5c1420 0, #8e2433 9px, #a83344 15px, #7a1c2b 23px, #4c0f19 31px);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.5);
+  border-bottom: 5px solid #c9a24f;
+}
+
+.secret[data-scene="curtain"]:not([data-locked]) :is(.leftSide, .rightSide) {
+  transform: scaleX(0.17);
+}
+
+.rod {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 12px;
+  background: linear-gradient(#f0dfae, #b99a58 55%, #7d6431);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* ---- a journal, on a lilac desk */
+.secret[data-scene="desk"] .thing {
+  background: radial-gradient(70% 75% at 50% 42%, #7c6a9c, #41365a 78%);
+}
+
+.notebook {
+  width: 176px;
+}
+
+.secret[data-scene="desk"][data-locked] .notebook {
+  animation: shut 520ms var(--ease);
+}
+
+@keyframes shut {
+  30% {
+    transform: rotate(-2.5deg);
+  }
+  60% {
+    transform: rotate(1.8deg);
+  }
+}
+
+/* ---- a club, behind its doors */
+.secret[data-scene="doors"] .thing {
+  background: radial-gradient(85% 85% at 50% 35%, #f0cb86, #cf9247);
+  perspective: 1100px;
+}
+
+.club {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: #2a1708;
+  font-family: var(--ax-font-display);
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.faces {
+  display: flex;
+  margin-top: 4px;
+}
+
+.faces > * + * {
+  margin-left: -8px;
+}
+
+.members {
+  max-width: 20ch;
+  font-family: var(--ax-font-text);
+  font-size: 0.92rem;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* A pair of hinged doors that swing in. Drawn flat, with bevels and no shadow */
+.door {
+  --wood: #1c6a6f;
+  --wood-dark: #124e53;
+  --wood-light: #35898c;
+  display: grid;
+  grid-template-rows: 1.25fr 1fr;
+  gap: 16px;
+  width: 50%;
+  padding: 22px 30px 34px 22px;
+  border-right: 1px solid var(--wood-dark);
+  /* the kick plate, then the door */
+  background: linear-gradient(#ecd596, #b58f48) bottom / 100% 14px no-repeat var(--wood);
+  transition:
+    transform 1000ms cubic-bezier(0.5, 0, 0.15, 1),
+    filter 1000ms ease;
+}
+
+/* the right one is the left in a mirror, so its knob is beside the other */
+.door.rightSide {
+  transform-origin: right;
+  padding: 22px 22px 34px 30px;
+  border-right: 0;
+  border-left: 1px solid var(--wood-light);
+}
+
+.glass,
+.panel,
+.handle {
+  display: block;
+}
+
+/* one arch across both doors, lit from inside */
+.glass {
+  border: 3px solid var(--wood-dark);
+  border-bottom-color: var(--wood-light);
+  border-radius: 90px 6px 4px 4px;
+  background:
+    linear-gradient(var(--wood-dark), var(--wood-dark)) 50% 0 / 3px 100% no-repeat,
+    linear-gradient(var(--wood-dark), var(--wood-dark)) 0 58% / 100% 3px no-repeat,
+    radial-gradient(120% 90% at 70% 75%, #ffe3a1, #e0a04a 75%);
+}
+
+.rightSide .glass {
+  border-radius: 6px 90px 4px 4px;
+  background:
+    linear-gradient(var(--wood-dark), var(--wood-dark)) 50% 0 / 3px 100% no-repeat,
+    linear-gradient(var(--wood-dark), var(--wood-dark)) 0 58% / 100% 3px no-repeat,
+    radial-gradient(120% 90% at 30% 75%, #ffe3a1, #e0a04a 75%);
+}
+
+.panel {
+  border: 3px solid;
+  border-color: var(--wood-dark) var(--wood-light) var(--wood-light) var(--wood-dark);
+  border-radius: 4px;
+  background: #1f7277;
+}
+
+.handle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 13px;
+  height: 54px;
+  border-radius: 7px;
+  background:
+    radial-gradient(circle at 50% 50%, #fff3cf 0 2px, #e5c67c 3px 5px, #a37a35 5.5px 6.5px, transparent 7px), linear-gradient(90deg, #d8b766, #b98f45);
+}
+
+.rightSide .handle {
+  right: auto;
+  left: 8px;
+}
+
+.secret[data-scene="doors"]:not([data-locked]) .leftSide {
+  filter: brightness(0.82);
+  transform: rotateY(76deg);
+}
+
+.secret[data-scene="doors"]:not([data-locked]) .rightSide {
+  filter: brightness(0.82);
+  transform: rotateY(-76deg);
+}
+
+.secret button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 88px;
+  padding: 16px 20px;
+  border: 0;
+  border-top: 1px solid rgba(227, 207, 156, 0.14);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 200ms ease;
+}
+
+.secret button:hover {
+  background: rgba(227, 207, 156, 0.06);
+}
+
+.secret button:focus-visible {
+  outline: 2px solid var(--ax-gold);
+  outline-offset: -4px;
+  border-radius: 0 0 19px 19px;
+}
+
+.text strong {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.text > span {
+  display: block;
+  color: #b9bea8;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  animation: say 320ms var(--ease) both;
+}
+
+@keyframes say {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+.track {
+  flex: none;
+  width: 60px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #34503f;
+  box-shadow: inset 0 0 0 1px rgba(237, 228, 207, 0.35);
+  transition: background 320ms ease;
+}
+
+.secret[data-locked] .track {
+  background: var(--ax-gold);
+}
+
+.knob {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #f5ecd8;
+  transition: transform 460ms cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+.secret[data-locked] .knob {
+  transform: translateX(26px);
+}
+
+.secret .knob svg {
+  width: 14px;
+  height: 14px;
+  color: #1d3a2c;
+}
+
+@media (max-width: 900px) {
+  .things {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 480px;
+    margin-inline: auto;
+  }
+
+  .thing {
+    height: 290px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leftSide,
+  .rightSide,
+  .knob,
+  .track {
+    transition: none;
+  }
+
+  .text > span,
+  .secret[data-scene="desk"][data-locked] .notebook {
+    animation: none;
+  }
+}
