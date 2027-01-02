@@ -53,3 +53,10 @@
     padding-inline: 16px;
   }
 }
+
+/* beside the lantern there's height to fill */
+@media (min-width: 1001px) {
+  .year {
+    --scale: 1.3;
+  }
+}

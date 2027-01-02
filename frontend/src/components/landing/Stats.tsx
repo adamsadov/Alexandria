@@ -18,7 +18,7 @@ export function Stats() {
     <section id="stats" className={styles.stats} aria-labelledby="stats-h">
       <div className={shared.wrap}>
         <Head id="stats-h" title="Your year, in a pile">
-          Every book you finish lands on its month. Thick ones look thick, and the colours give away what you&rsquo;ve been into.
+          Every book you finish lands on its month, and the long ones look it. Point at a spine to see which book it was.
         </Head>
         <div className={styles.panels}>
           <Stage className={styles.year} amount={0.3}>

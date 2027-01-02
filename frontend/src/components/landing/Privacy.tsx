@@ -38,7 +38,7 @@ export function Privacy() {
           <Secret what="A journal" open="Readers can open it from your profile" shut="Only you can open it" scene="desk" delay={90}>
             {(locked) => (
               <span className={`${notebookHost} ${styles.notebook}`} data-open={!locked || undefined}>
-                <Notebook title={BOOKS.twilight.title} authors={BOOKS.twilight.author} color="lavender" isPrivate={locked} firstLine="He sparkles. I'm fine." />
+                <Notebook title={BOOKS.twilight.title} authors={BOOKS.twilight.author} color="butter" isPrivate={locked} firstLine="He sparkles. I'm fine." />
               </span>
             )}
           </Secret>

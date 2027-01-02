@@ -3,8 +3,8 @@
 /**
  * A sentence where only one part is in focus at a time: the rest is blurred
  * and a pair of brass corners slides to whichever part is sharp. It reads
- * itself through twice when you reach it, then waits; point at any part to
- * bring that one into focus.
+ * itself through over and over while it's on screen; point at any part to hold
+ * that one in focus.
  *
  *   <FocusWords parts={["Nobody", "needs to know"]} />
  *
@@ -15,17 +15,14 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { useInView } from "./Stage";
 import styles from "./FocusWords.module.css";
 
-/** About the pace you'd read it at, then a slower second time round */
-const FIRST_MS = 720;
-const AGAIN_MS = 960;
-const ROUNDS = 2;
+/** How long each part stays sharp: about the pace you'd read it at */
+const HOLD_MS = 900;
 
 export function FocusWords({ parts, className }: { parts: string[]; className?: string }) {
   const [box, inView] = useInView<HTMLSpanElement>({ once: false, amount: 0.5 });
   const words = useRef<(HTMLSpanElement | null)[]>([]);
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
-  const steps = useRef(0);
   const [frame, setFrame] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
 
   const measure = useCallback(() => {
@@ -44,15 +41,7 @@ export function FocusWords({ parts, className }: { parts: string[]; className?: 
 
   useEffect(() => {
     if (!inView || held) return;
-    if (steps.current >= parts.length * ROUNDS - 1) return;
-    const first = steps.current < parts.length - 1;
-    const timer = window.setTimeout(
-      () => {
-        steps.current += 1;
-        setAt((i) => (i + 1) % parts.length);
-      },
-      first ? FIRST_MS : AGAIN_MS,
-    );
+    const timer = window.setTimeout(() => setAt((i) => (i + 1) % parts.length), HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [inView, held, at, parts.length]);
 

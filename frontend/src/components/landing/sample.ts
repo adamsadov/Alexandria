@@ -74,7 +74,7 @@ const PLANS: Plan[] = [
     "Whitby, sleepwalking, and far too many open windows.",
     "plum",
     [ZOOM, NOTES],
-    people(["dabrownie", "achu3", "mossandmead"], ["j3ckson"]),
+    people(["dabrownie", "achu3", "mossandmead"], ["j3ckson"], ["lionsmane01"]),
   ],
   [
     9,
@@ -134,50 +134,48 @@ export type Line = { id: number; who: Reader; page: number; ago: string; text: s
 
 const react = (...had: [string, number][]): Reaction[] => had.map(([emoji, count]) => ({ emoji, count, mine: false }));
 
-/** The discussion is about one chapter, and the slider covers its pages */
-export const CHAPTER = { number: 3, from: 33, to: 46 };
-
-export const THREAD = { title: "Chapter 3: the Count is a great host", by: "j3ckson" as Reader };
+/** Another club's discussion, and the pages its slider covers */
+export const TALK = { title: "Dune: the box scene is better in the film", by: "j3ckson" as Reader, club: "Sandworm Appreciation Society", from: 1, to: 130 };
 
 export const LINES: Line[] = [
   {
     id: 1,
     who: "j3ckson",
-    page: 36,
+    page: 9,
     ago: "2d",
     likes: 4,
     reactions: react(["😂", 3], ["🤯", 2]),
-    text: "Hear me out. He sets the table and makes the bed himself, then stays up all night to chat. I've had worse Airbnbs.",
+    text: "Hear me out. In the book Paul thinks about fear for pages. In the film Timmy just stares at an old lady and I felt my own hand burn.",
     replies: [
       {
         id: 2,
         who: "lionsmane01",
-        page: 36,
+        page: 9,
         ago: "2d",
         likes: 19,
         reactions: react(["🔥", 5]),
-        text: "dude, awful take. He does it himself because nobody else is in the castle. And all the doors are locked.",
-        replies: [{ id: 3, who: "j3ckson", page: 36, ago: "1d", likes: 11, reactions: react(["😂", 6]), text: "So it's private." }],
+        text: "dude, awful take. The thinking is the whole book. You're complaining that Dune has Dune in it.",
+        replies: [{ id: 3, who: "j3ckson", page: 9, ago: "1d", likes: 11, reactions: react(["😂", 6]), text: "Timmy did it with just his cheekbones." }],
       },
     ],
   },
   {
     id: 4,
     who: "achu3",
-    page: 42,
+    page: 24,
     ago: "9h",
     likes: 14,
     reactions: react(["😮", 2]),
-    text: "He had one rule: don't fall asleep outside your own room. Jonathan pulled a couch over to the window and was out within the hour.",
+    text: "Nobody warned me the book just tells you who the traitor is. I was ready for a twist. I had snacks.",
     replies: [
       {
         id: 5,
         who: "dabrownie",
-        page: 44,
+        page: 118,
         ago: "5h",
         likes: 22,
         reactions: react(["😂", 4], ["📚", 1]),
-        text: "Then three women turn up to bite him and the Count throws them off. Fine. Great host.",
+        text: "And then everyone spends a hundred pages suspecting the wrong person. I was shouting at a paperback on the bus.",
       },
     ],
   },
@@ -301,25 +299,42 @@ const done = (month: number, title: string, author: string, pages: number, genre
 export const YEAR: FinishedBook[] = [
   done(0, "Circe", "Madeline Miller", 393, "Fantasy"),
   done(0, "The Bell Jar", "Sylvia Plath", 244, "Classics"),
+  done(0, "Educated", "Tara Westover", 334, "Memoir"),
   done(1, "Dune", "Frank Herbert", 658, "Science fiction"),
+  done(1, "Piranesi", "Susanna Clarke", 245, "Fantasy"),
   done(2, "Rebecca", "Daphne du Maurier", 410, "Classics"),
   done(2, "Normal People", "Sally Rooney", 273, "Romance"),
   done(2, "Six of Crows", "Leigh Bardugo", 465, "Fantasy"),
+  done(2, "Gone Girl", "Gillian Flynn", 415, "Mystery"),
   done(3, "The Martian", "Andy Weir", 369, "Science fiction"),
+  done(3, "Persuasion", "Jane Austen", 249, "Classics"),
+  done(3, "Beach Read", "Emily Henry", 361, "Romance"),
   done(4, "Murder on the Orient Express", "Agatha Christie", 256, "Mystery"),
   done(4, "And Then There Were None", "Agatha Christie", 272, "Mystery"),
+  done(4, "Crying in H Mart", "Michelle Zauner", 239, "Memoir"),
   done(5, "The Name of the Wind", "Patrick Rothfuss", 662, "Fantasy"),
+  done(5, "The Seven Husbands of Evelyn Hugo", "Taylor Jenkins Reid", 389, "Romance"),
   done(6, "Red, White & Royal Blue", "Casey McQuiston", 421, "Romance"),
   done(6, "The Hobbit", "J.R.R. Tolkien", 310, "Fantasy"),
   done(6, "Emma", "Jane Austen", 474, "Classics"),
   done(6, "The Thursday Murder Club", "Richard Osman", 382, "Mystery"),
+  done(6, "Kindred", "Octavia E. Butler", 264, "Science fiction"),
+  done(6, "Uprooted", "Naomi Novik", 438, "Fantasy"),
   done(7, "Fourth Wing", "Rebecca Yarros", 517, "Fantasy"),
   done(7, "Project Hail Mary", "Andy Weir", 476, "Science fiction"),
+  done(7, "Book Lovers", "Emily Henry", 377, "Romance"),
+  done(7, "The Silent Patient", "Alex Michaelides", 325, "Mystery"),
   done(8, "Jane Eyre", "Charlotte Brontë", 532, "Classics"),
+  done(8, "Station Eleven", "Emily St. John Mandel", 333, "Science fiction"),
   done(9, "Dracula", "Bram Stoker", 418, "Classics"),
   done(9, "The Haunting of Hill House", "Shirley Jackson", 208, "Mystery"),
   done(9, "Coraline", "Neil Gaiman", 162, "Fantasy"),
+  done(9, "Mexican Gothic", "Silvia Moreno-Garcia", 301, "Mystery"),
+  done(9, "Frankenstein", "Mary Shelley", 280, "Classics"),
   done(10, "Little Women", "Louisa May Alcott", 449, "Classics"),
+  done(10, "The Night Circus", "Erin Morgenstern", 387, "Fantasy"),
+  done(10, "Born a Crime", "Trevor Noah", 288, "Memoir"),
   done(11, "A Christmas Carol", "Charles Dickens", 104, "Classics"),
   done(11, "The Song of Achilles", "Madeline Miller", 378, "Fantasy"),
+  done(11, "The House in the Cerulean Sea", "TJ Klune", 398, "Fantasy"),
 ];

@@ -10,13 +10,13 @@ import { CornerDownRight } from "lucide-react";
 import { LikeButton, Reactions, ReaderAvatar, SpoilerVeil } from "@/components/club/room/Social";
 import club from "@/components/club/tabs/Discussions.module.css";
 import { Stage } from "@/components/ui/Stage";
-import { CHAPTER, CLUB, LINES, READERS, THREAD, type Line } from "./sample";
+import { LINES, READERS, TALK, type Line } from "./sample";
 import { Head } from "./parts";
 import shared from "./Landing.module.css";
 import styles from "./Discussion.module.css";
 
 export function Discussion() {
-  const [page, setPage] = useState(37);
+  const [page, setPage] = useState(12);
   const hidden = countHidden(LINES, page);
 
   return (
@@ -30,30 +30,28 @@ export function Discussion() {
             <label htmlFor="landing-page-slider">
               You&rsquo;re on page <output>{page}</output>
             </label>
-            <div className={styles.slider} style={{ "--at": (page - CHAPTER.from) / (CHAPTER.to - CHAPTER.from) } as React.CSSProperties}>
+            <div className={styles.slider} style={{ "--at": (page - TALK.from) / (TALK.to - TALK.from) } as React.CSSProperties}>
               <input
                 id="landing-page-slider"
                 type="range"
-                min={CHAPTER.from}
-                max={CHAPTER.to}
+                min={TALK.from}
+                max={TALK.to}
                 value={page}
                 onChange={(e) => setPage(Number(e.target.value))}
-                aria-valuetext={`Page ${page} of ${CLUB.pages}`}
+                aria-valuetext={`Page ${page}`}
               />
             </div>
             <p aria-live="polite">
-              {hidden === 0
-                ? `Chapter ${CHAPTER.number} done. Nothing left to spoil.`
-                : `${hidden} ${hidden === 1 ? "comment is" : "comments are"} still covered.`}
+              {hidden === 0 ? "Nothing left to spoil. Well done." : `${hidden} ${hidden === 1 ? "comment is" : "comments are"} still covered.`}
             </p>
           </div>
         </div>
 
         <Stage className={styles.thread}>
           <div className={styles.opening}>
-            <p className={styles.title}>{THREAD.title}</p>
+            <p className={styles.title}>{TALK.title}</p>
             <p className={styles.by}>
-              {THREAD.by} started this in {CLUB.name}
+              {TALK.by} started this in {TALK.club}
             </p>
           </div>
           {/* `club.thread` only for its icon colours and motion curves */}

@@ -7,7 +7,7 @@
  * only worked out in the browser.
  */
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ClubCrest } from "@/components/club/ClubCrest";
 import { ClubCalendar } from "@/components/club/tabs/ClubCalendar";
 import { EventDialog, type Editing } from "@/components/club/tabs/EventDialog";
@@ -71,7 +71,9 @@ function Schedule({ now }: { now: number }) {
   const [next, ...later] = events.filter((e) => new Date(e.starts_at).getTime() > now);
   const past = events.filter((e) => new Date(e.starts_at).getTime() <= now).reverse();
 
-  const open = (event: ClubEvent) => setOpened((o) => ({ n: (o?.n ?? 0) + 1, event }));
+  // counts on past a close, so each opening gets a window of its own
+  const openings = useRef(0);
+  const open = (event: ClubEvent) => setOpened({ n: ++openings.current, event });
   const replying: ReplyProps = {
     viewerId: VISITOR.id,
     onReply: (event, answer) => setEvents((list) => list.map((e) => (e.id === event.id ? { ...e, replies: withAnswer(e.replies, VISITOR, answer) } : e))),

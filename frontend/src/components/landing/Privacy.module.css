@@ -58,21 +58,22 @@
 
 .nook {
   position: absolute;
-  right: 0;
+  right: 12%;
   bottom: 24%;
-  left: 0;
+  left: 12%;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   gap: 12px;
 }
 
-.nook > * {
-  width: 24%;
+/* .thing too, or BookCover's own full width can win */
+.thing .nook > * {
+  width: 29%;
 }
 
-.nook > :nth-child(2) {
-  width: 27%;
+.thing .nook > :nth-child(2) {
+  width: 32%;
 }
 
 .plate {

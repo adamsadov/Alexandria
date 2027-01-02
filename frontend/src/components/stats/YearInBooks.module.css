@@ -8,36 +8,29 @@
   min-width: 0;
 }
 
-.year [data-hue="green"] {
-  --hue: #3f7d5b;
+.spine[data-cloth="green"] {
+  --cloth: #2f6b4f;
 }
-.year [data-hue="gold"] {
-  --hue: #cf9a34;
+.spine[data-cloth="rose"] {
+  --cloth: #cc6b80;
 }
-.year [data-hue="rust"] {
-  --hue: #b9552d;
+.spine[data-cloth="gold"] {
+  --cloth: #dba53a;
 }
-.year [data-hue="blue"] {
-  --hue: #3f73ad;
+.spine[data-cloth="blue"] {
+  --cloth: #4a7fb5;
 }
-.year [data-hue="rose"] {
-  --hue: #b04a72;
+.spine[data-cloth="rust"] {
+  --cloth: #c05a35;
 }
-
-:global([data-theme="dark"]) .year [data-hue="green"] {
-  --hue: #62a981;
+.spine[data-cloth="cream"] {
+  --cloth: #ead7ab;
 }
-:global([data-theme="dark"]) .year [data-hue="gold"] {
-  --hue: #e0b45a;
+.spine[data-cloth="plum"] {
+  --cloth: #7b4a7c;
 }
-:global([data-theme="dark"]) .year [data-hue="rust"] {
-  --hue: #d67a50;
-}
-:global([data-theme="dark"]) .year [data-hue="blue"] {
-  --hue: #6fa0d6;
-}
-:global([data-theme="dark"]) .year [data-hue="rose"] {
-  --hue: #d47799;
+.spine[data-cloth="teal"] {
+  --cloth: #2c8c8a;
 }
 
 .totals {
@@ -71,7 +64,7 @@
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   align-items: end;
-  gap: clamp(4px, 1vw, 14px);
+  gap: clamp(4px, 0.5vw, 8px);
   min-height: 320px;
   margin: 0;
   padding: 0;
@@ -90,41 +83,56 @@
 .pile::after {
   content: "";
   position: absolute;
-  right: calc(clamp(4px, 1vw, 14px) / -2);
+  right: calc(clamp(4px, 0.5vw, 8px) / -2);
   bottom: 27px;
-  left: calc(clamp(4px, 1vw, 14px) / -2);
+  left: calc(clamp(4px, 0.5vw, 8px) / -2);
   height: 4px;
   background: color-mix(in srgb, var(--ax-brass) 60%, var(--ax-line));
 }
 
-/* A book lying on its side: rounded at the spine, two gilt bands, shade below */
+/* A book lying on its side: every one as wide as the next, rounded over like
+   cloth on a spine, and stamped in gilt one of two ways */
 .spine {
+  --gilt: rgba(255, 236, 184, 0.72);
   position: relative;
   display: block;
-  width: var(--wide);
-  height: var(--thick);
-  border-radius: 3px 2px 2px 3px;
-  background:
-    linear-gradient(
-      to right,
-      transparent 13%,
-      rgba(255, 240, 200, 0.55) 13% 15.5%,
-      transparent 15.5% 83%,
-      rgba(255, 240, 200, 0.55) 83% 85.5%,
-      transparent 85.5%
-    ),
-    linear-gradient(rgba(255, 255, 255, 0.22), transparent 32%, rgba(0, 0, 0, 0.2)), var(--hue);
-  box-shadow: 0 1px 0 rgba(16, 28, 21, 0.4);
-  transform: translateX(var(--lean));
+  width: 100%;
+  height: calc(var(--thick) * var(--scale, 1));
+  border-radius: 4px;
+  background: linear-gradient(rgba(255, 255, 255, 0.26), transparent 30%, transparent 62%, rgba(16, 20, 18, 0.26)), var(--stamp, none), var(--cloth);
+  box-shadow: inset 0 0 0 1px rgba(16, 28, 21, 0.14);
   transition:
-    transform 260ms var(--ease),
-    filter 260ms ease;
+    transform 320ms var(--ease),
+    filter 320ms ease;
   animation: land 620ms var(--drop) calc(var(--m) * 60ms + var(--i) * 130ms) backwards;
 }
 
+.spine[data-cloth="cream"] {
+  --gilt: rgba(150, 102, 38, 0.6);
+}
+
+.spine[data-stamp="bands"] {
+  --stamp: linear-gradient(
+    to right,
+    transparent 12%,
+    var(--gilt) 12% 15%,
+    transparent 15% 19%,
+    var(--gilt) 19% 21%,
+    transparent 21% 79%,
+    var(--gilt) 79% 81%,
+    transparent 81% 85%,
+    var(--gilt) 85% 88%,
+    transparent 88%
+  );
+}
+
+.spine[data-stamp="rules"] {
+  --stamp: linear-gradient(to right, transparent 9%, var(--gilt) 9% 12%, transparent 12% 88%, var(--gilt) 88% 91%, transparent 91%);
+}
+
 .spine[data-on] {
-  transform: translateX(calc(var(--lean) + 7px));
-  filter: brightness(1.12);
+  transform: translateX(8px);
+  filter: brightness(1.1) saturate(1.1);
 }
 
 .month {
@@ -137,7 +145,7 @@
 @keyframes land {
   from {
     opacity: 0;
-    transform: translate(var(--lean), -90px) rotate(-5deg);
+    transform: translateY(-90px) rotate(-5deg);
   }
 }
 
@@ -190,14 +198,6 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-}
-
-.genres li::before {
-  content: "";
-  width: 16px;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--hue);
 }
 
 .genres span {
