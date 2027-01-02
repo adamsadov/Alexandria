@@ -62,10 +62,10 @@
 
 .piles {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: end;
-  gap: clamp(4px, 0.5vw, 8px);
-  min-height: 320px;
+  gap: clamp(10px, 1.6vw, 24px);
+  row-gap: clamp(28px, 3.4vw, 48px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -83,9 +83,9 @@
 .pile::after {
   content: "";
   position: absolute;
-  right: calc(clamp(4px, 0.5vw, 8px) / -2);
+  right: calc(clamp(10px, 1.6vw, 24px) / -2);
   bottom: 27px;
-  left: calc(clamp(4px, 0.5vw, 8px) / -2);
+  left: calc(clamp(10px, 1.6vw, 24px) / -2);
   height: 4px;
   background: color-mix(in srgb, var(--ax-brass) 60%, var(--ax-line));
 }
@@ -97,8 +97,8 @@
   position: relative;
   display: block;
   width: 100%;
-  height: calc(var(--thick) * var(--scale, 1));
-  border-radius: 4px;
+  height: 17px;
+  border-radius: 3px;
   background: linear-gradient(rgba(255, 255, 255, 0.26), transparent 30%, transparent 62%, rgba(16, 20, 18, 0.26)), var(--stamp, none), var(--cloth);
   box-shadow: inset 0 0 0 1px rgba(16, 28, 21, 0.14);
   transition:
@@ -131,7 +131,7 @@
 }
 
 .spine[data-on] {
-  transform: translateX(8px);
+  transform: translateX(6px);
   filter: brightness(1.1) saturate(1.1);
 }
 
@@ -215,11 +215,8 @@
 }
 
 @media (max-width: 640px) {
-  /* six months to a row */
-  .piles {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    row-gap: 22px;
-    min-height: 0;
+  .spine {
+    height: 13px;
   }
 }
 

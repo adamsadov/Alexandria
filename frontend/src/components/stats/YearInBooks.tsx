@@ -2,8 +2,8 @@
 
 /**
  * A year of reading as twelve piles of books. Each finished book is a spine
- * lying on its month's pile, all one width: the thicker the spine, the longer
- * the book. The colours are only cloth. Point at one to read its title.
+ * lying on its month's pile, every one the same size so they stack square. The
+ * colours are only cloth. Six months to a shelf. Point at one to read its title.
  *
  *        ▄▄▄
  *   ▄▄▄  ███  ▄▄▄
@@ -74,7 +74,6 @@ export function YearInBooks({ books }: { books: FinishedBook[] }) {
                   data-on={shown === b || undefined}
                   style={
                     {
-                      "--thick": `${Math.max(15, Math.min(40, b.pages / 14))}px`,
                       "--m": m,
                       "--i": i,
                     } as CSSProperties
