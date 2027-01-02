@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Star } from "lucide-react";
+import { ArrowRight, Bookmark, Star } from "lucide-react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LostInStacks } from "@/components/layout/LostInStacks";
 import { BookCover } from "@/components/books/BookCover";
@@ -211,7 +211,7 @@ function StartHere({ book }: { book: AuthorBook }) {
   return (
     <Link href={book.href!} className={styles.start}>
       <span className={styles.startLabel} id="start-here">
-        <BookOpen aria-hidden />
+        <Bookmark aria-hidden />
         Start here
       </span>
       <span className={styles.startBody}>

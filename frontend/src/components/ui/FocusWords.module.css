@@ -19,7 +19,7 @@
 
 .sharp,
 .soft {
-  transition: opacity 240ms ease;
+  transition: opacity 360ms ease;
 }
 
 .sharp {
@@ -49,9 +49,9 @@
   pointer-events: none;
   transform: translate(var(--x), var(--y));
   transition:
-    transform 300ms var(--ease),
-    width 300ms var(--ease),
-    height 300ms var(--ease);
+    transform 440ms var(--ease),
+    width 440ms var(--ease),
+    height 440ms var(--ease);
 }
 
 .frame i {

@@ -10,9 +10,9 @@
  *   <ReportDialog>   "What's wrong with it?": reasons, a note, then a thank-you
  *
  * Likes and reactions change on screen straight away and quietly undo if the
- * server says no.
+ * server says no. With `demo` they only change on screen (the landing page).
  */
-import { FormEvent, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { FormEvent, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, EyeOff, Flag, Heart, SmilePlus, X } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
 import { initials } from "@/lib/portraits";
@@ -56,12 +56,14 @@ export function LikeButton({
   liked: initialLiked,
   count: initialCount,
   size = "md",
+  demo = false,
 }: {
   kind: "post" | "comment";
   id: number;
   liked: boolean;
   count: number;
   size?: "sm" | "md";
+  demo?: boolean;
 }) {
   const [liked, setLiked] = useState(initialLiked);
   const [count, setCount] = useState(initialCount);
@@ -75,6 +77,10 @@ export function LikeButton({
     setLiked(next);
     setCount((n) => Math.max(0, n + (next ? 1 : -1)));
     if (next) setBurst((n) => n + 1);
+    if (demo) {
+      pending.current = false;
+      return;
+    }
     try {
       const result = await toggleLike(kind, id);
       setLiked(result.liked);
@@ -117,12 +123,21 @@ export function LikeButton({
 
 /* ------------------------------------------------------------------ reactions */
 
-export function Reactions({ commentId, initial }: { commentId: number; initial: Reaction[] }) {
+export function Reactions({ commentId, initial, demo = false }: { commentId: number; initial: Reaction[]; demo?: boolean }) {
   const [reactions, setReactions] = useState(initial);
   const [open, setOpen] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
+  const palette = useRef<HTMLDivElement>(null);
   const paletteId = useId();
+
+  // On a narrow screen it slides left until the last emoji fits
+  useLayoutEffect(() => {
+    const el = palette.current;
+    if (!open || !el || !wrap.current) return;
+    const room = document.documentElement.clientWidth - 12 - wrap.current.getBoundingClientRect().left;
+    el.style.left = `${Math.min(0, room - el.offsetWidth)}px`;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -155,6 +170,7 @@ export function Reactions({ commentId, initial }: { commentId: number; initial: 
       setFresh(emoji);
     }
     setReactions(next);
+    if (demo) return;
     try {
       setReactions(await toggleReaction(commentId, emoji));
     } catch {
@@ -193,7 +209,7 @@ export function Reactions({ commentId, initial }: { commentId: number; initial: 
         <SmilePlus aria-hidden />
       </button>
       {open && (
-        <div className={styles.palette} id={paletteId} role="menu" aria-label="Reactions">
+        <div ref={palette} className={styles.palette} id={paletteId} role="menu" aria-label="Reactions">
           {REACTIONS.map((emoji, i) => (
             <button
               key={emoji}

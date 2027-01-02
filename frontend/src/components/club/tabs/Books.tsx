@@ -20,7 +20,7 @@
  * as a record when ending early).
  */
 import { useEffect, useState } from "react";
-import { ArrowRightLeft, BookOpen, Flag, Sparkles } from "lucide-react";
+import { ArrowRightLeft, Book, Flag, Sparkles } from "lucide-react";
 import { BookCover } from "@/components/books/BookCover";
 import { BookPeek } from "@/components/books/BookPeek";
 import { ShelfBook } from "@/components/books/ShelfBook";
@@ -139,7 +139,7 @@ export function BooksTab({ club, isOwner, onChanged }: { club: ClubDetail; isOwn
         ) : (
           <div className={styles.nowInner}>
             <span className={styles.emptyCover} aria-hidden>
-              <BookOpen />
+              <Book />
             </span>
             <div className={styles.nowText}>
               <h2 className={styles.nowTitle}>The lectern is empty</h2>

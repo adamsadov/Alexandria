@@ -6,7 +6,7 @@
 .desk {
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-  align-items: stretch;
+  align-items: start;
   gap: clamp(32px, 6vw, 88px);
   margin-top: clamp(32px, 4vw, 56px);
 }
@@ -35,42 +35,55 @@
   border: 0;
   background: none;
   cursor: pointer;
-  transition: opacity 320ms ease;
 }
 
-/* The open one comes forward with its cover ajar; the rest stand back and say so */
+/* An open cover swings out below its own edge, so the pill sits clear of it */
 .slot .book {
-  gap: 22px;
+  gap: 38px;
 }
 
-.book > :first-child {
-  transition:
-    transform 460ms var(--ease),
-    opacity 320ms ease;
-}
-
-.book[aria-pressed="false"]:not(:hover, :focus-visible) > :first-child {
-  opacity: 0.7;
-}
-
-.book[aria-pressed="true"] > :first-child {
-  transform: translateY(-4px) scale(1.03);
-}
-
+/* Both words share the pill: picking a journal fills it with green and rolls
+   "Open" up into "Reading now" */
 .state {
-  display: inline-flex;
-  align-items: center;
+  position: relative;
+  display: grid;
   justify-self: center;
-  gap: 7px;
-  min-height: 32px;
-  padding: 0 14px;
+  justify-items: center;
+  height: 34px;
+  padding: 0 16px;
+  overflow: hidden;
   border: 1px solid var(--ax-line);
   border-radius: 999px;
   color: var(--ax-muted);
   font-size: 0.92rem;
+  line-height: 32px;
   transition:
-    border-color 200ms ease,
-    color 200ms ease;
+    border-color 240ms ease,
+    color 240ms ease;
+}
+
+.state::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--ax-accent);
+  transform: translateY(101%);
+  transition: transform 480ms var(--ease);
+}
+
+.state span {
+  position: relative;
+  grid-area: 1 / 1;
+  transition:
+    transform 480ms var(--ease),
+    opacity 240ms ease;
+}
+
+.state span:last-child {
+  color: var(--ax-accent-ink);
+  opacity: 0;
+  transform: translateY(100%);
 }
 
 .book:hover .state {
@@ -80,27 +93,30 @@
 
 .book[aria-pressed="true"] .state {
   border-color: var(--ax-accent);
-  background: var(--ax-accent);
-  color: var(--ax-accent-ink);
 }
 
-.book .state svg {
-  width: 15px;
-  height: 15px;
-  color: currentColor;
+.book[aria-pressed="true"] .state::before {
+  transform: none;
+}
+
+.book[aria-pressed="true"] .state span:first-child {
+  opacity: 0;
+  transform: translateY(-100%);
+}
+
+.book[aria-pressed="true"] .state span:last-child {
+  opacity: 1;
+  transform: none;
 }
 
 .side {
   display: grid;
-  /* the page is as tall as the pile beside it */
-  grid-template-rows: 1fr auto;
   gap: 24px;
 }
 
 /* A leaf from the journal: ruled paper with a red margin, white in either theme */
 .sheet {
   --line: 34px;
-  min-height: calc(var(--line) * 11.5);
   padding: calc(var(--line) * 1) clamp(20px, 3vw, 40px) var(--line) clamp(52px, 6vw, 76px);
   border-radius: 4px 14px 14px 4px;
   background:
@@ -110,6 +126,12 @@
   box-shadow:
     0 1px 0 #e9e0cb,
     0 40px 60px -44px rgba(16, 28, 21, 0.7);
+}
+
+.cut {
+  overflow: clip;
+  overflow-clip-margin: 12px;
+  transition: height 520ms var(--ease);
 }
 
 .entry > * {
@@ -207,7 +229,9 @@
     animation: none;
   }
 
-  .book > :first-child {
+  .cut,
+  .state::before,
+  .state span {
     transition: none;
   }
 }

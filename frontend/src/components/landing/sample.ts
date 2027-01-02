@@ -1,7 +1,7 @@
 /**
  * What the landing page's demos are filled with. The club is reading Dracula.
  */
-import type { ClubEvent, Schedule } from "@/lib/clubRoom";
+import type { ClubEvent, Reaction, Schedule } from "@/lib/clubRoom";
 import type { ClubDetail } from "@/lib/clubs";
 import { isoDay } from "@/lib/dates";
 import type { Replier } from "@/lib/eventReplies";
@@ -129,72 +129,57 @@ export function readingWindow(now: number): Schedule {
   return { id: 0, start_date: day(-16), end_date: day(35) } as unknown as Schedule;
 }
 
-export type Line = { id: string; who: Reader; page: number; ago: string; text: string; likes: number; replies?: Line[] };
+/** Nested replies, with the hearts and emoji they've had */
+export type Line = { id: number; who: Reader; page: number; ago: string; text: string; likes: number; reactions: Reaction[]; replies?: Line[] };
 
-export const THREAD = { title: "Jonathan Harker has never met a red flag he didn't like", by: "j3ckson" as Reader };
+const react = (...had: [string, number][]): Reaction[] => had.map(([emoji, count]) => ({ emoji, count, mine: false }));
+
+/** The discussion is about one chapter, and the slider covers its pages */
+export const CHAPTER = { number: 3, from: 33, to: 46 };
+
+export const THREAD = { title: "Chapter 3: the Count is a great host", by: "j3ckson" as Reader };
 
 export const LINES: Line[] = [
   {
-    id: "recipe",
+    id: 1,
     who: "j3ckson",
-    page: 7,
-    ago: "6d",
-    likes: 12,
-    text: "The whole village has crossed itself and begged him not to go, and he's writing down a chicken recipe for Mina.",
-    replies: [
-      {
-        id: "chicken",
-        who: "achu3",
-        page: 7,
-        ago: "6d",
-        likes: 9,
-        text: "In his defence the chicken sounded amazing.",
-        replies: [{ id: "book", who: "mossandmead", page: 7, ago: "5d", likes: 21, text: "He's going to die with a full recipe book." }],
-      },
-    ],
-  },
-  {
-    id: "mirror",
-    who: "dabrownie",
-    page: 31,
-    ago: "4d",
-    likes: 15,
-    text: "The Count has no reflection, then throws his shaving mirror out of the window. Jonathan's main concern is how he'll shave now.",
-    replies: [
-      {
-        id: "lizard",
-        who: "lionsmane01",
-        page: 39,
-        ago: "4d",
-        likes: 18,
-        text: "Update: he's just watched him crawl down the castle wall head first. Still a guest.",
-      },
-    ],
-  },
-  {
-    id: "lucy",
-    who: "achu3",
-    page: 66,
-    ago: "3d",
-    likes: 24,
-    text: "Lucy got three proposals in one day and one of them was a cowboy. I can't get a text back.",
-  },
-  {
-    id: "garlic",
-    who: "lionsmane01",
-    page: 147,
+    page: 36,
     ago: "2d",
-    likes: 17,
-    text: "Van Helsing fills her room with garlic and it works. Then her mum finds it a bit stuffy, bins the lot and opens the window.",
-    replies: [{ id: "mum", who: "mossandmead", page: 147, ago: "2d", likes: 26, text: "Dracula didn't even have to try. Mrs Westenra did his job for him." }],
+    likes: 4,
+    reactions: react(["😂", 3], ["🤯", 2]),
+    text: "Hear me out. He sets the table and makes the bed himself, then stays up all night to chat. I've had worse Airbnbs.",
+    replies: [
+      {
+        id: 2,
+        who: "lionsmane01",
+        page: 36,
+        ago: "2d",
+        likes: 19,
+        reactions: react(["🔥", 5]),
+        text: "dude, awful take. He does it himself because nobody else is in the castle. And all the doors are locked.",
+        replies: [{ id: 3, who: "j3ckson", page: 36, ago: "1d", likes: 11, reactions: react(["😂", 6]), text: "So it's private." }],
+      },
+    ],
   },
   {
-    id: "trains",
-    who: "mossandmead",
-    page: 371,
-    ago: "5h",
-    likes: 31,
-    text: "Centuries of terror, and he's being hunted down by Mina, who knows the train times by heart.",
+    id: 4,
+    who: "achu3",
+    page: 42,
+    ago: "9h",
+    likes: 14,
+    reactions: react(["😮", 2]),
+    text: "He had one rule: don't fall asleep outside your own room. Jonathan pulled a couch over to the window and was out within the hour.",
+    replies: [
+      {
+        id: 5,
+        who: "dabrownie",
+        page: 44,
+        ago: "5h",
+        likes: 22,
+        reactions: react(["😂", 4], ["📚", 1]),
+        text: "Then three women turn up to bite him and the Count throws them off. Fine. Great host.",
+      },
+    ],
   },
 ];
 

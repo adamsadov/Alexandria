@@ -4,8 +4,7 @@
  * Four journals on a desk. Pick one and its page lies open beside them; the
  * cover picker is the app's own and rebinds whichever is open.
  */
-import { useState, type CSSProperties } from "react";
-import { BookOpen } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CoverPicker } from "@/components/journals/CoverPicker";
 import { Notebook, notebookHost } from "@/components/journals/Notebook";
 import { Stage } from "@/components/ui/Stage";
@@ -19,6 +18,17 @@ export function Journals() {
   const [openId, setOpenId] = useState(JOURNALS[0].id);
   const [colors, setColors] = useState<Record<string, JournalColor>>(() => Object.fromEntries(JOURNALS.map((j) => [j.id, j.color])));
   const open = JOURNALS.find((j) => j.id === openId)!;
+  const entry = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
+
+  // The page is cut to what's written on it, and glides when you switch
+  useEffect(() => {
+    const el = entry.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setHeight(el.offsetHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [openId]);
 
   return (
     <section id="journals" className={styles.journals} aria-labelledby="journals-h">
@@ -41,9 +51,9 @@ export function Journals() {
                   onClick={() => setOpenId(j.id)}
                 >
                   <Notebook title={j.book.title} authors={j.book.author} color={colors[j.id]} isPrivate={j.locked} firstLine={j.entry.title} />
-                  <span className={styles.state} key={String(j.id === openId)}>
-                    {j.id === openId ? <BookOpen aria-hidden /> : null}
-                    {j.id === openId ? "Reading now" : "Open"}
+                  <span className={styles.state} aria-hidden>
+                    <span>Open</span>
+                    <span>Reading now</span>
                   </span>
                 </button>
               </div>
@@ -52,15 +62,17 @@ export function Journals() {
 
           <div className={styles.side}>
             <article className={styles.sheet} aria-live="polite">
-              <div key={open.id} className={styles.entry}>
-                <p className={styles.when}>
-                  {open.entry.when}
-                  <span>p. {open.entry.page}</span>
-                </p>
-                <h3>{open.entry.title}</h3>
-                {open.entry.text.map((t) => (
-                  <p key={t}>{t}</p>
-                ))}
+              <div className={styles.cut} style={{ height }}>
+                <div key={open.id} ref={entry} className={styles.entry}>
+                  <p className={styles.when}>
+                    {open.entry.when}
+                    <span>p. {open.entry.page}</span>
+                  </p>
+                  <h3>{open.entry.title}</h3>
+                  {open.entry.text.map((t) => (
+                    <p key={t}>{t}</p>
+                  ))}
+                </div>
               </div>
             </article>
             <CoverPicker value={colors[open.id]} onChange={(color) => setColors((c) => ({ ...c, [open.id]: color }))} />

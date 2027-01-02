@@ -16,8 +16,8 @@ import { useInView } from "./Stage";
 import styles from "./FocusWords.module.css";
 
 /** About the pace you'd read it at, then a slower second time round */
-const FIRST_MS = 430;
-const AGAIN_MS = 760;
+const FIRST_MS = 720;
+const AGAIN_MS = 960;
 const ROUNDS = 2;
 
 export function FocusWords({ parts, className }: { parts: string[]; className?: string }) {

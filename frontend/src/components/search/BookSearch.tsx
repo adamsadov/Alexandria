@@ -25,7 +25,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, Loader2, Search, X } from "lucide-react";
+import { Book, Loader2, Search, X } from "lucide-react";
 import { authorPhoto, initials, isBlankPortrait } from "@/lib/portraits";
 import { AuthorResult, BookResult, searchCatalog } from "@/lib/search";
 import styles from "./BookSearch.module.css";
@@ -477,7 +477,7 @@ function Cover({ src, alt, large = false }: { src: string | null; alt: string; l
       {src && !failed ? (
         <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />
       ) : (
-        <BookOpen aria-hidden />
+        <Book aria-hidden />
       )}
     </span>
   );
